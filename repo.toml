@@ -1,0 +1,12 @@
+# Read by zabagit, the git host: who wrote this project, where its copy is, and where its issues are.
+
+[provenance]
+design = "llm"
+code = "llm"
+text = "Vibecoded: pulec had it written by LLMs. It may contain mistakes. Shapes, sounds and chat are placeholders."
+
+[mirror]
+url = "https://github.com/Pulecz/stream_ride"
+
+[issues]
+url = "https://github.com/Pulecz/stream_ride/issues"

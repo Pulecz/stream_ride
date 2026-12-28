@@ -1,0 +1,509 @@
+
+// The rules of one ride (DESIGN 7.1 to 7.8). No drawing, no clock, no Math.random: 120 steps a second, chance from a seed.
+// The camera of the phone is computed here too, so that what pays is exactly what the picture shows.
+
+export const STEP = 1 / 120;
+export const PLANET = 104; // metres from the middle to the ground
+export const LENGTH = 2 * Math.PI * PLANET; // once round
+export const ROAD = 2.4; // half the width of the road
+export const HEDGE = 6; // this far from the middle of the road stands the hedge
+
+const HILLS = [{ from: 190, to: 350, height: 10 }, { from: 450, to: 566, height: 5.5 }];
+const SHADOW = { from: 312, to: 362, fade: 9 }; // no signal behind the first hill
+
+export const RIDE = {
+  push: 0.62, topSpeed: 9.5, // a push adds this much speed, less and less towards the top speed
+  sameSide: 0.6, // the same pedal twice: the crank has to come round first
+  whole: 0.3, least: 0.15, // seconds for a push with its whole force; a quicker one has less, never none, so hammering is no faster
+  drag: 0.11, slope: 0.3, grass: 0.28,
+  soft: 2, kick: 0.52, more: 0.22, // how much a push leans the bicycle to its side, and how much more each further one on that side
+  damping: 2.8, fallsBelow: 1.8, fallsBy: 1, rightsBy: 2, rightsMost: 3.6,
+  leanTurns: 0.9, // the bicycle goes where it leans
+  falls: 0.75, // radians
+  walking: 2.7, // slower than this, whatever is in the way only stops you; a foot is on the ground below footDown
+  footDown: 1.1,
+  load: 0.7, // how much the load on the bicycle sways
+  brake: 4.6, brakeLean: 4, // metres a second lost each second; and how much a lean grows meanwhile
+  stands: 0.6, // slower than this counts as standing
+};
+export const CRASH = { seconds: 2.6, least: 1.5, pushSaves: 0.22, cracks: 4, safe: 1.2 }; // the fourth fall ends the stream
+export const STREAM = { start: 100, leak: 2.75, patient: 0.6, bored: 1.6, shown: 0.17, leakPer: 0.006, tires: 0.9, deadAir: 1.6, wearsOut: 3.2, freshAgain: 0.012, again: 0.55 };
+export const BATTERY = { start: 75, drain: 0.6, charge: 0.4, chargesAbove: 2.5 };
+export const VALUE = { goat: 66, fan: 34, soup: 70, puddle: 58, sunset: 50, rider: 60, sheep: 20, scooter: 70, train: 90, ufo: 150, rocket: 190, party: 70 }; // what is not in here cannot be filmed
+export const EASY = 100; // metres at the start without holes, without fans in the way, and without falling by balance
+export const VOICE = { wait: 0.45, scream: 0.02, cheeky: 5, cheek: 3.5, tires: 0.5, rests: 0.05, wobble: 0.75, far: 9, thanks: 0.2, late: 0.05, grace: 0.8 }; // what pays is a part of those who watch: a voice without pictures keeps nobody
+export const ACTS = {
+  rest: 1.5, gift: 5, film: 14, filmFor: 3, coast: 4, puddle: 12, rain: 9, rider: 16, wind: 7, blows: 0.85, still: 9, stillFor: 2, fast: 11, fastFrom: 7,
+  ufo: 10, rocket: 10, ignites: 1.4, skyFor: 1.4, scooter: 13, scooterWaits: 5, scooterFor: 0.9, sheep: 16, eat: 16, eatFor: 1.8, growls: 13, toilet: 16, toiletFor: 2.4, missed: 0.1,
+  pays: { film: 0.2, coast: 0.1, puddle: 0.15, wind: 0.08, still: 0.15, fast: 0.15, ufo: 0.12, rocket: 0.12, scooter: 0.12, sheep: 0.06, train: 0.06, eat: 0.22, toilet: 0.1 },
+}; // seconds; pays: a part of those who watch
+/** What a ride can draw. Each ride gets some of them, where and in what order the seed says. Take a word out, and it never comes. */
+export const EVENTS = ["film", "rain", "rider", "coast", "fast", "puddle", "wind", "still", "train", "sheep", "scooter", "ufo", "rocket", "eat"];
+export const TRAIN = { closes: 1.6, comes: 1.4, speed: 24, cars: 5, long: 7, from: 64, warns: 2.9, stop: 1.15, track: 3.4 }; // the rails lie this far behind the barrier
+export const TUNNEL = { from: SHADOW.from + 4, to: SHADOW.to - 2 }; // the reason for no signal
+const SIZE = { goat: 0.55, fan: 0.85, soup: 0.5, puddle: 0.9, rider: 0.4, sheep: 0.5, scooter: 0.85, train: 2.4, ufo: 2.6, rocket: 5, party: 3.5 }; // radius, metres
+const MIDDLE = { goat: 0.6, fan: 1, soup: 0.95, puddle: 0.05, rider: 1.45, sheep: 0.55, scooter: 1.1, train: 1.9, ufo: 0, rocket: 4, party: 3.5 }; // height of its middle
+export const KINDS = Object.keys(VALUE);
+export const LENS = { x: 0.62, y: 0.39 }; // half the picture, as the tangent of its angle
+export const AIM = { yaw: 2.6, up: 0.75, down: 0.75, speed: 9 };
+export const SUN_SIDE = 0.95;
+
+const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
+const smooth = (t) => { const c = clamp(t, 0, 1); return c * c * (3 - 2 * c); };
+export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export function mix(...parts) { let x = 0, y = 0, z = 0; for (const [k, v] of parts) { x += k * v[0]; y += k * v[1]; z += k * v[2]; } return [x, y, z]; }
+
+export function random(seed) { // mulberry32
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ---- the planet
+
+const sumOf = (s, of) => { let sum = 0; for (const hill of HILLS) if (s > hill.from && s < hill.to) sum += of(hill, (2 * Math.PI * (s - hill.from)) / (hill.to - hill.from)); return sum; };
+export const ground = (s) => sumOf(s, (hill, a) => hill.height * 0.5 * (1 - Math.cos(a)));
+export const grade = (s) => sumOf(s, (hill, a) => ((hill.height * Math.PI) / (hill.to - hill.from)) * Math.sin(a));
+const TURN = (2 * Math.PI) / LENGTH;
+export const bend = (s) => 3.6 * Math.sin(5 * TURN * s) + 1.6 * Math.sin(9 * TURN * s); // the middle of the road
+export const bendTo = (s) => TURN * (5 * 3.6 * Math.cos(5 * TURN * s) + 9 * 1.6 * Math.cos(9 * TURN * s));
+
+/** The three directions at a place: ahead along the road circle, to the right, up. */
+export function axes(s, x) {
+  const a = s / PLANET, b = x / PLANET;
+  return {
+    ahead: [0, -Math.sin(a), -Math.cos(a)],
+    right: [Math.cos(b), -Math.sin(b) * Math.cos(a), Math.sin(b) * Math.sin(a)],
+    up: [Math.sin(b), Math.cos(b) * Math.cos(a), -Math.cos(b) * Math.sin(a)],
+  };
+}
+export const place = (s, x, height) => mix([PLANET + ground(s) + height, axes(s, x).up]);
+
+/** The sun goes down while you ride: high at the start, on the edge of the world near the end. */
+export const sunHeight = (s) => 1.05 * (1 - s / (0.86 * LENGTH));
+export const signal = (s) => 1 - smooth((s - SHADOW.from) / SHADOW.fade) * smooth((SHADOW.to - s) / SHADOW.fade);
+
+// ---- a ride
+
+// Where something can happen, and where the road is right for it. Between them lies what is only there to be seen.
+const SPOTS = [106, 156, 206, 274, 364, 412, 460, 510, 562];
+export const PAD = 26; // metres beside the road: where a rocket starts
+const DOWN = [274, 510], FLAT = [106, 156, 364, 412, 562], GIFTS = 2, NEW = 4;
+const fits = (what, s) => (what === "coast" || what === "fast" ? DOWN.includes(s) : what === "train" ? FLAT.includes(s) : s !== 274 || !["scooter", "ufo", "rocket"].includes(what)); // no signal in the tunnel
+const shuffled = (chance, list) => { const deck = [...list]; for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(chance() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } return deck; };
+
+/** Draws the road. last: the events of the ride before. At least NEW of the events were not in it; not all, or two sets would take turns. */
+function drawn(chance, last) {
+  const deck = shuffled(chance, EVENTS), sure = deck.filter((what) => !last.includes(what)).slice(0, NEW), fresh = [...sure, ...deck.filter((what) => !sure.includes(what))].slice(0, SPOTS.length - GIFTS);
+  const free = shuffled(chance, SPOTS), acts = [];
+  for (const what of [...fresh.filter((w) => ["coast", "fast"].includes(w)), ...fresh.filter((w) => w === "train"), ...fresh.filter((w) => !["coast", "fast", "train"].includes(w)), "gift", "gift"]) {
+    const i = free.findIndex((s) => fits(what, s)); acts.push({ s: free.splice(i < 0 ? 0 : i, 1)[0], what: i < 0 ? "gift" : what });
+  }
+  acts.sort((a, b) => a.s - b.s);
+
+  const side = () => (chance() < 0.5 ? -1 : 1), near = (s, spread = 7) => s + (chance() * 2 - 1) * spread, list = [];
+  const add = (kind, s, x, more = {}) => { const thing = { kind, s, x: bend(s) + x, fresh: 1, seen: 0, passed: false, ...more }; list.push(thing); return thing; };
+  const see = { goat: (s) => add("goat", s, side() * 3.1), walker: (s) => add("goat", s, side() * 3.4, { walks: true }), fan: (s) => add("fan", s, side() * 1.9), soup: (s) => add("soup", s, side() * 3.1), puddle: (s) => add("puddle", s, (chance() - 0.5) * 1.2) };
+  see.goat(near(38)); see.fan(near(80));
+  for (const act of acts) { // what an event needs stands where it will be asked for
+    const s = act.s;
+    if (act.what === "film") act.thing = see[["goat", "fan", "soup", "puddle", "walker"][Math.floor(chance() * 5)]](s + 20);
+    else if (act.what === "rider") act.thing = see.goat(s + 18);
+    else if (act.what === "puddle") act.thing = see.puddle(s + 26);
+    else if (act.what === "eat") act.thing = see.soup(s + 24);
+    else if (act.what === "rocket") act.pad = { s: s + 42, side: acts.indexOf(act) % 2 ? 1 : -1 }; // known from the start, so that no house stands in front of it
+    else if (act.what === "train") { act.thing = add("crossing", s + 30, 0, { down: 0, blinks: false }); add("rails", s + 30 + TRAIN.track, 0); }
+    else if (act.what === "sheep") { const from = side(); act.flock = Array.from({ length: 6 + Math.floor(3 * chance()) }, (_, i) => add("sheep", s + 27 + (chance() - 0.5) * 1.6, from * (3.3 + 0.95 * i + (i > 2 ? 2.2 : 0)), { goes: -from })); }
+  }
+  const seen = shuffled(chance, ["goat", "walker", "fan", "soup", "fan", "walker", "soup", "goat", "puddle"]);
+  SPOTS.forEach((s, i) => { see[seen[i]](s + 38 + 5 * chance()); if (i % 3 !== 1) add("hole", s + 45 + 3 * chance(), (chance() * 2 - 1) * 1.3); });
+  see[chance() < 0.5 ? "goat" : "soup"](252); add("party", LENGTH - 5, 0);
+  return { acts, list: list.filter((o) => o.s < LENGTH - 4) };
+}
+
+/** last: what the ride before had, so that this one brings something else (D-027). */
+export function newRide(seed, last = []) {
+  const chance = random(seed), { acts, list } = drawn(chance, last), each = (value) => Object.fromEntries(Object.keys(VALUE).map((kind) => [kind, value]));
+  return {
+    acts, drawn: acts.map((act) => act.what).filter((what) => what !== "gift"), act: null, braking: false, sinceBrake: 9, still: 0, belly: null, away: 0, happened: [], cheek: 0, nextCheek: 9, throat: 1, quiet: 0, owed: 0, rest: 0, interest: 0.5, rider: null, mouth: 0,
+    earned: { thanks: 0, scream: 0, dare: 0 },
+    seed, steps: 0, s: 0, x: bend(0), v: 0, lean: 0, leanTo: 0, sway: 0, swayTo: 0, wind: 0,
+    lastSide: 0, run: 0, sinceSide: [9, 9], sincePush: 9,
+    yaw: 0, pitch: 0, viewers: STREAM.start, most: STREAM.start, battery: BATTERY.start, cracks: 0, wet: 0, safe: 0,
+    crash: null, crashFresh: 1, fresh: each(1), inPicture: null, gain: 0, shows: 0,
+    pushes: 0, falls: [], filmed: { ...each(0), crash: 0 },
+    things: list, over: null, noise: Math.floor(chance() * 4294967296), events: [],
+  };
+}
+
+export const time = (ride) => ride.steps * STEP;
+export const isLive = (ride) => ride.battery > 0 && signal(ride.s) > 0.2 && ride.away <= 0; // away: "be right back"
+
+/** Where the phone is and where it looks. In a fall it flies and turns over. */
+export function phone(ride) {
+  const { ahead, right, up } = axes(ride.s, ride.x);
+  let yaw = Math.atan(bendTo(ride.s)) + 0.45 * RIDE.leanTurns * ride.lean + ride.yaw, pitch = ride.pitch, roll = 0.5 * ride.lean, high = 1.55;
+  if (ride.crash) {
+    const t = ride.crash.at / ride.crash.seconds;
+    high += 9 * t * (1 - t); yaw += ride.crash.side * 7 * t; pitch = pitch * (1 - t) - 0.55 * Math.sin(Math.PI * t); roll += ride.crash.side * 9 * t * (1 - t);
+  }
+  const look = mix([Math.cos(pitch) * Math.cos(yaw), ahead], [Math.cos(pitch) * Math.sin(yaw), right], [Math.sin(pitch), up]);
+  const flat = mix([Math.cos(yaw), right], [-Math.sin(yaw), ahead]), over = cross(flat, look);
+  return {
+    eye: place(ride.s, ride.x, high), look,
+    right: mix([Math.cos(roll), flat], [-Math.sin(roll), over]), up: mix([Math.cos(roll), over], [Math.sin(roll), flat]),
+  };
+}
+
+const behindTheWorld = (from, to) => { // does the ground stand between the two?
+  const way = mix([1, to], [-1, from]), t = clamp(-dot(from, way) / dot(way, way), 0, 1), near = mix([1, from], [t, way]);
+  return t < 0.98 && dot(near, near) < (PLANET - 0.15) ** 2;
+};
+
+/** How good this thing is in the picture: 0 not in it, 1 large and in the middle. Also where in the picture it is. */
+export function inFrame(camera, point, radius) {
+  const to = mix([1, point], [-1, camera.eye]), depth = dot(to, camera.look);
+  if (depth < 0.4) return { good: 0, u: 0, w: 0 };
+  const u = dot(to, camera.right) / depth / LENS.x, w = dot(to, camera.up) / depth / LENS.y;
+  if (Math.abs(u) > 1.05 || Math.abs(w) > 1.05 || behindTheWorld(camera.eye, point)) return { good: 0, u, w };
+  const size = radius / (Math.sqrt(dot(to, to)) * LENS.y);
+  return { good: size < 0.1 ? 0 : clamp(size / 0.45, 0, 1) ** 1.8 * (1 - 0.85 * clamp(Math.max(u * u, w * w), 0, 1)), u, w };
+}
+export const sunPoint = (ride) => {
+  const { ahead, right, up } = axes(ride.s, ride.x), h = sunHeight(ride.s), c = Math.cos(h);
+  return mix([1, place(ride.s, ride.x, 1.5)], [400 * c * Math.cos(SUN_SIDE), ahead], [400 * c * Math.sin(SUN_SIDE), right], [400 * Math.sin(h), up]);
+};
+/** The goat on the bags sits behind you and a little to the right: turn the phone all the way round. */
+export const riderThing = (ride) => ({ kind: "rider", s: ride.s - 0.75, x: ride.x + 0.4, fresh: ride.rider.fresh });
+export const thingPoint = (thing) => place(thing.s, thing.x, MIDDLE[thing.kind] + (thing.high ?? 0));
+export function look(ride, thing, camera = phone(ride)) {
+  if (thing.kind === "sunset") {
+    const h = sunHeight(ride.s);
+    if (h > 0.27 || h < -0.17) return { good: 0, u: 0, w: 0 };
+    const seen = inFrame(camera, sunPoint(ride), 400); // always large enough
+    return { ...seen, good: Math.abs(seen.u) < 1 && Math.abs(seen.w) < 1 ? seen.good : 0 };
+  }
+  return inFrame(camera, thingPoint(thing), SIZE[thing.kind]);
+}
+
+function fall(ride, cause) {
+  if (ride.crash || ride.safe > 0) return;
+  const live = isLive(ride);
+  ride.crash = { at: 0, seconds: CRASH.seconds, cause, side: ride.lean < 0 ? -1 : 1, v: ride.v, pays: live ? (28 + 5 * ride.v) * ride.crashFresh : 0 };
+  if (live) ride.crashFresh *= 0.6;
+  ride.cracks += 1; leaves(ride, "thrown"); if (ride.act) ride.act.fell = true;
+  ride.falls.push({ cause, s: Math.round(ride.s), t: Math.round(time(ride) * 10) / 10 });
+  ride.events.push({ type: "fall", cause });
+}
+
+/** The goat on the bags goes. */
+function leaves(ride, why) {
+  if (!ride.rider) return;
+  ride.rider = null; ride.events.push({ type: "rider left", why });
+  if (ride.act?.what === "rider") end(ride, true);
+}
+
+/** The barrier that is down in front of you, or nothing. */
+const barrier = (ride) => { const o = ride.act?.what === "train" ? ride.act.thing : null; return o && o.down > 0.6 && !o.passed ? o : null; };
+function held(ride, before) { // nobody goes through a closed barrier, not even falling
+  const o = barrier(ride); if (!o || before > o.s - TRAIN.stop || ride.s < o.s - TRAIN.stop) return false;
+  ride.s = o.s - TRAIN.stop; return true;
+}
+
+function push(ride, side) {
+  const i = side < 0 ? 0 : 1;
+  if (ride.crash) { // whoever tramples gets up sooner
+    if (ride.crash.at > 0.3) ride.crash.seconds = Math.max(CRASH.least, ride.crash.seconds - CRASH.pushSaves);
+    return;
+  }
+  const same = ride.lastSide === side, force = clamp(ride.sincePush / RIDE.whole, RIDE.least, 1);
+  ride.run = same ? ride.run + force : 0;
+  ride.v += force * RIDE.push * (same ? RIDE.sameSide : 1) * Math.max(0, 1 - ride.v / RIDE.topSpeed);
+  ride.leanTo += side * force ** RIDE.soft * RIDE.kick * (1 + RIDE.more * ride.run);
+  if (ride.act?.what === "coast" && ride.act.at > VOICE.grace) end(ride, false);
+  ride.lastSide = side; ride.sincePush = 0; ride.sinceSide[i] = 0; ride.pushes += 1;
+  ride.events.push({ type: "push", side });
+}
+
+// ---- the voice, and what happens besides the road
+
+// A voice without pictures keeps nobody: all of this pays only as far as the phone has shown something lately.
+// Not quite in step with the crowd: it helps a small one, and does not make a large one explode.
+const crowd = (ride) => 70 + 0.5 * ride.viewers;
+const pay = (ride, viewers, what) => { ride.owed += viewers * ride.interest; ride.earned[what] += viewers * ride.interest; };
+function end(ride, done) {
+  const { what } = ride.act; ride.act = null; ride.rest = ACTS.rest; ride.events.push({ type: "act over", what, done });
+}
+
+/** One button. Somebody has given something: thank you. At any other time: a scream back at the chat, and at the road. */
+function voice(ride) {
+  if (ride.quiet > 0) return;
+  ride.quiet = VOICE.wait; ride.mouth = 0.9;
+  if (ride.act?.what === "gift") {
+    pay(ride, VOICE.thanks * crowd(ride) * (1 - 0.6 * (ride.act.at / ACTS.gift)), "thanks");
+    ride.events.push({ type: "thanks", from: ride.act.from }); end(ride, true); return;
+  }
+  const cheeky = ride.cheek > 0, pays = isLive(ride) ? VOICE.scream * crowd(ride) * ride.throat * (cheeky ? VOICE.cheeky : 1) : 0;
+  pay(ride, pays, "scream"); ride.throat *= VOICE.tires; ride.cheek = 0;
+  ride.events.push({ type: "scream", cheeky, loud: ride.throat });
+  if (ride.crash) return;
+  ride.leanTo += (ride.leanTo < 0 ? -1 : 1) * VOICE.wobble;
+  for (const thing of ride.things) {
+    const ahead = thing.s - ride.s;
+    if (thing.passed || ahead < 0 || ahead > VOICE.far) continue;
+    if (thing.kind === "sheep" && !thing.runs) { thing.runs = Math.sign(thing.x - bend(thing.s)) || 1; ride.events.push({ type: "runs", kind: "sheep" }); }
+    if (thing.kind === "goat" && !thing.runs) { thing.runs = Math.sign(thing.x - ride.x) || 1; ride.events.push({ type: "runs", kind: "goat" }); }
+    if (thing.kind === "fan" && !thing.happy) { thing.happy = thing.scared = true; ride.events.push({ type: "runs", kind: "fan" }); }
+  }
+  leaves(ride, "scared");
+  if (ride.act?.what === "scooter") { ride.act.thing.drops = true; ride.events.push({ type: "runs", kind: "scooter" }); end(ride, false); }
+}
+
+/** Begins an event, if the place is right. Gives back what belongs to it, or null: then it waits a little. */
+const BEGIN = {
+  gift: (ride) => ({ from: Math.floor(ride.steps / 7) }),
+  film: (ride, { thing }) => { const d = thing.s - ride.s; return !thing.passed && !thing.runs && d > 5 && d < 26 ? { thing, kind: thing.kind, held: 0 } : sunHeight(ride.s) < 0.25 && sunHeight(ride.s) > -0.1 ? { kind: "sunset", held: 0 } : null; },
+  rider: (ride, { thing }) => { const d = thing.s - ride.s; if (thing.passed || thing.runs || d < 5 || d > 24) return null; thing.jumps = true; return { thing }; },
+  coast: (ride) => (ride.v > RIDE.walking && grade(ride.s) < -0.07 ? {} : null),
+  fast: (ride) => (grade(ride.s) < -0.07 ? {} : null),
+  puddle: (ride, { thing }) => (!thing.passed && thing.s - ride.s > 8 ? { thing } : null),
+  eat: (ride, { thing }) => (!thing.passed && !thing.eaten && thing.s - ride.s > 8 ? { thing } : null),
+  train: (ride, { thing }) => (thing.s - ride.s > 14 ? { thing, train: null } : null),
+  sheep: (ride, { flock }) => (flock[0].s - ride.s > 12 ? { flock } : null),
+  rain: () => ({}), still: () => ({}), wind: (ride) => ({ side: ride.steps % 2 ? 1 : -1 }),
+  ufo: (ride) => ({ thing: arrives(ride, "ufo", 24, 17 * (ride.steps % 2 ? 1 : -1), { high: 26 }), kind: "ufo", held: 0 }),
+  rocket: (ride, { pad = { s: ride.s + 42, side: ride.steps % 2 ? 1 : -1 } }) => ({ thing: arrives(ride, "rocket", pad.s - ride.s, PAD * pad.side, { high: 0 }), kind: "rocket", held: 0 }),
+  scooter: (ride) => ({ thing: arrives(ride, "scooter", -15, 0.8, { side: ride.steps % 2 ? 1 : -1, waits: 0 }) }),
+  toilet: (ride) => (ride.s < TUNNEL.from - 45 || (ride.s > TUNNEL.to && ride.s < LENGTH - 60) ? { thing: arrives(ride, "hut", 32, 3.4 * (ride.steps % 2 ? 1 : -1)) } : null),
+};
+function arrives(ride, kind, ahead, beside, more = {}) { const s = ride.s + ahead, thing = { kind, s, x: bend(s) + beside, fresh: 1, seen: 0, passed: false, ...more }; ride.things.push(thing); return thing; }
+
+const standsAt = (ride, thing) => ride.still > 0 && Math.abs(thing.s - ride.s) < 2.6 && Math.abs(thing.x - ride.x) < 3.6 + ROAD; // from the other side of the road too
+const dared = (ride, what) => { pay(ride, ACTS.pays[what] * crowd(ride), "dare"); end(ride, true); };
+
+/** What an event does while it runs, one step at a time. */
+const RUN = {
+  gift(ride, act) { if (act.at > ACTS.gift) { ride.viewers *= 1 - VOICE.late; end(ride, false); } },
+  film(ride, act) { if (act.held >= ACTS.filmFor) dared(ride, "film"); else if (act.at > ACTS.film || act.thing?.runs || (act.thing && act.thing.s < ride.s - 12)) end(ride, false); },
+  coast(ride, act) { if (ride.crash) end(ride, false); else if (act.at > ACTS.coast) dared(ride, "coast"); },
+  fast(ride, act) { if (ride.v >= ACTS.fastFrom) dared(ride, "fast"); else if (ride.crash || act.at > ACTS.fast) end(ride, false); },
+  still(ride, act) { act.held = ride.still; if (ride.still >= ACTS.stillFor) dared(ride, "still"); else if (act.at > ACTS.still) end(ride, false); },
+  puddle(ride, act) { if (act.hit) dared(ride, "puddle"); else if (act.thing.passed || act.at > ACTS.puddle) end(ride, false); },
+  rain(ride, act) { if (act.at < 0.6 * ACTS.rain) ride.wet = Math.min(5, ride.wet + 1.6 * STEP); else if (ride.wet <= 0 || act.at > ACTS.rain + 4) end(ride, true); },
+  rider(ride, act) { if (!ride.rider && (act.thing.passed || act.thing.runs || act.at > ACTS.rider)) end(ride, false); else if (ride.rider && (ride.rider.at += STEP) > 9) leaves(ride, "bored"); },
+  wind(ride, act) { const strong = Math.min(1, act.at, ACTS.wind - act.at); if (!ride.crash && ride.v > RIDE.footDown) ride.leanTo += act.side * ACTS.blows * Math.max(0, strong) * STEP; if (act.at > ACTS.wind) { if (act.fell) end(ride, false); else dared(ride, "wind"); } },
+  sky(ride, act) { if (act.held >= ACTS.skyFor && !act.got) { act.got = true; pay(ride, ACTS.pays[act.what] * crowd(ride), "dare"); ride.events.push({ type: "got", what: act.what }); } if (act.at > ACTS[act.what]) { act.thing.passed = act.thing.gone = true; end(ride, Boolean(act.got)); } },
+  ufo(ride, act) { // comes down, takes a goat, is gone
+    const { thing, at } = act; thing.at = at; thing.s += 3.4 * STEP; thing.x += (bend(thing.s) + 17 * Math.sign(thing.x - bend(thing.s)) - thing.x) * STEP;
+    thing.high = at < 2 ? 26 - 9.5 * at : at < 8 ? 7 + 0.5 * Math.sin(2 * at) : 7 + 30 * (at - 8) ** 2; RUN.sky(ride, act);
+  },
+  rocket(ride, act) { const { thing, at } = act; thing.at = at; thing.high = at < 2.4 ? 0 : 4.6 * (at - 2.4) ** 2; RUN.sky(ride, act); },
+  train(ride, act) { // the lights blink first; the barrier waits until you are near, so that nobody slips through and nobody waits for nothing
+    const o = act.thing, ahead = o.s - ride.s; o.blinks = true;
+    if (o.passed) { o.blinks = false; o.down = 0; end(ride, true); return; } // somebody was through before it closed
+    if (act.closing === undefined) { if (ahead < Math.max(9, TRAIN.warns * ride.v)) { act.closing = 0; ride.events.push({ type: "barrier" }); } return; }
+    act.closing += STEP;
+    if (!act.leaves) o.down = Math.min(1, act.closing / TRAIN.closes);
+    if (!act.train && act.closing > TRAIN.closes + TRAIN.comes) { act.train = arrives(ride, "train", ahead + TRAIN.track, 0, { goes: ride.steps % 2 ? 1 : -1 }); act.train.x = bend(act.train.s) - act.train.goes * TRAIN.from; ride.events.push({ type: "train" }); }
+    if (act.train && !act.leaves) { act.train.x += act.train.goes * TRAIN.speed * STEP; if ((act.train.x - bend(act.train.s)) * act.train.goes > TRAIN.from + TRAIN.cars * TRAIN.long) { act.train.passed = act.train.gone = true; act.leaves = act.at; } }
+    if (act.leaves) { o.down = Math.max(0, o.down - STEP / 0.8); if (o.down <= 0) { o.blinks = false; if (act.fell) end(ride, false); else dared(ride, "train"); } }
+  },
+  sheep(ride, act) { if (act.flock.every((o) => o.passed || o.runs || (o.x - bend(o.s)) * o.goes > 3) || act.at > ACTS.sheep) { if (act.fell) end(ride, false); else dared(ride, "sheep"); } },
+  scooter(ride, act) { // comes up from behind, stays at your wheel, wants to be seen
+    const o = act.thing, behind = ride.s - o.s;
+    if (behind < 3.2) o.waits += STEP; else if (o.waits === 0 && behind < 9 && !o.rang) { o.rang = true; ride.events.push({ type: "rings" }); }
+    if (o.seen > ACTS.scooterFor) { o.happy = true; ride.events.push({ type: "selfie" }); dared(ride, "scooter"); }
+    else if (o.waits > ACTS.scooterWaits) { if (!ride.crash) ride.leanTo += 1.5 * -o.side; ride.events.push({ type: "bumped" }); o.happy = true; end(ride, false); }
+    else if (act.at > ACTS.scooter) { o.drops = true; end(ride, false); }
+  },
+  eat(ride, act) { act.held = act.thing.bites ?? 0; if (act.thing.eaten) dared(ride, "eat"); else if (act.thing.s < ride.s - 3 || act.at > ACTS.eat) end(ride, false); },
+  toilet(ride, act) {
+    if (standsAt(ride, act.thing) || ride.away > 0) { if (ride.away <= 0) ride.events.push({ type: "away" }); act.held = (act.held ?? 0) + STEP; ride.away = 0.1; act.thing.busy = true; if (act.held >= ACTS.toiletFor) { ride.away = 0; act.thing.busy = false; dared(ride, "toilet"); } }
+    else if (act.thing.s < ride.s - 3 || act.at > ACTS.toilet) { ride.viewers *= 1 - ACTS.missed; ride.events.push({ type: "cloud" }); end(ride, false); }
+  },
+};
+
+function happen(ride) {
+  ride.quiet = Math.max(0, ride.quiet - STEP); ride.mouth = Math.max(0, ride.mouth - STEP); ride.throat = Math.min(1, ride.throat + VOICE.rests * STEP);
+  ride.cheek = Math.max(0, ride.cheek - STEP); ride.away = Math.max(0, ride.away - STEP);
+  if (ride.belly !== null && ride.belly > 0) ride.belly = Math.max(0, ride.belly - STEP);
+  for (const o of ride.things) if (o.kind === "scooter" && !o.gone) chase(ride, o);
+  const asked = ride.act?.what === "eat" ? ride.act.thing : null, bowl = ride.still > 0 && !ride.crash && [asked, ...ride.things].find((o) => o?.kind === "soup" && !o.eaten && !o.gone && standsAt(ride, o)); // the bowl that was asked for comes first
+  if (bowl) { // whoever stops at a bowl eats
+    bowl.bites = (bowl.bites ?? 0) + STEP;
+    if (bowl.bites >= ACTS.eatFor) { bowl.eaten = true; ride.belly ??= ACTS.growls; if (ride.act?.what !== "eat") pay(ride, 0.5 * ACTS.pays.eat * crowd(ride), "dare"); ride.events.push({ type: "ate" }); }
+  }
+  const { act } = ride, live = isLive(ride);
+  if (act) { act.at += STEP; RUN[act.what](ride, act); return; }
+  if ((ride.rest -= STEP) > 0) return; // time to breathe
+  const next = ride.belly === 0 ? { what: "toilet", s: ride.s } : ride.acts[0];
+  if (next && ride.s >= next.s && !ride.crash && live) {
+    const { what } = next, late = ride.s - next.s, more = BEGIN[what](ride, next);
+    if (more) { ride.act = { what, at: 0, ...more }; ride.happened.push({ what, kind: more.kind, s: Math.round(ride.s) }); ride.events.push({ type: "act", what, kind: more.kind }); }
+    if (what === "toilet") { if (more) ride.belly = -1; } else if (more || late > 22) ride.acts.shift();
+    if (!more && what !== "toilet" && late > 22) ride.acts.unshift({ s: ride.s, what: "gift" }); // came too late for it: somebody gives something
+  }
+  if (!ride.act && live && !ride.crash && ride.cheek <= 0 && time(ride) > ride.nextCheek && (!next || next.s - ride.s > 12)) {
+    ride.cheek = VOICE.cheek; ride.nextCheek = time(ride) + 10 + (ride.steps % 5); ride.events.push({ type: "cheek" });
+  }
+}
+
+/** The scooter: comes up, keeps close, then overtakes or falls back. */
+function chase(ride, o) {
+  const behind = ride.s - o.s; o.v ??= ride.v + 2;
+  const want = o.drops ? Math.max(0, ride.v - 4) : o.happy ? ride.v + 4.5 : behind > 2.3 ? ride.v + Math.min(3.2, 0.9 * (behind - 2)) : ride.v - 0.6;
+  o.v += clamp(want - o.v, -9 * STEP, 9 * STEP); o.v = Math.max(0, o.v); o.s += o.v * STEP;
+  const to = o.happy ? bend(o.s) + 1.9 * o.side : behind > 4 ? bend(o.s) : ride.x + 0.9 * o.side; o.x += clamp(to - o.x, -1, 1) * 2.4 * STEP;
+  if (o.s < ride.s - 32 || o.s > ride.s + 45) o.gone = o.passed = true;
+}
+
+function gust(ride) { // smooth chance: a new number ten times a second
+  if (ride.steps % 12 === 0) {
+    ride.noise = (Math.imul(ride.noise, 1664525) + 1013904223) >>> 0;
+    ride.wind = 0.8 * ride.wind + 0.2 * ((ride.noise >>> 8) / 8388608 - 1) * 3.2;
+  }
+  return ride.wind;
+}
+
+function roll(ride) {
+  const off = Math.abs(ride.x - bend(ride.s)), grass = off > ROAD, r = RIDE;
+  ride.v += (-r.drag * ride.v - r.slope * 9.8 * grade(ride.s) - (grass ? r.grass * ride.v : 0)) * STEP;
+  if (ride.braking) { ride.v = Math.max(0, ride.v - r.brake * STEP); if (ride.v > r.footDown) ride.leanTo += r.brakeLean * ride.lean * STEP; }
+  ride.v = clamp(ride.v, 0, 14);
+  const pull = ride.v < r.fallsBelow ? r.fallsBy * (1 - ride.v / r.fallsBelow) : -Math.min(r.rightsMost, r.rightsBy * (ride.v - r.fallsBelow));
+  ride.swayTo += (-9 * ride.sway - 0.7 * ride.swayTo - 1.6 * ride.leanTo) * STEP; // the load follows late
+  ride.sway += ride.swayTo * STEP;
+  if (ride.v < r.footDown) { ride.lean *= 0.97; ride.leanTo *= 0.9; } // a foot on the ground
+  else {
+    ride.leanTo += (pull * ride.lean - r.damping * ride.leanTo + r.load * (ride.rider ? 1.7 : 1) * ride.sway + gust(ride) * (grass ? 1.8 : 0.7)) * STEP;
+    ride.lean += ride.leanTo * STEP;
+    if (ride.s < EASY && Math.abs(ride.lean) > 0.6) { ride.lean = 0.6 * Math.sign(ride.lean); ride.leanTo *= 0.5; } // training wheels
+  }
+  const before = ride.s; ride.s += ride.v * STEP;
+  if (held(ride, before)) { if (ride.v > r.walking) { fall(ride, "barrier"); return; } ride.v = 0; }
+  ride.x += ride.v * Math.sin(r.leanTurns * ride.lean) * STEP;
+  if (Math.abs(ride.lean) > r.falls) fall(ride, "balance");
+  else if (off > HEDGE) {
+    if (ride.v > r.walking) fall(ride, "hedge");
+    else ride.x = bend(ride.s) + Math.sign(ride.x - bend(ride.s)) * HEDGE;
+  }
+}
+
+function meet(ride) {
+  for (const thing of ride.things) {
+    if (thing.gone || thing.kind === "scooter" || thing.kind === "ufo" || thing.kind === "rocket" || thing.kind === "train") continue;
+    const ahead = thing.s - ride.s, beside = thing.x - ride.x;
+    if (thing.goes && !thing.runs && (thing.walks ||= ride.act?.what === "sheep" && ahead < Math.max(9, 3.2 * ride.v)) && (thing.x - bend(thing.s)) * thing.goes < HEDGE - 1.2) thing.x += thing.goes * 1.7 * STEP; // sheep go, whatever comes, but never unannounced
+    if (ahead > 0 && ahead < 15) {
+      if (thing.jumps && !thing.runs) thing.x += clamp(ride.x - thing.x, -1, 1) * 2.4 * STEP; // wants to ride along
+      if (thing.walks && !thing.goes && !thing.runs && !thing.jumps) thing.x += Math.sign(bend(thing.s) + 3.4 * (thing.way ??= Math.sign(bend(thing.s) - thing.x)) - thing.x) * 1.25 * STEP;
+      if (thing.kind === "fan" && (thing.s > EASY || thing.happy)) { // steps in front of you, until the phone has seen them
+        const to = thing.happy ? bend(thing.s) + 3.2 * (thing.x < bend(thing.s) ? -1 : 1) : ride.x;
+        thing.x += clamp(to - thing.x, -1, 1) * (thing.happy ? 2.6 : 0.75) * STEP;
+      }
+    }
+    if (thing.runs && Math.abs(thing.x - bend(thing.s)) < HEDGE - 0.4) thing.x += thing.runs * 4.5 * STEP;
+    if (thing.passed || ahead > 0.35) continue;
+    thing.passed = true;
+    if (thing.jumps && !thing.runs && !ride.crash && Math.abs(beside) < 1.6) { ride.rider = { at: 0, fresh: 1 }; thing.on = true; ride.events.push({ type: "rider" }); continue; }
+    if (thing.kind === "rails") ride.leanTo += (ride.lean < 0 ? -1 : 1) * 0.12 * ride.v; // the rails shake
+    if ((thing.kind === "goat" && Math.abs(beside) < 0.7) || (thing.kind === "sheep" && Math.abs(beside) < 0.6) || (thing.kind === "fan" && Math.abs(beside) < 0.65)) {
+      if (ride.v > RIDE.walking && !(thing.kind === "fan" && ride.s < EASY)) fall(ride, thing.kind);
+      else { ride.v *= 0.3; ride.events.push({ type: "nudge", kind: thing.kind }); }
+    }
+    if (thing.kind === "hole" && Math.abs(beside) < 0.45) {
+      ride.events.push({ type: "bump" });
+      ride.leanTo += (ride.lean < 0 ? -1 : 1) * 0.55 * ride.v; ride.v *= 0.7;
+      if (ride.v > 3.3) fall(ride, "hole");
+    }
+    if (thing.kind === "puddle" && Math.abs(beside) < 1.1) { ride.wet = 5; if (ride.act?.what === "puddle") ride.act.hit = ride.act.thing === thing; ride.leanTo += 0.5 * Math.sign(ride.lean || 1); ride.events.push({ type: "splash" }); }
+  }
+}
+
+function stream(ride) {
+  const live = isLive(ride);
+  ride.battery = clamp(ride.battery + (Math.max(0, ride.v - BATTERY.chargesAbove) * BATTERY.charge - BATTERY.drain) * STEP, 0, 100);
+  if (live !== isLive(ride)) ride.events.push({ type: "dead air" });
+  for (const kind of KINDS) ride.fresh[kind] = Math.min(1, ride.fresh[kind] + STREAM.freshAgain * STEP);
+  let gain = 0, best = null, bestPays = 0.15, shown = ride.crash ? 1 : 0;
+  if (ride.crash) {
+    gain = ride.crash.pays / ride.crash.seconds; ride.filmed.crash += gain * STEP;
+    if (gain > 0) best = "crash";
+  } else {
+    const camera = phone(ride);
+    const rider = ride.rider && riderThing(ride);
+    for (const thing of [...ride.things, { kind: "sunset", fresh: 1 }, ...(rider ? [rider] : [])]) {
+      if (!(thing.kind in VALUE) || thing.runs || thing.on || thing.gone) continue;
+      if (thing.s !== undefined && Math.abs(thing.s - ride.s) > 12 * SIZE[thing.kind] / LENS.y) continue; // too small in any picture, so not worth the sums
+      const { good } = look(ride, thing, camera);
+      if (thing.kind === "fan" && good > 0.2 && !thing.happy && (thing.seen += STEP) > 0.55) { thing.happy = true; ride.events.push({ type: "selfie" }); }
+      if (!good || !live) continue;
+      if (thing.kind === "scooter" && good > 0.12) thing.seen += STEP;
+      if (ride.act?.kind && good > 0.06 && !(ride.act.what === "rocket" && ride.act.at < ACTS.ignites) && (ride.act.thing ? ride.act.thing === thing : thing.kind === ride.act.kind)) ride.act.held += STEP;
+      const pays = VALUE[thing.kind] * good * thing.fresh * ride.fresh[thing.kind] * (1 - 0.5 * Math.min(1, ride.wet / 2.5)) * signal(ride.s);
+      gain += pays; ride.filmed[thing.kind] += pays * STEP; shown = Math.max(shown, good * thing.fresh * ride.fresh[thing.kind]);
+      thing.fresh = Math.max(0, thing.fresh - (good / STREAM.wearsOut) * STEP);
+      if (rider && thing === rider) ride.rider.fresh = thing.fresh;
+      ride.fresh[thing.kind] = Math.max(0.1, ride.fresh[thing.kind] - (good / STREAM.wearsOut) * STREAM.again * STEP);
+      if (pays > bestPays) { bestPays = pays; best = thing.kind; }
+    }
+  }
+  if (best !== ride.inPicture) { ride.inPicture = best; if (best) ride.events.push({ type: "picture", kind: best }); }
+  ride.interest = clamp(ride.interest + (shown > STREAM.shown ? 0.45 : -0.07) * STEP, 0, 1);
+  ride.shows = gain; // what the picture alone brings
+  const paid = ride.owed * Math.min(1, 3 * STEP); ride.owed -= paid; gain += paid / STEP;
+  ride.gain = gain;
+  ride.viewers += (gain - (STREAM.leak + STREAM.leakPer * ride.viewers) * (live ? 1 : STREAM.deadAir) * (ride.s < EASY ? STREAM.patient : 1) * (1 + STREAM.bored * (0.5 - ride.interest)) * (1 + STREAM.tires * (ride.s / LENGTH))) * STEP; // patient while you learn; tired by the road and not by the clock, so that a slow rider is not punished twice
+  ride.most = Math.max(ride.most, ride.viewers);
+}
+
+export const score = (ride) => Math.round(ride.most + (ride.over === "arrived" ? ride.viewers : 0));
+
+/** One step. hands: { pushes: [-1 left | 1 right, ...], yaw, pitch, voice }, the aim in radians from straight ahead. */
+export function step(ride, hands) {
+  if (ride.over) return;
+  ride.sincePush += STEP; ride.sinceSide[0] += STEP; ride.sinceSide[1] += STEP;
+  for (const side of hands.pushes) push(ride, side);
+  ride.sinceBrake = ride.braking ? 0 : ride.sinceBrake + STEP;
+  if (hands.brake && ride.sinceBrake > 0.4 && ride.v > 2 && !ride.crash) ride.events.push({ type: "brake", v: ride.v });
+  ride.braking = Boolean(hands.brake) && !ride.crash; ride.still = ride.v < RIDE.stands && !ride.crash ? ride.still + STEP : 0;
+  if (hands.voice) voice(ride);
+  const turn = AIM.speed * STEP, aimed = [ride.yaw, ride.pitch];
+  ride.yaw += clamp(clamp(hands.yaw, -AIM.yaw, AIM.yaw) - ride.yaw, -turn, turn);
+  ride.pitch += clamp(clamp(hands.pitch, -AIM.down, AIM.up) - ride.pitch, -turn, turn);
+  ride.wet = Math.max(0, ride.wet - 0.5 * STEP - 0.8 * (Math.abs(ride.yaw - aimed[0]) + Math.abs(ride.pitch - aimed[1]))); // drops fly off a phone that moves
+  if (ride.crash) {
+    const before = ride.s; ride.crash.at += STEP; ride.s += ride.crash.v * 0.35 * Math.max(0, 1 - ride.crash.at / 1.5) * STEP; held(ride, before);
+    if (ride.crash.at >= ride.crash.seconds) {
+      ride.crash = null; ride.v = 2.2; ride.lean = ride.leanTo = ride.sway = ride.swayTo = 0; ride.safe = CRASH.safe;
+      ride.x = bend(ride.s) + clamp(ride.x - bend(ride.s), -1, 1);
+      if (ride.cracks >= CRASH.cracks) ride.over = "cracked";
+    }
+  } else {
+    ride.safe = Math.max(0, ride.safe - STEP);
+    roll(ride); meet(ride);
+  }
+  happen(ride);
+  stream(ride);
+  ride.steps += 1;
+  if (ride.viewers <= 0) { ride.viewers = 0; ride.over = "bored"; }
+  if (ride.s >= LENGTH) ride.over = "arrived";
+  if (ride.over) ride.events.push({ type: "over", why: ride.over });
+}
+
+/** Runs whole steps for the time that has passed; what is left waits for the next frame. */
+export function clock(ride, handsAt) {
+  let left = 0;
+  return (seconds) => {
+    left += Math.min(seconds, 0.1); // a tab that slept does not ride on alone
+    while (left >= STEP) { step(ride, handsAt(ride.steps)); left -= STEP; }
+    return left / STEP;
+  };
+}
+

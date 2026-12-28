@@ -1,0 +1,12 @@
+# JOURNAL - Stream Ride
+
+How the game came about, in plain English, beside `git log`. Each entry says what was done and why, explains the ideas behind
+the code for somebody who does not know them, and lists what was taken for granted and what would break it. If a direction goes
+bad, `POSTMORTEM.md` reads those lists. One entry for each piece of work, `docs/journal/NNNN-slug.md` from `TEMPLATE.md`,
+committed with the work.
+
+## Index (newest first)
+
+| # | date | title | commits | IDs | DESIGN refs |
+|---|---|---|---|---|---|
+| 0000 | 2026-12-28 | The story so far, and a home that others can read | (this commit) | P1, P2, S1, Q-1 to Q-6 | D-001 to D-032 |

@@ -1,0 +1,333 @@
+# DESIGN - Stream Ride
+
+> Source of truth for what the game is, why, and what is still undecided. Update by commit, not silent edit. Where the design
+> turned out wrong, the wrong text stays, tagged, and `## Reversals` gets a line. Every decision cites its evidence:
+> `(R<n>, P<n> PASS, D-nnn, Q-n)`. Unsettled text carries `PROVISIONAL -> P<n>`. An id that is missing here belongs to the time
+> before this repository (D-030).
+
+Status legend: DECIDED (D-nnn, date), PROTOTYPE (exists, unvalidated), UNDECIDED (open
+question or prototype named), REJECTED (reason), TO FILL (owner input needed).
+
+## 1. Why this exists, honestly
+
+You ride an overloaded bicycle across a small round planet, one hand on the pedals, one on the phone, and you are live the
+whole time (D-008). When the stream is boring it dies, and so does the trip (D-012). The joke and the skill are the same
+thing: whoever films does not see the pothole.
+
+| closest | same | different |
+|---|---|---|
+| Content Warning (2024) | only what is in the picture brings views; the battery runs out | horror for four friends; the film is watched afterwards, nothing is steered while filming (R1, R2) |
+| QWOPCycle, Bikelancing (jam games) | pedalling with two buttons, and balance | nothing to look at but the road (R4) |
+| Pedal Pedal Pedal (demo, 2026-10) | a bicycle that only goes where both hands agree | two riders, a race (R4) |
+| IRL Streaming Simulator (prototype, 2025) | a street, a stream, a chat that reacts | shoving and shooting people for views (R5) |
+
+Searches: 2026-12-28, the web, six queries: a game about a streamer who travels by bicycle; the IRL Streaming Simulator; a
+round planet in three.js under an open licence with a bicycle; pedalling with alternating keys and taking pictures; and two for
+the idea as a whole. Nobody was found who joins pedalling and filming. The platform's package repositories were not searched: no
+package can hold a game like this one.
+
+Why not one of the open three.js runners with a bicycle in it: none that was found is round, has a bicycle and a licence;
+the round world is thirty lines here.
+
+Against the whole idea: Content Warning was loved for an evening and called empty by the fifth, and its players say that
+filming alone is no fun (R1, R3). This game is played alone.
+
+> **Guardrail:** looking at the phone is a dare. If it is a chore, the game is dead.
+
+> **Guardrail:** nobody is laughed at who did not agree to it (D-016).
+
+## 2. Place in the ecosystem, non-goals
+
+For people who watch streams and people who make them; two minutes in a browser, on the PC or on a phone.
+
+- Its first readers and players are a small team; the repository is not public (D-031).
+- The page about it in the wiki "How to make open source games with AI" tells how it was made.
+- A bicycle with real physics, if it works, becomes a part that other games may take (D-032).
+
+It will never be: a tool that streams; a game that laughs at a real person's life, home or body; a game about stalking
+(D-015); a copy of the look of the games above.
+
+## 3. Owner constraints
+
+- llm_vibecoding_standard governs the process (D-001).
+- PC and phone (D-010). 60 frames a second; 16:9 at least, 21:9 wanted.
+- Not public (D-002, D-031). No real streamer, viewer, place or trip stands in this repository or is hinted at (D-016).
+- GPL-3.0-or-later and CC-BY-SA-4.0 (D-005). Art and words by people (D-018).
+
+## 4. Pillars (design principles)
+
+**If a feature contradicts a pillar, cut it.**
+
+1. **Two hands, two jobs, all the time** (D-008).
+2. **Only the picture counts.** What is not in the frame did not happen (D-012).
+3. **A fall is a show.** It costs, and it is the best thing on the stream.
+4. **Nothing to read but viewers and the phone.** Everything else is seen on the bicycle (D-014).
+5. **Silly, never cruel** (D-015, D-016).
+
+## 5. Core loop (domain model)
+
+Second to second: left, right, left, a goat, aim, left, left, too far, right, pothole. Minute to minute: the hill is slow and
+wobbly and the signal is best on top; the way down charges the phone and is too fast for filming. A ride: once round the
+planet, about two minutes. A trip, later: three or four such days with a stop for gear between them (D-013).
+
+## 6. Architecture
+
+Of the prototypes. The game itself gets its own table when it is built.
+
+| block | location | notes |
+|---|---|---|
+| rules | `prototypes/02-busy-stream/rules.js` | seeded, 120 steps a second, no drawing; the camera of the phone is computed here, so what pays is what is seen |
+| drawing | `world.js`, `figures.js`, `look.js`, `game.js` there | three.js (D-004); the phone's screen is a second camera on the same scene |
+| hands | `hands.js` there | keys and mouse, gamepad, touch; all three give pushes and an aim |
+| server | `serve.py` there | the folder and ride logs, nothing else; this PC only, or the home network when asked |
+
+## 7. Systems
+
+All numbers are PROVISIONAL -> P2; the ones in force stand at the top of `rules.js`.
+
+### 7.1 Riding (D-008, D-009)
+
+A push turns the pedal by half a turn: it adds speed, and it leans the bicycle to its side. The bicycle goes where it leans.
+Above walking speed it rights itself slowly, below it falls over by itself, so a hill is hard and a descent is easy. The same
+side twice gives half the speed, since the pedal has to come round. The load sways and adds its own wobble.
+
+### 7.2 The stream (D-012, D-017)
+
+Viewers leak away all the time. A thing in the picture pays by its size, by how near it is to the middle and by how new it is;
+being filmed wears it out, and the second goat is worth less than the first. Without signal or battery nothing pays. The chat
+says what it sees.
+
+### 7.3 Things on the road
+
+Goats, one of which crosses; the sunset; a puddle that splashes the lens; fans who step in front of you for a selfie; bowls
+of soup on a table. Potholes are not worth filming. Riding into a pothole, a goat or a fan is a fall.
+
+### 7.4 The planet (D-011)
+
+About 80 m from the middle to the ground: the road runs once round it, about 500 m, with bends and one hill. Things come up over
+the edge of the world four seconds before you reach them. The view turns a third of the way with the phone.
+
+### 7.5 Gear (D-014; UNDECIDED -> P3)
+
+Five places on the bicycle: spare phone, battery, satellite dish, rain cover, repair kit, tent, food, a useless souvenir. The
+load moves the balance of 7.1.
+
+### 7.6 A busy stream (D-021, D-022; PROTOTYPE -> P2)
+
+- **The voice.** One button. After a donation or subs it says thank you: the quicker, the more viewers; too late, and a few
+  leave. At any other time it screams back at the chat: that pays most right after a cheeky line and less each time in a row, it
+  makes the bicycle wobble, goats run off the road and fans jump aside. A goat that ran away cannot be filmed.
+- **Dares.** The chat asks for one thing, with a clock. Done brings viewers, not done costs nothing. Never anything cruel.
+- **Surprises.** The tunnel is why there is no signal behind the hill. Rain sits on the lens until the phone is moved quickly. A
+  goat jumps on and rides along until a scream or a fall.
+- **One at a time.** Dare, donation and surprise take turns; the seed decides which.
+- **Every push does something.** A quick one gives less speed and less lean, never nothing.
+- **The first 100 metres** have no holes, nobody steps in front of you, and balance alone cannot fell you.
+- **Score:** the most viewers at one moment, plus those still watching on arrival.
+
+### 7.7 The idea pool
+
+Not built, each with its cost. New ideas go in here first:
+
+| idea | cost | against it |
+|---|---|---|
+| aim by turning the real phone in your hand | S to M | browsers give the movement only to https pages; the screen turns away from the eyes |
+| the five best seconds as a clip at the end | M | recording in a browser differs by browser |
+| two players, one pedals and one films (R3) | M | useless alone |
+
+### 7.8 More on the road, never the same twice (D-025 to D-029; PROTOTYPE -> P2, second round)
+
+- **Brake.** Held, not tapped. It stops the bicycle within about five metres from normal speed. Leaning while braking wobbles
+  more.
+- **A road that is drawn.** The seed draws which events come, where and in what order. The page hands over what the last ride on
+  this device had, and that comes last in the deck. One event at a time stays the rule; the finish is in every ride.
+- **Events that ask for the brake:** a train at a crossing, a flock of sheep, a bowl of soup that is eaten, the hut some time
+  after it, the dare to stand still. **Events that ask for the phone:** a viewer on a scooter from behind, a UFO that takes a
+  goat, a rocket. **Events that ask for the pedals:** a side wind, the dare to go fast.
+- **The hut:** door closed, a card "be right back". Whoever does not stop leaves a green cloud behind, and the chat has
+  something to say.
+- **Nothing hides what is asked for.** Where a rocket starts is known when the ride begins, and nothing high stands between it
+  and the road. Filming it counts from ignition. Soup can be eaten from anywhere on the road.
+- **Length:** once round is about 650 m, about three minutes.
+- **Look:** comic. Dark outlines round everything that lives or moves, shadows from the sun, a sky that turns to evening with
+  stars, windows and lamps that light up, grass in the wind. All of it shapes and colours in code (D-018). A slow device gives
+  up sharpness first, then shadows, then outlines, then every second picture of the phone.
+
+### 7.9 A bicycle with real physics (D-032; UNDECIDED -> S1)
+
+Today the bicycle is a few sums along the road: speed, lean and sway, about 60 of the 509 lines of `rules.js`. It cannot leave
+the road, jump or tumble over a goat. S1 asks whether one that can is possible and fun, in Godot 4.8 with Jolt at 120 steps a
+second: one body, two wheels in line that each feel the ground with a ray, and a balance that helps the rider and can fail.
+
+The bar, written before any code. The session that builds it may make the numbers stricter, never softer.
+
+| check | target |
+|---|---|
+| W1 it stays up (headless) | even pedalling on flat ground at 2, 5, 10, 20, 40 and 60 km/h: no fall in a minute, lean under 15 degrees |
+| W2 it can fall (headless) | three pushes on one side at walking pace, or a lean over 50 degrees: it lies on its side and slides, within 3 s |
+| W3 brake (headless) | from 30 km/h to a stop, upright, 20 times: no fall, no turn of more than 10 degrees |
+| W4 landing (headless) | dropped from 1 m at 20 km/h: rolls on, and shakes less than 2 degrees after half a second |
+| W5 cost (headless) | eight of them at once: under 1 ms for each step of the physics on the owner's PC |
+| W6 fun (owner) | the owner rides it with a gamepad on an empty plane with one ramp and does not want to stop |
+
+If W1 to W5 hold and W6 is a yes, it is written again as a small part under the MIT licence. If not, the bicycle stays as it is.
+In a browser Godot needs 39.5 MB for the engine alone, 10.1 MB compressed (template of 4.7.2, measured 2026-12-28), against
+2.4 MB for this whole game, and the site that shows it forbids WebAssembly today. So S1 is no move of the game (Q-6).
+
+## Scope ladder
+
+In this order; no step before the one above is fun.
+1. P1: one hill, one phone, five things to film. 2. P2: a busy stream (voice, donations, dares, surprises), played by the team.
+   3. P3: five places for gear. 4. A trip of three days with food and weather. 5. The chat with words written by a person, and
+   mascots (D-016).
+
+## Prototype ladder
+
+Pre-registered before any prototype runs; rows are rewritten to verdicts, never deleted.
+Full kill criteria live in each `prototypes/NN-slug/README.md`; this is the summary.
+
+| P | question (one sentence) | tests R | settles | kill criteria (summary) | status |
+|---|---|---|---|---|---|
+| P1 | Is it funny to pedal and film at once, or only stressful? | R1, R3, R4 | Q-1, Q-2 | FAIL if the owner does not laugh once in the first five minutes, or does not start a third ride without being asked, after one round of repairs (D-019) | PASS |
+| P2 | Is it still funny when more happens at once, and for people who did not make it? | R1, R3 | Q-2, Q-3 | FAIL if nothing new makes the owner laugh, or if fewer than half of the team members who try it ride three times (D-021) | running |
+
+Status is one of `planned`, `running`, `PASS`, `FAIL`, `KILLED`. `settles` names a `Q-n`.
+
+## Measured results
+
+- P1: 2026-12-28, bots and browsers without a window; and the owner's first ride (journal 0000).
+
+| what | number |
+|---|---|
+| who only pedals, never films | 0 of 300 get round; the stream is dead after 55 s on average |
+| who films and steers, reaction 250 ms | 270 of 300 get round, 110 s, 1.14 falls a ride |
+| who only watches the phone | 57 of 300 get round, 2.73 falls a ride |
+| who does nothing | the stream is dead after 32 s |
+| a rhythm off by 15 percent, flat road, one minute | no fall on 20 seeds, worst lean 0.35 of 0.75 |
+
+Found while tuning: below walking pace nothing may fell the rider. Most second falls came at 1 to 2 m/s right after the first
+one, against the same goat or hedge, which punishes without being funny. The slow bicycle now only stops.
+
+- P2: 2026-12-28, bots and browsers without a window; the owner rode it once on the PC, 142 s, no fall. Second
+  round the same day, again only bots and browsers (journal 0000); its numbers stand in the README of P2.
+
+| what | number |
+|---|---|
+| who never films, silent or shouting | 0 and 0 of 300 get round |
+| who films, steers, thanks and takes dares | 280 of 300 get round, 110 s, 1.00 falls a ride, score mostly 990 to 1590 |
+| who only watches the phone | 2.68 falls a ride |
+| who hammers a pedal every 0.2 s, 41 percent on the same side | no fall in a minute on 20 seeds, worst lean 0.74 of 0.75 |
+
+Found while tuning: a voice that pays a fixed number of viewers replaces the camera (262 of 300 got round without filming). It
+now pays a part of those who watch, and only while the phone has shown something lately.
+
+## Milestones
+
+None yet: they come when a prototype has shown that the game is worth building.
+
+| Milestone | Goal | Fun oracle | Fail branch |
+|---|---|---|---|
+
+## Walkthroughs
+
+Build phase: groups of built features the owner asked to walk (play) by hand, on test copies
+(rule 38); the verdict on a prototype stands in its README. Status: `waits on T-nnn, ...` /
+`ready` / `walking H-n` / `passed YYYY-MM-DD` / `failed YYYY-MM-DD, waits on T-nnn, ...` /
+`dropped YYYY-MM-DD (D-nnn)`. Each group's jobs (rule 4's steps: the action first, the text to
+type alone in a fenced block, "you should see:") and its pass line go below the table.
+
+| id | status | what it walks | test copies and config |
+|---|---|---|---|
+
+## Risk register -> spike targets
+
+Risks a feel prototype cannot settle (a library, a platform, a performance claim) get a spike
+`Sn` in `spikes/`. Blocks is a milestone id or `-`.
+
+| Risk | Spike | Who runs | Blocks |
+|---|---|---|---|
+| Two pictures of the same world per frame are too much for a phone | none: P1 logs its own frame times (its check A7), on the PC and on the phone | the owner, by playing | - |
+| A bicycle on two wheels with an assisted balance shakes, tips over or feels numb under real physics (7.9) | S1 | the session W1 to W5, the owner W6 | - |
+
+## Research program
+
+`RESEARCH.md` (claims `R<n>`) carries what was found, section by section;
+TASKS rows run it, one source at a time. Verdicts go into DESIGN as D-rows through RESEARCH
+`## Bottom line`.
+
+## Open questions ledger (LIVING)
+
+Line shape: `- **Q-n** OPEN, owner | session - question. Lean - current position. Evidence -
+what settles it (-> P<n> | -> owner | -> R search | -> M<n>). Refs - R<n>, P<n>.`
+`owner` needs the owner's call; `session` is the session's call unless the owner vetoes. A
+question leaves `### Open` only by a ruling: the line moves to `### Resolved` as `- **Q-n**
+RESOLVED <date> by <P<n> PASS|FAIL|KILLED | owner | R<n>> -> D-nnn, journal NNNN` or
+`REJECTED <date>: <reason>`. Reversals are new lines, never edits in place.
+
+### Open
+
+- **Q-2** OPEN, owner - Which is the real home of this game, the PC or the phone? Lean - both, one gets the care. Evidence - ->
+  P2, the owner and the team play both. Refs - P1.
+- **Q-3** OPEN, owner - Who writes the chat? A chat that repeats itself is dead after two minutes. Lean - somebody who watches
+  such streams. Evidence - -> owner, after P2. Refs - R3.
+- **Q-5** OPEN, owner - The name. Lean - after P2. Evidence - -> owner. Refs - D-007.
+- **Q-6** OPEN, owner - Does the whole game move to Godot? Lean - not before P2 has its verdict and S1 its answer; the team
+  plays in a browser and on phones. Evidence - S1, P2. Refs - D-003, D-032.
+
+### Resolved
+
+- **Q-1** RESOLVED 2026-12-28 by P1 PASS -> D-020, journal 0000. The pedals steer well enough; the road does not have to help.
+
+## Decisions ledger (LIVING, append only)
+
+One row per ruling; ids never reused. Superseded rows stay, marked `superseded by D-mmm`.
+
+| id | date | decision (one line) | section | from (Q-n / O-n / Sn / RESEARCH ref) |
+|----|------|---------------------|---------|-------------------------------------|
+| D-001 | 2026-12-28 | Follow llm_vibecoding_standard at the version stamped in CLAUDE.md. A prototype `P<n>` has one question and a bar that stand in its README before any code, and it is thrown away after its verdict; research claims are `R<n>` | 3 | the owner, 2026-12-28 |
+| D-002 | 2026-12-28 | Class: later. Not public now; only the owner rules a project public | 3 | the plan of 2026-12-28, approved by the owner |
+| D-003 | 2026-12-28 | Engine of the first prototype: the browser. Plain JavaScript modules, no build step, no package manager; the rules in a file without drawing, tested with `node --test` (Node 26). An open engine and open browsers, so never-dies rule N9 needs no way out. Ruled out: Godot's web export (tens of megabytes and WebAssembly, which the server that may show it later forbids) | 6 | the owner, 2026-12-28 |
+| D-004 | 2026-12-28 | Dependency: three.js 0.188.0 (MIT), its two files `three.module.js` and `three.core.js` copied unchanged into the prototype with the licence, the archive checked against npm's sha512. Tests only: playwright 1.63.0 and selenium 4.55.0 through `uv run --script`, with the system's Chromium and Firefox. The server is Python's standard library | 6 | the plan of 2026-12-28, approved by the owner |
+| D-005 | 2026-12-28 | Licence: code GPL-3.0-or-later (`LICENSE`); documents, data and assets made for the game CC-BY-SA-4.0 (`LICENSE-CONTENT`) | 3 | the plan of 2026-12-28, approved by the owner |
+| D-006 | 2026-12-28 | An original game that follows no other one. Never used: names, looks, sounds and texts of the games in section 1 | 1, 2 | the plan of 2026-12-28, approved by the owner; R1, R2 |
+| D-007 | 2026-12-28 | "Stream Ride" is a codename, never a public title | 1 | the plan of 2026-12-28, approved by the owner |
+| D-008 | 2026-12-28 | One hand pedals, the other aims the phone, both all the time. The signal to stream is always a must | 1, 7.1 | the owner, 2026-12-28 |
+| D-009 | 2026-12-28 | The pedals steer: every push on A leans the bicycle left, every push on D leans it right; an even rhythm goes straight, two on one side make a curve, too many make a fall | 7.1 | the owner, 2026-12-28 |
+| D-010 | 2026-12-28 | Playable on a phone from the first prototype: held sideways, left thumb pedals, right thumb aims. A gamepad too, with the shoulder buttons and the right stick | 3, 7.1 | the owner, 2026-12-28 |
+| D-011 | 2026-12-28 | 3D on a small round planet, seen from behind the bicycle | 7.4 | the owner, 2026-12-28 |
+| D-012 | 2026-12-28 | Viewers are the only life. Only what is in the picture brings them, new things more than old ones | 7.2 | the owner, 2026-12-28 |
+| D-013 | 2026-12-28 | One trip is about ten minutes, in three or four short days. The first prototype is one ride of about two minutes | 5 | the owner, 2026-12-28 |
+| D-014 | 2026-12-28 | All gear is visible on the bicycle, no menu. Not in the first prototype | 7.5 | the owner, 2026-12-28 |
+| D-015 | 2026-12-28 | Stream snipers are comic: they want a selfie and are in the way, never frightening | 2, 7.3 | the owner, 2026-12-28 |
+| D-016 | 2026-12-28 | The figure on the bicycle is neutral, and it is one file. Later a person draws figures, and everybody can bring a mascot of their own. No real person is played, named or hinted at without their yes | 2, 3 | the owner, 2026-12-28 |
+| D-017 | 2026-12-28 | Chat is made up first, a real one comes later. It answers to what is in the picture | 7.2 | the owner, 2026-12-28; R3 |
+| D-018 | 2026-12-28 | Art, sound and the words players meet are made by people. Until then: boxes and circles, tones made in code, and chat lines marked as placeholders | 3 | the plan of 2026-12-28, approved by the owner |
+| D-019 | 2026-12-28 | P1's bar: the idea is dropped if the owner does not laugh once in the first five minutes, or does not start a third ride without being asked. One round of repairs is allowed before the verdict | Prototype ladder | the owner, 2026-12-28 |
+| D-020 | 2026-12-28 | P1 passes. The owner laughed and wants to ride again, on the PC; the log holds one finished ride, so the third ride of D-019 is the owner's word. The pedals stay the steering (Q-1), and every push has to do something, since 191 of 526 did nothing | 7.1 | the owner, 2026-12-28; P1; journal 0000 |
+| D-021 | 2026-12-28 | P2 is a busy stream: surprises, dares, donations, the best pictures at the end, an easier start; gear moves to P3. Bar: D1 something new made the owner laugh, D2 at least half of the team members who try it ride three times. Against it: more at once can turn the fun into stress, so only one of them runs at a time | 7.6, Prototype ladder | the owner, 2026-12-28; the bar is the session's, in the approved plan |
+| D-022 | 2026-12-28 | One voice button: thank you after a donation or subs, a scream back at the chat at any other time. Donations are made up and silly: no real money, no real names, no brand of a streaming site | 7.6 | the owner, 2026-12-28 |
+| D-023 | 2026-12-28 | Scores stay on the device: the ten best rides in the browser's own store. The copy on the site sends nothing and has no test bots; only `make play` writes logs, on the owner's PC. Ruled out: a table for the team, which needs a program on the server | 7.6 | the owner, 2026-12-28 |
+| D-024 | 2026-12-28 | P2 goes onto the site behind the team's login, by the owner's own upload, with the neutral figure. English and Korean, by the browser's language, with a switch; Korean stands in one file, `words.ko.js`, which is therefore not ASCII. The page finds out itself whether it is a phone or a desktop, by the main way of pointing. The chat stays in English placeholders (D-018) | 7.6 | the owner, 2026-12-28 |
+| D-025 | 2026-12-28 | P2 gets a second round in its own folder, with a bar of its own (E1 to E8, D3), written before the code. Ruled out: a third folder with a third copy of three.js | 7.8, Prototype ladder | the owner, 2026-12-28 |
+| D-026 | 2026-12-28 | A brake that is held: S or arrow down, the left stick pulled back or the lower arrow, a second round button on the phone. Against it: it makes a safe ride safer, so the new events bring the trouble | 7.8 | the owner, 2026-12-28 |
+| D-027 | 2026-12-28 | New events: train at a crossing, viewer on a scooter, flock of sheep, UFO and rocket, eat then toilet, finish with fireworks; from the session a side wind and the dares "stand still" and "go fast". Which ones come, where and in what order is drawn anew for each ride. Ruled out by the owner: a jump ramp, a zone where filming is forbidden. The hut is one word in one list and can go | 7.8 | the owner, 2026-12-28 |
+| D-028 | 2026-12-28 | The look is comic: outlines, real shadows, evening light, all from simple shapes in code until people make the art (D-018). Order in which a slow device gives things up: sharpness, shadows, outlines, every second picture of the phone | 7.8 | the owner, 2026-12-28 |
+| D-029 | 2026-12-28 | Once round is about 650 m, about three minutes, towards the ten minutes of D-013. The list of best rides starts anew, since the numbers are not comparable; the old list stays in the browser unread | 7.8 | the owner, 2026-12-28 |
+| D-030 | 2026-12-28 | The game gets this repository, with one first commit. What came before stays with the owner; journal 0000 tells what matters of it. Phases, gates and engine skeletons of the old process are left out, since most of them were empty. Against it: a reader cannot see how a number came about | 3 | the owner, 2026-12-28 |
+| D-031 | 2026-12-28 | A small team reads and plays before the public does: the code behind a login, with a private copy on GitHub that takes the issues. What stands here is written for them, and `make readers-check` refuses what is not theirs. The licence stays the GPL (D-005): whoever has the code may pass it on, so "not public yet" is a request to the readers | 2, 3 | the owner, 2026-12-28 |
+| D-032 | 2026-12-28 | A bicycle with real physics is tried first, as spike S1 in Godot, before anything of the game moves there. If it passes, it becomes a part under the MIT licence for any game. Ruled out for now: the whole game in Godot, which would load slowly and gain no physics by itself | 7.9 | the owner, 2026-12-28 |
+
+## Parity verdicts (from RESEARCH)
+
+None yet; research claims live in `RESEARCH.md` and route through its `## Bottom line`.
+
+## Conventions
+
+ASCII in code; no invented abbreviations; commits with Reasoning and tier; journal with code;
+tests with logic; docs-sync same commit and `docs-check` before a docs commit; decisions cite
+D-nnn; Makefile default target = help.
+
+## Reversals
+
+Dated list of decisions undone and why (the record of where an earlier phase was wrong):
+`- <date>: <decision> reversed by <P<n> | owner | M<n>>; was <old>, now <new>; see journal <NNNN>`.

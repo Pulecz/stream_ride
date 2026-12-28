@@ -1,0 +1,11 @@
+# Normalize line endings.
+* text=auto eol=lf
+*.js    text
+*.html  text
+*.css   text
+*.json  text
+*.md    text
+*.png   binary
+*.ogg   binary
+*.wav   binary
+*.aseprite binary

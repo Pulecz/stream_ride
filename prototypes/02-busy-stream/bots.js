@@ -1,0 +1,110 @@
+
+// Players without eyes, for the bar (README, C1 to C5) and for the pictures of the page test.
+import { axes, bend, bendTo, dot, mix, phone, random, RIDE, riderThing, STEP, sunHeight, sunPoint, thingPoint, TRAIN, VALUE } from "./rules.js";
+
+const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
+
+/** Left, right, left, each off by up to `off` of its time. Looks at nothing. */
+export function metronome(seed, seconds = 0.33, off = 0.15) {
+  const chance = random(seed); let next = 0.2, side = -1, t = 0;
+  return () => {
+    t += STEP; const pushes = [];
+    if (t >= next) { side = -side; pushes.push(side); next = t + seconds * (1 + (chance() * 2 - 1) * off); }
+    return { pushes, yaw: 0, pitch: 0 };
+  };
+}
+
+/** Hammers like the owner did in the log of the first prototype: a push every 0.2 seconds, 41 percent on the same side. */
+export function hammer(seed, seconds = 0.2, same = 0.41) {
+  const chance = random(seed ^ 0x3c6ef372); let next = 0.2, side = -1, t = 0;
+  return () => {
+    t += STEP; const pushes = [];
+    if (t >= next) { if (chance() >= same) side = -side; pushes.push(side); next = t + seconds * (0.7 + 0.6 * chance()); }
+    return { pushes, yaw: 0, pitch: 0 };
+  };
+}
+
+/** The aim that brings a point into the middle of the picture. */
+export function aimAt(ride, point) {
+  const { ahead, right, up } = axes(ride.s, ride.x), to = mix([1, point], [-1, phone(ride).eye]);
+  const yaw = Math.atan2(dot(to, right), dot(to, ahead)) - Math.atan(bendTo(ride.s)) - 0.4 * ride.lean;
+  return { yaw: Math.atan2(Math.sin(yaw), Math.cos(yaw)), pitch: Math.atan2(dot(to, up), Math.hypot(dot(to, right), dot(to, ahead))) };
+}
+
+/**
+ * A person in outline: sees and feels everything 250 ms late, pushes about three times a second and not evenly, and has one
+ * pair of eyes. eyes: "both" looks at the road when something is near and now and then besides; "phone" never looks at the
+ * road; "road" never films; "loud" never films either, but uses the voice whenever it pays, eats and stops; "wild" is
+ * "both" without a brake; "calm" is "both" at the pace of the owner in their second ride (3.6 m/s).
+ */
+export function person(ride, seed, eyes = "both") {
+  const chance = random(seed ^ 0x5bd1e995), late = Math.round(0.25 / STEP), seen = [];
+  const brakes = eyes !== "wild" && eyes !== "road", pace = eyes === "calm" ? 0.42 : 0.335; if (eyes === "wild" || eyes === "calm") eyes = "both";
+  const films = eyes === "both" || eyes === "phone", talks = eyes !== "road";
+  let speak = 0, heard = null, wipe = 0;
+  let t = 0, next = 0.2, last = 1, aim = { yaw: 0, pitch: 0 }, road = 1, plan = 0, target = null, glance = 0;
+  const pass = new Map();
+  return () => {
+    t += STEP;
+    seen.push({ s: ride.s, x: ride.x, v: ride.v, lean: ride.lean, leanTo: ride.leanTo });
+    const was = seen.length > late ? seen.shift() : seen[0], pushes = [];
+    const near = ride.things.filter((o) => !o.passed && ["goat", "fan", "hole", "puddle"].includes(o.kind) && o.s - was.s > 0 && o.s - was.s < 3 + 3 * was.v);
+    const danger = near.some((o) => Math.abs(o.x - was.x) < 1.5 && o.s - was.s < 3 + 2.2 * was.v);
+    if (!films) road = 1;
+    else if (eyes === "phone") road = 0;
+    else if (glance <= 0) { road = road ? 0 : 1; glance = road ? 0.45 + 0.3 * chance() : 0.7 + 0.6 * chance(); }
+    glance -= STEP;
+    const stops = (was.v * was.v) / (2 * RIDE.brake) + 0.3 * was.v; let brake = false, waits = false;
+    if (brakes) {
+      const act = ride.act, to = (s, room) => { const d = s - was.s - room; if (d < stops + 0.4) brake = true; if (d < 1.5) waits = true; };
+      if (act?.what === "train" && act.closing > 0.25 && !act.leaves && !act.thing.passed) to(act.thing.s, TRAIN.stop + 0.7);
+      for (const o of act?.what === "sheep" ? act.flock : []) if (!o.passed && !o.runs && o.s > was.s) { const x = (was.x - o.x) * o.goes, when = x / 1.7; if (x > -1 && when < (o.s - was.s) / Math.max(1, was.v) + 1.2) to(o.s, 1.7); }
+      if (act?.what === "still" && act.at > 0.5) brake = waits = true;
+      if ((act?.what === "eat" && !act.thing.eaten) || (act?.what === "toilet" && act.at > 0.3)) { if (act.thing.s > was.s - 2) to(act.thing.s, 0.4); }
+    }
+    const eyesOnRoad = road || (eyes === "both" && danger);
+    if (eyesOnRoad) { // where to lean to: along the road, round what lies on it
+      const far = was.s + 0.9 * was.v; let to = bend(far);
+      const pool = ride.act?.what === "puddle" && ride.act.at > 0.4 && near.find((o) => o.kind === "puddle");
+      const first = near.filter((o) => o.kind !== "puddle" && !o.jumps && Math.abs(o.x - bend(o.s)) < 2.8).sort((a, b) => a.s - b.s)[0];
+      if (first) { // decides once on which side to pass, and keeps to it
+        if (!pass.has(first)) pass.set(first, first.walks ? (first.x > bend(first.s) ? 1 : -1) : first.x > bend(first.s) + 0.15 * (was.x - bend(was.s)) ? -1 : 1); // behind a goat that crosses
+        const by = first.x + pass.get(first) * 1.2;
+        if (pass.get(first) * (to - by) < 0 || first.s < far) to = pass.get(first) < 0 ? Math.min(to, by) : Math.max(to, by);
+      }
+      if (pool && !first) to = pool.x;
+      plan = clamp((to - was.x) / Math.max(2.5, 0.9 * was.v) / 0.9, -0.34, 0.34);
+    } else plan *= 1 - 0.5 * STEP;
+    if (t >= next && !waits && !brake && !(ride.act?.what === "coast" && ride.act.at > 0.3 && talks && ride.v > 3.2)) {
+      const soon = was.lean + 0.42 * was.leanTo, slow = was.v < 3.2;
+      let side = soon < plan ? 1 : -1;
+      if (Math.abs(soon - plan) < 0.05) side = -last;
+      if (side === last && !slow && chance() < 0.1) side = -last;
+      pushes.push(side); last = side;
+      next = t + (ride.crash ? 0.16 : ride.act?.what === "fast" ? 0.25 : pace) * (1 + (chance() * 2 - 1) * 0.15);
+    }
+    if (films) {
+      if (!target || Math.round(t / STEP) % 30 === 0) {
+        const worth = (o) => { const d = o.s - ride.s; return o.gone || o.runs || !(o.kind in VALUE) || d < -3 || d > 21 ? 0 : o.fresh * ride.fresh[o.kind] * (1.4 - Math.abs(d - 5) / 16); };
+        target = [...ride.things].sort((a, b) => worth(b) - worth(a))[0];
+        if (ride.act?.kind && ride.act.at > 0.5) target = ride.act.thing ?? { kind: "sunset" };
+        else if (ride.act?.what === "scooter" && ride.s - ride.act.thing.s < 7) target = ride.act.thing;
+        else if (ride.act?.train && !ride.act.train.gone) target = ride.act.train;
+        else if (ride.rider?.fresh > 0.5) target = { kind: "rider" };
+        else if (worth(target) < 0.22) target = sunHeight(ride.s) < 0.27 && ride.fresh.sunset > 0.15 ? { kind: "sunset" } : null;
+      }
+      const want = target ? aimAt(ride, target.kind === "sunset" ? sunPoint(ride) : thingPoint(target.kind === "rider" ? (ride.rider ? riderThing(ride) : { kind: "goat", s: ride.s + 5, x: ride.x }) : target)) : { yaw: 0, pitch: -0.05 };
+      const quick = 1 - Math.exp(-STEP / 0.16);
+      if (!eyesOnRoad || eyes === "phone") aim = { yaw: aim.yaw + (want.yaw - aim.yaw) * quick, pitch: aim.pitch + (want.pitch - aim.pitch) * quick };
+    }
+    let voice = false;
+    if (talks) { // late by half a second, and never while something is near
+      const asks = ride.act?.what === "gift" ? "gift" : ride.cheek > 0 && ride.throat > 0.55 && !danger && !ride.crash ? "cheek" : ride.rider && ride.rider.fresh < 0.4 ? "rider" : null;
+      if (asks !== heard) { heard = asks; speak = 0.45 + 0.35 * chance(); }
+      else if (asks && (speak -= STEP) <= 0) { voice = true; speak = 1; }
+    }
+    if (films && ride.wet > 1.5) wipe += STEP; else wipe = 0; // shakes the drops off
+    return { pushes, brake, yaw: aim.yaw + (wipe > 0.5 ? 0.5 * Math.sin(wipe * 14) : 0), pitch: aim.pitch, voice };
+  };
+}
+

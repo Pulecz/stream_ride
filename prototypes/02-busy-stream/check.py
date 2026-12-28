@@ -1,0 +1,640 @@
+#!/usr/bin/env python
+# /// script
+# requires-python = ">=3.14"
+# dependencies = ["playwright==1.63.0", "selenium==4.55.0"]
+# ///
+"""Whole rides in Chromium and Firefox without a window, with keys, a gamepad and two thumbs, on five devices
+and in two languages (E6), the brake together with everything else (E1), a visit to the folder for the site (E8), and
+how long a picture takes on this PC's graphics card (E7). Pictures go into build/.
+
+It cannot say whether a ride is smooth on a real phone, and not whether it is funny."""
+
+import asyncio
+import functools
+import http.server
+import itertools
+import json
+import os
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+import for_site
+import serve
+from playwright.async_api import async_playwright
+from selenium import webdriver
+from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.common.action_chains import ActionChains
+from selenium.webdriver.common.actions import interaction
+from selenium.webdriver.common.actions.action_builder import ActionBuilder
+from selenium.webdriver.common.actions.pointer_input import PointerInput
+from selenium.webdriver.support.ui import WebDriverWait
+
+HERE = Path(__file__).resolve().parent
+BUILD = HERE / "build"
+PHONES = [(667, 375), (844, 390)]
+# name: width, height, thumbs, language. The laptop has a touch screen too, but its main pointer is exact.
+DEVICES = {"phone-small": (667, 375, True, "ko-KR"), "phone": (844, 390, True, "en-GB"), "tablet": (1024, 768, True, "ko-KR"), "laptop": (1366, 768, False, "ko-KR"), "pc": (1600, 900, False, "en-US")}
+PLACE = "streams/extra/stream-ride"  # where the folder will lie on the site
+# The policy of that site, word for word (read 2026-12-28).
+POLICY = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; worker-src blob:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+SEED = 7  # the bot gets round with it, see rules.test.js
+STATE = """() => { const g = streamRide, r = g.ride, d = document, box = (id) => { const e = d.getElementById(id), b = e.getBoundingClientRect(); return !b.width || getComputedStyle(e).visibility === "hidden" ? null : [b.left, b.top, b.right, b.bottom].map(Math.round); };
+  return { state: g.state, brake: g.hands.now.brake, stands: r.still > 0, v: r.v, paused: g.paused, steps: r.steps, act: r.act?.what, owed: r.owed, s: r.s, x: r.x, yaw: g.hands.now.yaw, pitch: g.hands.now.pitch, pushes: r.pushes, voices: g.log?.voices, kind: d.body.dataset.kind, language: d.documentElement.lang, down: r.crash !== null, viewers: r.viewers, most: r.most, falls: r.falls.length, over: r.over, ride: g.log?.ride, heard: g.log?.pushes.length, device: g.hands.now.device,
+    tried: { ...g.hands.now.tried }, chat: d.querySelectorAll("#chat li").length, trouble: d.getElementById("trouble").hidden ? "" : d.getElementById("trouble").textContent, inner: [innerWidth, innerHeight],
+    scroll: [scrollX, scrollY, d.documentElement.scrollWidth - d.documentElement.clientWidth, d.documentElement.scrollHeight - d.documentElement.clientHeight], scale: visualViewport.scale, bike: g.bike.map(Math.round), phone: box("phone"), pedals: box("pedals"), stream: box("stream"), voice: box("voice"), squeeze: box("brake"), act: box("act"), bubble: box("bubble"), again: box("again"), told: box("told"), kept: box("kept"),
+    words: [...d.querySelectorAll("#start > :not(ul), #tries li")].map((e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); }).filter((b) => b[2] > b[0] && b[3] > b[1]), renderer: g.log?.renderer }; }"""
+SEEN = "() => document.getElementById(\"ready\").dataset.ready === \"yes\""  # the page has seen all five, the next push starts
+EMPTY = "() => { const r = streamRide.ride; r.things = []; r.acts = []; r.act = null; r.cheek = r.owed = 0; r.nextCheek = 1e9; r.viewers = 0.001; }"  # nothing left to film, so nobody comes back
+FRAMES = "() => new Promise((done) => { let n = 0; const next = () => (++n > 5 ? done() : requestAnimationFrame(next)); next(); })"
+# What has to be true before the picture of an event is taken: that it is in full swing.
+NEWS = {"train": "a.train && Math.abs(a.train.x - r.x) < 12", "sheep": "a.flock.some((o) => Math.abs(o.x - r.x) < 2)", "scooter": "r.s - a.thing.s < 6", "ufo": "a.at > 4", "rocket": "a.at > 3.2", "wind": "a.at > 1.5", "still": "r.still > 0.5", "fast": "a.at > 0.5", "eat": "a.thing.bites > 0.5", "toilet": "r.away > 0"}
+CALL = """async (what) => { const R = await import("./rules.js"), r = streamRide.ride, add = (kind, d, x, more = {}) => { const o = { kind, s: r.s + d, x: R.bend(r.s + d) + x, fresh: 1, seen: 0, passed: false, ...more }; r.things.push(o); return o; };
+  Object.assign(r, { act: null, rest: 0, viewers: 300, battery: 80, crash: null, lean: 0, leanTo: 0, v: 5, belly: null, acts: [], wet: 0, cracks: 0, rider: null, s: what === "fast" ? 284 : what === "toilet" ? 420 : 118 }); r.x = R.bend(r.s);
+  for (const o of r.things) if (Math.abs(o.s - r.s) < 60) o.passed = o.gone = true;  // nothing in the way that has nothing to do with it
+  const act = { s: r.s, what }; if (what === "train") { act.thing = add("crossing", 24, 0, { down: 0, blinks: false }); add("rails", 24 + R.TRAIN.track, 0); } if (what === "sheep") act.flock = Array.from({ length: 7 }, (_, i) => add("sheep", 26 + (i % 3) * 0.5, 3.3 + 0.95 * i, { goes: -1 })); if (what === "eat") act.thing = add("soup", 20, 3.1);
+  if (what === "rocket") act.pad = { s: r.s + 42, side: 1 };
+  if (what === "toilet") r.belly = 0; else r.acts = [act]; streamRide.world.room(r); }"""
+TIMES = """() => { const g = streamRide, gl = g.renderer.getContext(), one = new Uint8Array(4), wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one), each = []; g.paint(); wait();
+  for (let i = 0; i < 24; i++) { const from = performance.now(); g.paint(); wait(); each.push(performance.now() - from); } return [each.sort((a, b) => a - b)[12], g.drawn.calls, g.drawn.triangles]; }"""
+PAD = """() => { const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), pad = { connected: true, index: 1, id: "test pad", axes: [0, 0, 0, 0], buttons, mapping: "standard" };
+  navigator.getGamepads = () => [null, pad, null, null]; globalThis.testPad = pad; }"""
+found: list[str] = []
+
+
+def must(true: object, what: str) -> None:
+    if not true:
+        found.append(what)
+        print("  FAIL", what, flush=True)
+
+
+def looks_right(now: dict, where: str) -> None:
+    """Nothing scrolls, zooms, leaves the window or lies on something else."""
+    width, height = now["inner"]
+    must(now["trouble"] == "", f"{where}: the page says {now['trouble']}")
+    must(now["scroll"] == [0, 0, 0, 0] and now["scale"] == 1, f"{where}: scrolled or zoomed {now['scroll']} {now['scale']}")
+    boxes = {name: now[name] for name in ("phone", "pedals", "voice", "squeeze", "act", "stream", "told", "kept") if now[name]}
+    if now["state"] == "start":
+        boxes |= {f"line {n}": box for n, box in enumerate(now["words"])}
+    for name, (left, top, right, bottom) in boxes.items():
+        must(left >= 0 and top >= 0 and right <= width and bottom <= height + 1, f"{where}: {name} leaves the window {boxes[name]}")
+    if now["state"] == "ride" and not now["down"]:
+        x, y = now["bike"]
+        near = 0.035 * width  # half of the bicycle with its bags
+        for name in boxes.keys() & {"phone", "pedals", "voice", "squeeze", "act"}:
+            left, top, right, bottom = boxes[name]
+            must(x + near <= left or x - near >= right or y <= top or y >= bottom, f"{where}: the bicycle at {x} {y} is under the {name} {boxes[name]}")
+    for (one, a), (other, b) in itertools.combinations(boxes.items(), 2):
+        must(a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1], f"{where}: {one} {a} lies on {other} {b}")
+
+
+class Chromium:
+    def __init__(self, browser, link: str) -> None:
+        self.browser, self.link, self.open = browser, link, {}
+
+    async def page(self, where: str, width: int, height: int, path: str = "", phone: bool = False, before: str = "", language: str = "en-US"):
+        context = await self.browser.new_context(viewport={"width": width, "height": height}, has_touch=phone, is_mobile=phone, device_scale_factor=2 if phone else 1, locale=language)
+        page = await context.new_page()
+        page.set_default_timeout(30_000)
+        page.on("console", lambda m: must(m.type not in ("error", "warning") or "GPU stall" in m.text, f"{where}: console {m.text}"))
+        page.on("pageerror", lambda error: must(False, f"{where}: {error}"))
+        page.on("request", lambda r: must(r.url.startswith((self.link, "data:")), f"{where}: asks another server {r.url}"))
+        if before:
+            await page.add_init_script(f"({before})()")
+        self.open[page] = where
+        page.on("close", lambda p: self.open.pop(p, None))
+        await page.goto(self.link + path)
+        await page.wait_for_function("() => globalThis.streamRide?.state")
+        return page
+
+    async def shot(self, page, name: str) -> None:
+        await page.screenshot(path=BUILD / f"{name}.png")
+
+    async def bot(self, device: str) -> None:
+        where, (width, height, phone, language) = f"chromium-{device}", DEVICES[device]
+        page = await self.page(where, width, height, f"?bot=both&speed=6&seed={SEED}", phone, language=language)
+        for metres in range(20, 650, 90):
+            await page.wait_for_function("(m) => streamRide.ride.s >= m || streamRide.state === \"end\"", arg=metres)
+            looks_right(await page.evaluate(STATE), f"{where} at {metres} m")
+            await self.shot(page, f"{where}-{metres:03}")
+        await page.wait_for_function("() => streamRide.state === \"end\"")
+        now = await page.evaluate(STATE)
+        must(now["over"] == "arrived" and now["most"] > 150, f"{where}: the bot ended with {now['over']}, best {now['most']}")
+        looks_right(now, f"{where} at the end")
+        must((await page.evaluate("() => document.querySelectorAll('#album figure').length")) >= 3, f"{where}: too few pictures")
+        await self.shot(page, f"{where}-end")
+        print(f"  {where}: {now['over']}, {now['falls']} falls, best {now['most']:.0f}, drawn by {now['renderer']}", flush=True)
+        await page.context.close()
+
+    async def start(self, device: str) -> None:
+        """The page knows what it runs on, fits in both languages, and changes when other hands are used."""
+        where, (width, height, thumbs, language) = f"{device} start", DEVICES[device]
+        touch_laptop = "() => { Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 10 }); globalThis.ontouchstart = null; }" if device == "laptop" else ""
+        page = await self.page(where, width, height, phone=thumbs, before=touch_laptop, language=language)
+        now = await page.evaluate(STATE)
+        must(now["kind"] == ("touch" if thumbs else "desktop") and now["language"] == language[:2], f"{where}: thinks it is {now['kind']} {now['language']}")
+        for _ in range(2):
+            looks_right(now, f"{where} {now['language']}")
+            await self.shot(page, f"start-{device}-{now['language']}")
+            await page.locator("#start .language").click()
+            await page.evaluate(FRAMES)
+            now = await page.evaluate(STATE)
+        must(now["language"] == language[:2], f"{where}: the language did not come back")
+        await page.locator("#start .language").click()
+        await page.reload()
+        await page.wait_for_function("() => globalThis.streamRide?.state")
+        must((await page.evaluate(STATE))["language"] != language[:2], f"{where}: forgot the language")
+        if device == "laptop":  # a finger on the glass, then the keyboard again
+            wire = await page.context.new_cdp_session(page)
+            await wire.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 80, "y": 700}]})
+            await wire.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            await page.wait_for_function("() => document.body.dataset.kind === 'touch'")
+            looks_right(await page.evaluate(STATE), f"{where} by finger")
+            await page.keyboard.press("KeyA")
+            await page.wait_for_function("() => document.body.dataset.kind === 'desktop'")
+        if thumbs:
+            await page.set_viewport_size({"width": height, "height": width})
+            await page.wait_for_function("() => getComputedStyle(document.getElementById('sideways')).display !== 'none'")
+        await page.context.close()
+
+    async def acts(self, device: str) -> None:
+        """Every card, surprise and gift, called up one after the other, in both languages."""
+        width, height, thumbs, language = DEVICES[device]
+        where = f"acts {device}"
+        page = await self.page(where, width, height, f"?bot=road&seed={SEED}", thumbs, language=language)
+        await page.wait_for_function("() => streamRide.ride.s > 12")
+        for what in ("gift", "film", "coast", "puddle", "rain", "rider"):
+            await page.evaluate("""async (what) => { const { bend } = await import("./rules.js"), r = streamRide.ride, goat = r.things.find((t) => t.kind === "goat"); r.act = null; r.rest = 0; r.viewers = 300; r.battery = 80; r.crash = null; r.lean = r.leanTo = 0; r.v = 5; r.belly = null;
+              if (what === "coast") r.s = 284; if (what === "puddle") r.s = r.things.find((t) => t.kind === "puddle").s - 25; r.x = bend(r.s); r.acts = [{ s: r.s, what }];
+              if (what === "film" || what === "rider") { Object.assign(goat, { s: r.s + 9, x: r.x + 1.6, passed: false, runs: 0, fresh: 1 }); r.acts[0].thing = goat; } if (what === "puddle") r.acts[0].thing = r.things.find((t) => t.kind === "puddle"); }""", what)
+            ready = "streamRide.ride.wet > 1.5" if what == "rain" else "streamRide.ride.rider" if what == "rider" else "true"
+            await page.wait_for_function(f"(what) => streamRide.ride.act?.what === what && !document.getElementById('act').hidden && {ready}", arg=what)
+            await page.evaluate("() => { streamRide.hold = true; }")
+            for _ in range(2):
+                await page.evaluate(FRAMES)
+                looks_right(await page.evaluate(STATE), f"{where} {what}")
+                await page.evaluate("() => document.querySelector('#start .language').click()")  # the card itself keeps its words, the rest changes
+            await self.shot(page, f"act-{device}-{what}")
+            await page.evaluate("() => { streamRide.hold = false; }")
+        await page.context.close()
+
+    async def news(self, device: str, events: str) -> None:
+        """E6: every event of the second round while it happens, in both languages, with the bot that brakes, eats and films."""
+        width, height, thumbs, language = DEVICES[device]
+        where = f"news {device}"
+        page = await self.page(where, width, height, f"?bot=both&seed={SEED}", thumbs, language=language)
+        await page.wait_for_function("() => streamRide.ride.s > 1")
+        for what in events.split():
+            self.open[page] = f"{where} {what}"  # so that a page that got stuck says where
+            await page.evaluate(CALL, what)
+            if what == "scooter":  # still far behind, so nobody films it yet
+                await page.wait_for_function("() => streamRide.ride.act?.what === \"scooter\" && !document.getElementById(\"look\").hidden")
+            await page.wait_for_function(f"(what) => {{ const r = streamRide.ride, a = r.act; r.viewers = Math.max(r.viewers, 200); if (r.crash) throw new Error('fell'); if (a?.what !== what || document.getElementById('act').hidden || !({NEWS[what]})) return false; streamRide.hold = true; return true; }}", arg=what)
+            for _ in range(2):
+                await page.evaluate(FRAMES)
+                looks_right(await page.evaluate(STATE), f"{where} {what}")
+                await page.evaluate("() => document.querySelector('#start .language').click()")
+            if what == "toilet":
+                must(await page.evaluate("() => document.getElementById('nothing').textContent !== '' && document.getElementById('phone').classList.contains('dark')"), f"{where}: the phone still shows something")
+            await self.shot(page, f"act-{device}-{what}")
+            await page.evaluate("() => { streamRide.hold = false; }")
+        await page.context.close()
+
+    async def card(self) -> None:
+        """E7: whole pictures on the graphics card, the browser made to wait for each: every 40 m of a ride, and with every event."""
+        where = "card"
+        page = await self.page(where, 2560, 1440, f"?bot=both&seed={SEED}&speed=12")
+        times, calls, corners = [], [], []
+        for metres in range(30, 640, 40):
+            await page.wait_for_function("(m) => { if (streamRide.ride.s < m && streamRide.state === 'ride') return false; streamRide.hold = true; return true; }", arg=metres)
+            spent, drawn, triangles = await page.evaluate(TIMES)
+            times.append(spent)
+            calls.append(drawn)
+            corners.append(triangles)
+            await page.evaluate("() => { streamRide.hold = false; }")
+        name = (await page.evaluate(STATE))["renderer"]
+        soft = "SwiftShader" in name or "llvmpipe" in name
+        print(f"  {where}: a picture takes {sorted(times)[len(times) // 2]:.2f} ms, at most {max(times):.2f} ms, {max(calls)} drawing calls, {max(corners) / 1000:.0f} 000 triangles, 2560 x 1440, {name}{': no card here, so E7 is NOT measured' if soft else ''}", flush=True)
+        must(soft or max(times) < 4, f"{where}: a picture takes up to {max(times):.2f} ms")
+        must(max(calls) < 300, f"{where}: {max(calls)} drawing calls")
+        await page.context.close()
+
+    async def slow(self) -> None:
+        """A slow device draws the picture of the phone every second time only: it must be the same picture."""
+        where, sizes = "slow device", []
+        page = await self.page(where, 1280, 720, f"?bot=both&seed={SEED}")
+        await page.wait_for_function("() => streamRide.ride.s > 20")
+        await page.evaluate("() => { streamRide.hold = true; }")
+        for half in (False, True):
+            await page.evaluate("(half) => { streamRide.quality.half = half; }", half)
+            await page.evaluate(FRAMES)
+            left, top, right, bottom = (await page.evaluate(STATE))["phone"]
+            sizes.append(len(await page.screenshot(path=BUILD / f"slow-{half}.png", clip={"x": left, "y": top, "width": right - left, "height": bottom - top})))
+        must(0.8 < sizes[1] / sizes[0] < 1.25, f"{where}: another picture, {sizes} bytes")
+        await page.context.close()
+
+    async def fall(self) -> None:
+        where = "chromium fall"
+        page = await self.page(where, 1280, 720, f"?bot=both&seed={SEED}")
+        await page.wait_for_function("() => streamRide.ride.s > 25")
+        await page.evaluate("async () => { const { bend } = await import(\"./rules.js\"), r = streamRide.ride; r.act = null; r.acts = []; r.s = 105; r.x = bend(105); r.safe = 0; r.lean = 1.2; }")  # behind the easy start, where balance counts
+        await page.wait_for_function("() => streamRide.ride.crash")
+        for moment in (0.35, 0.9, 1.4):
+            await page.evaluate("(t) => new Promise((done) => { const next = () => { const c = streamRide.ride.crash; if (!c || c.at >= t) { streamRide.hold = true; requestAnimationFrame(() => done()); } else requestAnimationFrame(next); }; next(); })", moment)
+            now = await page.evaluate(STATE)
+            must(now["down"] and now["falls"] == 1, f"{where}: not down at {moment} s")
+            looks_right(now, where)
+            await self.shot(page, f"chromium-fall-{moment}")
+            await page.evaluate("() => { streamRide.hold = false; }")
+        await page.wait_for_function("() => !streamRide.ride.crash")
+        must((await page.evaluate("() => document.querySelectorAll(\"#cracks .on\").length")) == 1, f"{where}: the screen did not crack")
+        await page.context.close()
+
+    async def keys(self) -> None:
+        where = "chromium keys"
+        page = await self.page(where, 1280, 720)
+        await self.shot(page, "chromium-start")
+        await page.keyboard.press("KeyA")
+        await page.keyboard.press("KeyD")
+        await page.mouse.move(640, 360)
+        await page.mouse.move(980, 300, steps=4)
+        await page.mouse.click(980, 300)
+        await page.keyboard.press("KeyA")
+        await page.evaluate(FRAMES)
+        must((await page.evaluate(STATE))["state"] == "start", f"{where}: starts before all five were tried")
+        await page.keyboard.press("KeyS")
+        await page.wait_for_function("() => streamRide.hands.ready()")
+        await page.wait_for_function(SEEN)
+        await page.keyboard.press("KeyA")
+        await page.wait_for_function("() => streamRide.state === \"ride\"")
+        for turn in range(8):
+            await page.keyboard.press("KeyA" if turn % 2 else "KeyD")
+            await page.wait_for_function("(n) => streamRide.log.pushes.length > n", arg=turn)
+            await page.wait_for_function("(t) => streamRide.ride.steps > t", arg=await page.evaluate("() => streamRide.ride.steps + 40"))
+        await page.keyboard.press("Space")
+        await page.wait_for_function("() => streamRide.log.voices === 1 && !document.getElementById('bubble').hidden")
+        now = await page.evaluate(STATE)
+        must(now["heard"] == 8 and now["s"] > 3 and now["yaw"] > 0.5 , f"{where}: did not ride {now}")
+        looks_right(now, where)
+        await self.shot(page, "chromium-keys")
+        await page.keyboard.down("KeyS")
+        await page.wait_for_function("() => streamRide.hands.now.brake && document.getElementById('brake').classList.contains('down')")
+        await page.keyboard.press("KeyA")  # pedals and aim go on while the brake is held
+        await page.mouse.move(700, 300, steps=3)
+        await page.wait_for_function("() => streamRide.ride.still > 0 && streamRide.log.pushes.length === 9")
+        now = await page.evaluate(STATE)
+        must(now["brake"] and now["yaw"] < 0.4 and now["falls"] == 0, f"{where}: the brake shuts out something {now}")
+        await page.evaluate("() => dispatchEvent(new Event(\"blur\"))")
+        must(not (await page.evaluate(STATE))["brake"], f"{where}: brakes on in a window that is away")
+        await page.keyboard.up("KeyS")
+        stood = await page.evaluate("() => streamRide.ride.steps")
+        await page.evaluate(FRAMES)
+        must(await page.evaluate("() => streamRide.ride.steps") == stood, f"{where}: rides on while the window is away")
+        await page.keyboard.press("KeyA")
+        await page.wait_for_function("(n) => streamRide.ride.steps > n", arg=stood)
+        for size in ((2560, 1080), (1024, 768)):
+            await page.set_viewport_size({"width": size[0], "height": size[1]})
+            await page.wait_for_function("(w) => innerWidth === w && Math.abs(streamRide.frame.x + streamRide.frame.w - w) < 40", arg=size[0])
+            looks_right(await page.evaluate(STATE), f"{where} at {size}")
+            await self.shot(page, f"chromium-{size[0]}")
+        await self.end_and_again(page, where, lambda: page.keyboard.press("Space"))
+        await page.context.close()
+
+    async def end_and_again(self, page, where: str, press) -> None:
+        async with page.expect_response(lambda r: r.url.endswith("/log")) as written:
+            await page.evaluate(EMPTY)
+        must((await written.value).status == 200, f"{where}: the log was not written")
+        await page.wait_for_function("() => streamRide.state === \"end\"")
+        now = await page.evaluate(STATE)
+        left, top, right, bottom = now["again"]
+        must(left >= 0 and top >= 0 and right <= now["inner"][0] and bottom <= now["inner"][1], f"{where}: the button is outside {now['again']}")
+        looks_right(now, f"{where} at the end")
+        must((await page.evaluate("() => document.querySelectorAll('#table li.now').length")) == 1, f"{where}: the score is not in the table")
+        await self.shot(page, where.replace(" ", "-") + "-end")
+        await page.evaluate("() => new Promise((done) => { const from = performance.now(), next = () => (performance.now() - from > 950 ? done() : requestAnimationFrame(next)); next(); })")  # deaf for 900 ms on purpose, the button for 350
+        await press()
+        await page.wait_for_function("() => streamRide.state === \"ride\" && streamRide.log.ride === 2")
+
+    async def thumbs(self, width: int, height: int) -> None:
+        where = f"chromium thumbs {width}"
+        page = await self.page(where, width, height, phone=True)
+        wire = await page.context.new_cdp_session(page)
+        await self.shot(page, f"chromium-start-{width}")
+        aim, left, right = {"x": width * 0.6, "y": height * 0.7, "id": 1}, {"x": width * 0.1, "y": height * 0.8, "id": 2}, {"x": width * 0.31, "y": height * 0.8, "id": 2}
+
+        async def touch(kind: str, *points: dict) -> None:
+            await wire.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": list(points)})
+
+        await touch("touchStart", left)
+        await touch("touchEnd")
+        await touch("touchStart", right)
+        await touch("touchEnd")
+        box = (await page.evaluate(STATE))["voice"]
+        shout = {"x": (box[0] + box[2]) / 2, "y": (box[1] + box[3]) / 2, "id": 6}
+        box = (await page.evaluate(STATE))["squeeze"]
+        squeeze = {"x": (box[0] + box[2]) / 2, "y": (box[1] + box[3]) / 2, "id": 7}
+        await touch("touchStart", squeeze)
+        await touch("touchEnd")
+        await touch("touchStart", shout)
+        await touch("touchEnd")
+        must(not await page.evaluate("() => streamRide.hands.ready()"), f"{where}: ready without the aim")
+        await touch("touchStart", aim)
+        await touch("touchMove", aim | {"x": aim["x"] - 40})
+        await page.wait_for_function("() => streamRide.hands.ready()")
+        aim["x"] -= 40
+        await page.wait_for_function(SEEN)
+        for turn in range(12):  # the aiming thumb stays down and moves while the other one pedals; the first push only starts
+            steps = await page.evaluate("() => streamRide.ride.steps")
+            await touch("touchStart", aim, left if turn % 2 else right)
+            aim["x"] += 12
+            await touch("touchMove", aim, left if turn % 2 else right)
+            await touch("touchEnd", left if turn % 2 else right)  # the finger that lifts, not the one that stays
+            await page.wait_for_function("(n) => streamRide.ride.steps > n + 40 || streamRide.state !== \"ride\"", arg=steps)
+        now = await page.evaluate(STATE)
+        must(now["state"] == "ride" and now["device"] == "touch" and now["heard"] == 11 and now["s"] > 3, f"{where}: did not ride {now}")
+        must(now["yaw"] > 0.3, f"{where}: the aim did not follow the thumb while the other pedalled, {now['yaw']}")
+        looks_right(now, where)
+        await self.shot(page, f"chromium-thumbs-{width}")
+        await touch("touchStart", aim, squeeze)  # three fingers: one aims, one brakes, one pedals
+        await page.wait_for_function("() => streamRide.hands.now.brake")
+        await touch("touchStart", aim, squeeze, left)
+        aim["x"] -= 30
+        await touch("touchMove", aim, squeeze, left)
+        await touch("touchEnd", left)
+        await page.wait_for_function("() => streamRide.ride.still > 0 && streamRide.log.pushes.length === 12")
+        must((await page.evaluate(STATE))["yaw"] < now["yaw"] - 0.1, f"{where}: the aim stands still while the brake is held")
+        await touch("touchEnd", squeeze)
+        await page.wait_for_function("() => !streamRide.hands.now.brake")
+        await touch("touchEnd")
+        await touch("touchStart", shout)
+        await touch("touchEnd")
+        await page.wait_for_function("() => streamRide.log.voices === 1")
+        for x in (0.1, 0.8):  # two quick taps on one place would zoom an ordinary page
+            for _ in range(2):
+                await touch("touchStart", {"x": width * x, "y": height * 0.6, "id": 3})
+                await touch("touchEnd")
+        looks_right(await page.evaluate(STATE), f"{where} after double taps")
+
+        async def press() -> None:  # the aiming thumb was just dragging, and at once taps the button: Chrome may send no click then
+            left, top, right, bottom = (await page.evaluate(STATE))["again"]
+            button = {"x": (left + right) / 2, "y": (top + bottom) / 2, "id": 4}
+            swipe = {"x": width * 0.8, "y": height * 0.8, "id": 5}
+            await touch("touchStart", swipe)
+            for step in range(1, 6):
+                await touch("touchMove", swipe | {"x": swipe["x"] - 25 * step})
+            await touch("touchEnd")
+            await page.evaluate("() => addEventListener(\"click\", () => { window.clicked = true; }, true)")
+            await touch("touchStart", button)
+            await touch("touchEnd")
+
+        await self.end_and_again(page, where, press)
+        await page.context.close()
+
+    async def site(self) -> None:
+        """C7: a whole visit to the finished folder."""
+        where, asked = "site", []
+        with tempfile.TemporaryDirectory(prefix="site", dir=BUILD) as top:
+            made = for_site.build(Path(top) / PLACE)
+            must(not [f for f in made if "bots" in f.name or f.suffix == ".py"], f"{where}: a bot or a script is in the folder")
+            server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Site, directory=top))
+            thread = threading.Thread(target=server.serve_forever, args=(0.05,))
+            thread.start()
+            try:
+                visit = Chromium(self.browser, f"http://127.0.0.1:{server.server_address[1]}/{PLACE}/")
+                page = await visit.page(where, 1280, 720, "index.html?bot=both", before="() => { globalThis.blocked = []; addEventListener('securitypolicyviolation', (e) => blocked.push(e.violatedDirective + ' ' + e.blockedURI)); }")
+                page.on("request", lambda request: asked.append((request.method, request.url)))
+                must((await page.evaluate(STATE))["state"] == "start", f"{where}: a bot rides")
+                for ride in (1, 2):
+                    if ride == 1:
+                        await page.keyboard.press("KeyA")
+                        await page.keyboard.press("KeyD")
+                        await page.keyboard.press("KeyS")
+                        await page.mouse.move(640, 360)
+                        await page.mouse.move(980, 300, steps=4)
+                        await page.keyboard.press("Space")
+                        await page.wait_for_function(SEEN)
+                        await page.keyboard.press("KeyA")
+                    else:
+                        await page.evaluate(FRAMES)
+                        await page.locator("#again").click(delay=400)
+                    await page.wait_for_function("(n) => streamRide.state === 'ride' && streamRide.log.ride === n && streamRide.ride.steps > 60", arg=ride)
+                    await page.evaluate(EMPTY)
+                    await page.wait_for_function("() => streamRide.state === 'end'")
+                await page.evaluate(FRAMES)
+                told = await page.evaluate("() => [document.querySelectorAll('#table li').length, document.getElementById('rides').textContent, document.getElementById('how').textContent]")
+                must(told[0] == 2 and "2" in told[1] and "server" not in told[2], f"{where}: the end screen says {told}")
+                must(asked == [], f"{where}: it asked or sent something during the rides {asked}")
+                must(await page.evaluate("() => blocked") == [], f"{where}: blocked {await page.evaluate('() => blocked')}")
+                await self.shot(page, "site-end")
+                print(f"  {where}: {len(made)} files, two rides, nothing sent", flush=True)
+                await page.context.close()
+            finally:
+                server.shutdown()
+                thread.join()
+                server.server_close()
+
+    async def pad(self) -> None:
+        where = "chromium gamepad"
+        page = await self.page(where, 1280, 720, before=PAD)
+
+        async def push(button: int) -> None:
+            await page.evaluate("(b) => new Promise((done) => { testPad.buttons[b] = { pressed: true, value: 1 }; requestAnimationFrame(() => requestAnimationFrame(() => { testPad.buttons[b] = { pressed: false, value: 0 }; requestAnimationFrame(() => requestAnimationFrame(done)); })); })", button)
+
+        await push(4)
+        await push(5)
+        await push(0)
+        await page.evaluate("() => { testPad.axes[1] = 0.9; }")
+        await page.wait_for_function("() => streamRide.hands.now.brake")
+        await page.evaluate("() => { testPad.axes[1] = 0; }")
+        await page.wait_for_function("() => !streamRide.hands.now.brake")
+        await page.evaluate("() => { testPad.axes[2] = -0.7; testPad.axes[3] = -0.3; }")
+        await page.wait_for_function("() => streamRide.hands.ready()")
+        await page.wait_for_function(SEEN)
+        await push(4)
+        await page.wait_for_function("() => streamRide.state === \"ride\"")
+        for turn in range(6):
+            steps = await page.evaluate("() => streamRide.ride.steps")
+            await push(7 if turn % 2 else 6)
+            await page.wait_for_function("(n) => streamRide.ride.steps > n + 40", arg=steps)
+        await push(11)
+        await page.wait_for_function("() => streamRide.log.voices === 1")
+        now = await page.evaluate(STATE)
+        must(now["device"] == "gamepad" and now["heard"] == 6 and now["yaw"] < -0.5 and now["pitch"] > 0.05, f"{where}: did not ride {now}")
+        await page.evaluate("() => { testPad.axes[1] = 0.9; testPad.axes[2] = 0.6; }")
+        await push(5)
+        await page.wait_for_function("() => streamRide.ride.still > 0 && streamRide.log.pushes.length === 7")
+        must((await page.evaluate(STATE))["yaw"] > 0.4, f"{where}: the aim stands still while the brake is held")
+        await page.evaluate("() => { testPad.axes[1] = 0; testPad.buttons[13] = { pressed: true, value: 1 }; }")  # the lower arrow does the same
+        await page.evaluate(FRAMES)
+        must((await page.evaluate(STATE))["brake"], f"{where}: the lower arrow does not brake")
+        await page.evaluate("() => { testPad.buttons[13] = { pressed: false, value: 0 }; }")
+        await self.end_and_again(page, where, lambda: push(0))
+        await page.context.close()
+
+
+class Site(http.server.SimpleHTTPRequestHandler):
+    """The finished folder as the site gives it out: under a long path, with that site's policy, files only."""
+
+    protocol_version = "HTTP/1.1"
+
+    def end_headers(self) -> None:
+        self.send_header("Content-Security-Policy", POLICY)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
+    def log_message(self, *_: object) -> None:
+        pass
+
+
+# Several browsers, since one draws all its pages one after the other. Names of parts, each a list of jobs.
+CHROMIUM = {
+    "hands": lambda c: [c.keys(), c.pad()],
+    "thumbs": lambda c: [c.thumbs(*size) for size in PHONES],
+    "starts": lambda c: [c.start(device) for device in DEVICES],
+    "site": lambda c: [c.site(), c.fall(), c.slow()],
+    "acts": lambda c: [c.acts("pc"), c.acts("phone-small")],
+    "card": lambda c: [c.card()],
+} | {device: lambda c, device=device: [c.bot(device)] for device in DEVICES} | {f"news-{device}": lambda c, device=device: [c.news(device, "train sheep scooter eat toilet"), c.news(device, "ufo rocket wind still fast")] for device in DEVICES}
+# On a PC with a graphics card the pictures come from there; without one Chromium draws on the processor.
+DRAWS = ["--use-angle=vulkan", "--enable-features=Vulkan", "--ignore-gpu-blocklist"] if Path("/dev/dri/renderD128").exists() else ["--enable-unsafe-swiftshader"]
+
+
+async def chromium(part: str, link: str) -> None:
+    with tempfile.TemporaryDirectory(prefix="ride") as folder:
+        async with async_playwright() as play:
+            browser = await play.chromium.launch(executable_path="/usr/bin/chromium", args=DRAWS, env=os.environ | {"TMPDIR": folder})
+            each = Chromium(browser, link)
+            jobs = CHROMIUM[part](each)
+            for result in await asyncio.gather(*jobs, return_exceptions=True):
+                if isinstance(result, Exception):
+                    must(False, f"{part}: {type(result).__name__} {result}")
+            for page, where in list(each.open.items()):  # whoever failed left its page open: say what it was doing
+                must(False, f"{where}: stopped at {await page.evaluate(STATE)}")
+            if part == "hands":
+                print("  chromium", browser.version, flush=True)
+            await browser.close()
+
+
+def firefox(what: str, link: str) -> None:
+    """The system's Firefox: keys and mouse, two thumbs, or a ride of the bot."""
+    with tempfile.TemporaryDirectory(prefix="ride") as folder:
+        options = webdriver.FirefoxOptions()
+        options.binary_location = "/usr/bin/firefox"
+        options.add_argument("-headless")
+        options.set_preference("webgl.force-enabled", True)
+        if what == "thumbs":
+            options.set_preference("dom.w3c_touch_events.enabled", 1)
+            options.set_preference("ui.primaryPointerCapabilities", 1)
+            options.set_preference("full-screen-api.enabled", False)  # the page asks for it, and the size under test would be gone
+        driver = webdriver.Firefox(options=options, service=webdriver.FirefoxService("/usr/bin/geckodriver", env=os.environ | {"TMPDIR": folder}))
+        try:
+            firefox_part(driver, what, link)
+        finally:
+            driver.quit()
+
+
+def firefox_part(driver, what: str, link: str) -> None:
+    where, wait = f"firefox {what}", WebDriverWait(driver, 30, 0.05)
+    state = lambda: driver.execute_script(f"return ({STATE})()")  # noqa: E731
+
+    def until(script: str, *given: object) -> None:
+        try:
+            wait.until(lambda d: d.execute_script(f"return {script}", *given))
+        except TimeoutException:
+            raise TimeoutError(f"{where}: never came: {script}. The page: {driver.execute_script('return [document.body.className, innerWidth, innerHeight, document.fullscreenElement !== null]')} {state()}") from None
+
+    width, height = PHONES[1] if what == "thumbs" else (1280, 720)
+    driver.set_window_size(width, height)
+    extra = driver.execute_script("return [outerWidth - innerWidth, outerHeight - innerHeight]")
+    driver.set_window_size(width + extra[0], height + extra[1])
+    driver.get(link + (f"?bot=both&speed=8&seed={SEED}" if what == "bot" else ""))
+    until("globalThis.streamRide?.state")
+    if what == "bot":
+        until("streamRide.ride.s > 60")
+        driver.save_screenshot(str(BUILD / "firefox-pc.png"))
+        until("streamRide.state === \"end\"")
+        must(state()["over"] == "arrived", f"{where}: ended with {state()['over']}")
+    else:
+        must(state()["inner"] == [width, height], f"{where}: the window is {state()['inner']}")
+
+        def key(name: str) -> None:
+            ActionChains(driver, 0).key_down(name).key_up(name).perform()
+
+        def finger(*places: tuple[float, float]) -> None:
+            touch = ActionBuilder(driver, PointerInput(interaction.POINTER_TOUCH, "thumb"), duration=60)
+            hand = touch.pointer_action
+            hand.move_to_location(int(places[0][0] * width), int(places[0][1] * height)).pointer_down()
+            for x, y in places[1:]:
+                hand.move_to_location(int(x * width), int(y * height))
+            hand.pointer_up()
+            touch.perform()
+
+        if what == "keys":
+            sides = [lambda: key("a"), lambda: key("d")]
+            mouse = ActionBuilder(driver, duration=40)
+            mouse.pointer_action.move_to_location(640, 360).move_to_location(400, 300)
+            sides[0]()
+            sides[1]()
+            key("s")
+            mouse.perform()
+            key(" ")
+        else:
+            sides = [lambda: finger((0.1, 0.8)), lambda: finger((0.31, 0.8))]
+            sides[0]()
+            sides[1]()
+            finger((0.75, 0.7), (0.65, 0.7), (0.55, 0.65))
+            finger((0.93, 0.85))
+            left, top, right, bottom = state()["squeeze"]
+            finger(((left + right) / 2 / width, (top + bottom) / 2 / height))
+        until(SEEN.removeprefix("() => "))
+        sides[0]()
+        until("streamRide.state === \"ride\"")
+        for turn in range(8):
+            steps = driver.execute_script("return streamRide.ride.steps")
+            sides[(turn + 1) % 2]()
+            until("streamRide.ride.steps > arguments[0] + 40", steps)
+        now = state()
+        must(now["heard"] == 8 and now["s"] > 3 and now["yaw"] < -0.2, f"{where}: did not ride {now}")
+        looks_right(now, where)
+        driver.save_screenshot(str(BUILD / f"firefox-{what}.png"))
+    looks_right(state(), where)
+    print(f"  {where}: ok, drawn by {state()['renderer']}" if not any(f.startswith(where) for f in found) else f"  {where}: see above", flush=True)
+
+
+async def main(only: list[str]) -> None:
+    """only: names of parts, for the search after a mistake; without them everything runs, and only that is a RESULT."""
+    began = time.monotonic()
+    BUILD.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="logs", dir=BUILD) as logs:
+        server = serve.Server("127.0.0.1", 0, Path(logs))
+        thread = threading.Thread(target=server.serve_forever, args=(0.05,))
+        thread.start()
+        link = f"http://127.0.0.1:{server.port}/"
+        jobs = {part: lambda part=part: chromium(part, link) for part in CHROMIUM} | {f"firefox-{what}": lambda what=what: asyncio.to_thread(firefox, what, link) for what in ("keys", "thumbs", "bot")}
+        try:
+            names = only or list(jobs)
+            results = await asyncio.gather(*(jobs[name]() for name in names if name != "card"), return_exceptions=True)
+            if "card" in names:  # last and alone: beside fourteen other browsers it would measure them
+                results += await asyncio.gather(jobs["card"](), return_exceptions=True)
+            for result in results:
+                if isinstance(result, Exception):
+                    must(False, f"{type(result).__name__}: {result}")
+        finally:
+            server.shutdown()
+            thread.join()
+            server.server_close()
+        rides = [json.loads(file.read_text("utf-8")) for file in Path(logs).glob("*.json")]
+        if only:
+            sys.exit(f"only {only}: {found or 'nothing found'}")
+        must(len(rides) == 10, f"10 rides ended, {len(rides)} were written")
+        must({ride["device"] for ride in rides} == {"keys", "gamepad", "touch", "bot both"}, "a device is missing in the logs")
+    print(f"{time.monotonic() - began:.0f} s\nRESULT: {'PASS' if not found else 'FAIL'}")
+    sys.exit(1 if found else 0)
+
+
+if __name__ == "__main__":
+    asyncio.run(main(sys.argv[1:]))
+

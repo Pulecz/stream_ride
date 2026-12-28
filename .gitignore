@@ -1,0 +1,16 @@
+# Personal session helpers
+RESUME
+CLAUDE.local.md
+.private-words
+
+# Ride logs and pictures of a prototype (the owner's play, never committed)
+prototypes/*/logs/
+prototypes/*/build/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Dashboard summary, never tracked (llm_vibecoding_standard)
+/STATUS.md

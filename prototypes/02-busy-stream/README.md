@@ -1,0 +1,64 @@
+# P2 - a busy stream
+
+**Throwaway.** Not the game. Exists to answer one question the docs cannot.
+
+Tests: R1, R3. Settles: Q-2, Q-3. Track: feel. Engine: the browser, three.js 0.188.0.
+Ladder row: DESIGN.md `## Prototype ladder`. It starts as a copy of `../01-one-hill/`, which stays as it is.
+
+## Question
+
+> Is it still funny when more happens at once, and for people who did not make it?
+
+## Build
+
+- P1, and on top of it DESIGN 7.6: one voice button, donations, dares, a tunnel, rain, a goat that rides along, an easier start,
+  every push with an effect.
+- At the end the four best pictures the phone took, a score and the ten best rides of this device.
+- Second round: a brake, a road drawn anew for each ride, ten more events, a finish with fireworks, 650 m, a comic look
+  (DESIGN 7.8).
+- The page finds out whether it is a phone or a desktop; English and Korean; on the site it sends nothing.
+- Figure, shapes, tones, chat and dares are placeholders. Not in it: gear, days, a real chat, a table for the team.
+
+## Kill criteria (written before building, not renegotiated)
+
+| Check | Target | Measured | Verdict |
+|---|---|---|---|
+| C1 pushes (headless) | no push without an effect; a bot that hammers like the owner did (a push every 0.2 s, 41 percent on the same side) stays up for a minute on flat road, 20 seeds | every push gives speed and lean, 1 to 60 steps after the last one; 0 falls on 20 seeds, worst lean 0.74 of 0.75; 6.0 m/s hammering, 6.1 in rhythm | PASS, at the edge |
+| C2 films nothing (headless) | a bot that never films gets round on 0 of 300 seeds | 0 of 300, and 0 of 300 for a bot that also shouts and thanks; the longest came 480 of 503 m | PASS |
+| C3 can be won (headless) | the bot that films, steers, thanks and takes dares gets round on at least 270 of 300 seeds | 280 of 300, 110 s, 1.00 falls a ride; 2.68 falls with eyes on the phone only | PASS |
+| C4 start (headless) | no fall by hole, balance or fan in the first 100 m, 300 seeds | none in 1200 rides; 142 falls there, all by a goat or the hedge | PASS |
+| C5 variety (headless) | each surprise and each dare turns up in at least 100 of 300 rides; never two of dare, donation and surprise at once | gift 300, film 296, rain 253, coast 210, puddle 206, goat on the bags 133 of 300; never two at once | PASS |
+| C6 device (headless) | 667 x 375 and 844 x 390 phones, a 1024 x 768 tablet, a laptop with a touch screen and a PC get the right start screen; nothing is covered, nothing scrolls | right on all five, in both languages, with cards, gifts and surprises called up one by one; pictures looked at | PASS |
+| C7 site (headless) | the folder of `make site` plays under the address path and the security rules of the site; it asks no other server and sends nothing | 19 files, 2.3 MB; two rides, no request during them, no blocked file, no bot | PASS |
+| C8 smooth (owner's ride logs) | under 1 percent of the frames take longer than 20 ms, on the PC and on a phone | not ridden yet | - |
+| D1 laugh (owner) | at least one new thing made the owner laugh | - | - |
+| D2 team (owner asks them) | at least half of the team members who try it ride three times; their own score table counts the rides | - | - |
+
+The tunnel is on the road of every ride. It counts as a place and not as a surprise that takes a turn.
+
+## Second round (D-025 to D-029; written before its code)
+
+The owner rode the first round once on the PC: arrived in 142 s, no fall, best 258 viewers. Then they asked for more events,
+better graphics and a brake. C1, C4 and C7 stay in force. E replaces C2, C3, C5 and C6 for the longer road.
+
+| Check | Target | Measured | Verdict |
+|---|---|---|---|
+| E1 brake (headless) | from 6 m/s to a stop within 5 m, no fall when upright, 20 seeds; works together with pedals and aim on keys, gamepad and phone | at most 3.5 m, 0 falls on 20 seeds; pedals and aim go on while the brake is held, on all three (check.py) | PASS |
+| E2 films nothing (headless) | 0 of 300 get round, also when the bot shouts, eats and brakes | 0 of 300, the longest came 476 of 653 m; 0 of 300 for the bot that shouts, eats and brakes | PASS |
+| E3 can be won (headless) | the bot that does everything gets round on at least 270 of 300 seeds | 271 of 300, 155 s, 1.5 falls a ride; 3.7 falls with eyes on the phone only | PASS, at the edge |
+| E4 variety (headless) | each event in 75 to 240 of 300 rides, the finish and gifts excepted; no two rides in a row on one device with the same list of events | between 107 (the hut) and 154 (rain) of 300; 285 different lists in 300 rides in a row, never the same twice running | PASS |
+| E5 fair (headless) | who brakes is never hit by the train or the sheep; a bot without a brake hits the barrier in at least 9 of 10 crossings; none of the new events in the first 100 m | with a brake: barrier 0 of 143, sheep 0 of 137; without: barrier 142 of 144, sheep 85 of 134; none of them before 100 m | PASS |
+| E6 screens (headless) | the five devices of C6, both languages, every new event: nothing covered, nothing scrolls | ten new events on five devices in both languages: nothing covered, nothing scrolls; pictures looked at | PASS |
+| E7 speed (the owner's graphics card, then their logs) | under 4 ms a frame at 2560 x 1440 and under 300 drawing calls; the owner's rides under 1 percent slow frames | at most 2.2 ms (usually 1.7), 245 drawing calls, Radeon RX 9070 XT; the owner's rides are missing | PASS for the card |
+| E8 site (headless) | as C7, with the new files | 21 files, 2.3 MB; two rides, nothing sent, no blocked file, no bot | PASS |
+| D3 laugh and look (owner) | one new event made the owner laugh, and it looks better | | |
+
+## Fallback plan (pre-written)
+
+If it is only stress: donations and dares stop while something is near on the road, then dares go first. If the voice button is
+what people laugh at and the rest is noise: the rest goes, the voice stays.
+
+## Verdict
+
+Verdict: _(fill in after playing)_
+

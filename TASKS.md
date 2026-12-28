@@ -1,0 +1,32 @@
+# TASKS - work born from rulings
+
+Fed by DESIGN rulings (open questions, parity verdicts) and spike results. A row leaves this
+list only by becoming a journal entry, whose number replaces the status. Nothing here is
+a commitment; order is the owner's priority.
+
+One row is one measured result or one feature; a row that would be bigger than L is split
+when it is written (rule 30). A roadmap or wish list is no task ledger: its item becomes a row
+here when it is ruled, and the roadmap is then only the row's cited source.
+
+Columns: id | status (open / next / waits on T-nnn, H-n, Q-n, O-n, <repo>:T-nnn, upstream <ref> (a reason) / parked /
+handed off to <repo> / superseded by <id> / dropped (<reason>) / done NNNN; `make progress` reads these words;
+an ask sent by handoff that has no row there yet is `<repo>:handoff YYYY-MM-DD`, until its report back names the row) |
+size (session time, an appetite, not an estimate: S under 1 h, M up to half a working day, L up to one working day) |
+title | source (D-nnn, defect Dn, RESEARCH section, spike, owner ask, another repo's `<repo>:D-nnn`) | what (one line,
+concrete enough to start from, ending with `done when: ...`).
+
+A heading DESIGN puts after everything else ends `(outside the total, D-nnn)`: its rows stay out of the
+`make progress` total.
+
+## Prototypes
+| id | status | size | title | source | what |
+|----|--------|------|-------|--------|------|
+| T-001 | done 0000 | M | P1, one hill | D-008 to D-012, D-019; DESIGN 7.1 to 7.4 | done when: checks A1 to A6 print their numbers in `prototypes/01-one-hill/README.md` and `make play` opens a ride |
+| T-002 | done 0000 | S | The owner plays P1 | D-019 | done when: B1, B2 and A7 have an answer in the README |
+| T-003 | done 0000 | M | One round of repairs, or the verdict | D-019 | done when: the README's Verdict line is filled and the ladder row with it |
+| T-005 | done 0000 | L | P2, a busy stream | D-020 to D-024; DESIGN 7.6 | done when: checks C1 to C7 print their numbers in `prototypes/02-busy-stream/README.md` and `make site` makes the folder |
+| T-007 | done 0000 | L | P2, second round: brake, drawn events, comic look | D-025 to D-029; DESIGN 7.8 | done when: E1 to E8 print their numbers in the same README |
+| T-006 | waits on H-2 | S | The owner and the team play P2, second round | D-021, D-025 | done when: C8, D1, D2 and D3 have an answer in the README |
+| T-009 | next | S | The owner's new ideas for the game | the owner, 2026-12-28 | ask first; each idea goes into DESIGN 7.7 with its cost and what speaks against it. Done when: the owner has chosen what the next round builds, and its bar stands in a README before any code |
+| T-008 | open | L | S1, a bicycle with real physics | D-032; DESIGN 7.9 | Godot 4.8 with Jolt, in `spikes/S1-two-wheels/`. Done when: `RESULTS.md` there opens with a verdict and has a number for W1 to W5 and the owner's word for W6 |
+| T-004 | open | S | A patent search, before anything is public | DESIGN section 1 | for scoring a picture taken in a game, and for pedalling with two buttons; done when: a journal entry names where was searched and what was found |

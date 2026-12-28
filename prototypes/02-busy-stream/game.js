@@ -1,0 +1,216 @@
+// One screen: it draws the ride twice, once for the player and once for the phone. Everything the player reads comes from words.js.
+import * as THREE from "./vendor/three/three.module.js";
+import { makeAlbum } from "./album.js";
+import { makeChat, nameOf } from "./chat.js";
+import { device, low, onDevice } from "./device.js";
+import { makeHands } from "./hands.js";
+import { LOGS } from "./place.js";
+import { ACTS, axes, bend, bendTo, clock, dot, isLive, LENGTH, LENS, mix, newRide, phone, place, riderThing, score, signal, STEP, thingPoint, time } from "./rules.js";
+import { addScore, lastRide, readScores, savedLanguage, saveLanguage, saveLastRide } from "./scores.js";
+import { makeSound } from "./sound.js";
+import { words as english } from "./words.js";
+import { words as korean } from "./words.ko.js";
+import { makeWorld } from "./world.js";
+
+const $ = (id) => document.getElementById(id), V = (a) => new THREE.Vector3(...a), page = document.body, ask = new URLSearchParams(location.search);
+const fail = (what) => { $("trouble").hidden = false; $("trouble").textContent = `This went wrong:\n${what?.stack ?? what}`; };
+addEventListener("error", (e) => fail(e.error ?? e.message)); addEventListener("unhandledrejection", (e) => fail(e.reason));
+
+const canvas = $("picture"), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+renderer.autoClear = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; // drawn once, seen by both pictures
+const world = makeWorld({ light: device() === "touch" }), eyes = new THREE.PerspectiveCamera(60, 1, 0.1, 700), lens = new THREE.PerspectiveCamera((2 * Math.atan(LENS.y) * 180) / Math.PI, LENS.x / LENS.y, 0.1, 700);
+eyes.layers.enable(world.RIDER);
+const chat = makeChat($("chat")), sound = makeSound(), album = makeAlbum(), hands = makeHands(document, (side) => light(side), () => pulse(), (on) => $("brake").classList.toggle("down", on)); world.setShadows(true, device() === "touch" ? 1024 : 2048);
+let ride = newRide(1), run = null, state = "start", rides = 0, paused = false, last = 0, between = 0, shown = {}, bot = null, log = null, wasLive = true, frame = { x: 0, y: 0, w: 1, h: 1 }, endedAt = 0, said = "", bubbleEnds = 0, actEnds = 0;
+
+// ---- what it runs on
+
+const touch = () => (hands.now.device ? hands.now.device === "touch" : device() === "touch");
+const means = () => hands.now.device ?? (device() === "touch" ? "touch" : "keys"); // before anybody did anything: what this device is made for
+const quality = { sharp: 1, shadows: true, outlines: true, half: ask.has("half"), frames: 0, slow: 0 };
+function size() {
+  const w = innerWidth, h = innerHeight, thumbs = touch(), small = low();
+  page.dataset.device = means(); page.dataset.kind = thumbs ? "touch" : "desktop";
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, device() === "touch" ? 1.5 : 2) * quality.sharp); renderer.setSize(w, h, false); eyes.aspect = w / h;
+  eyes.setViewOffset(w, h, w * (thumbs ? -0.03 : 0.08), 0, w, h); // the bicycle rides beside the phone, between it and the thumb
+  const wide = Math.min(w * (thumbs ? 0.4 : 0.36), (h * (thumbs && !small ? 0.4 : 0.5) * LENS.x) / LENS.y), high = (wide * LENS.y) / LENS.x, gap = small ? 8 : 24, edge = small ? 5 : 8;
+  frame = { x: w - wide - gap, y: thumbs ? gap : h - high - gap, w: wide, h: high };
+  const chatEnds = $("stream").getBoundingClientRect().right + 6; // on a phone the card stands between the chat and the picture
+  Object.assign($("act").style, thumbs ? { left: `${chatEnds}px`, width: `${frame.x - edge - 6 - chatEnds}px` } : { left: "", width: "" });
+  Object.assign($("phone").style, { left: `${frame.x - edge}px`, top: `${frame.y - edge}px`, width: `${frame.w + 2 * edge}px`, height: `${frame.h + 2 * edge}px` });
+}
+/** Slow frames: first less sharp, then no shadows, then no outlines and no grass, then the picture of the phone only every second time (D-028). */
+function watch(seconds) {
+  quality.frames += 1; if (seconds > 0.022) quality.slow += 1; if (quality.frames < 90) return;
+  if (quality.slow > 30) lose();
+  quality.frames = quality.slow = 0;
+}
+function lose() {
+  if (quality.sharp > 0.65) { quality.sharp *= 0.82; size(); } else if (quality.shadows) world.setShadows(quality.shadows = false); else if (quality.outlines) { world.setOutlines(quality.outlines = false); world.setDetail(false); } else quality.half = true;
+}
+const gpu = () => { const gl = renderer.getContext(), more = gl.getExtension("WEBGL_debug_renderer_info"); return String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 120); };
+
+// ---- words
+
+const LANGUAGES = [english, korean]; let words = LANGUAGES.find((w) => w.code === (savedLanguage() ?? (navigator.language ?? "").slice(0, 2))) ?? english;
+function speak() {
+  document.documentElement.lang = words.code; for (const item of document.querySelectorAll("[data-word]")) item.textContent = words[item.dataset.word];
+  const other = LANGUAGES.find((w) => w !== words); for (const button of document.querySelectorAll(".language")) { button.textContent = other.name; button.lang = other.code; }
+  shown = {}; said = ""; if (state === "end") told();
+}
+for (const button of document.querySelectorAll(".language")) button.addEventListener("click", () => { words = LANGUAGES.find((w) => w !== words); saveLanguage(words.code); speak(); });
+
+function flash(key, name) { key.classList.remove(name); void key.offsetWidth; key.classList.add(name); clearTimeout(key.timer); key.timer = setTimeout(() => key.classList.remove(name), 130); }
+const light = (side) => flash(document.querySelector(`#pedals [data-side="${side}"]`), "down"), pulse = () => flash($("voice"), "down");
+
+function showStart() {
+  const now = means(), tries = words.tries[now], text = [now, hands.ready(), words.code, ...Object.values(hands.now.tried)].join();
+  if (text === said) return; said = text; size();
+  for (const item of document.querySelectorAll("#tries li")) { const [name, what] = tries[item.dataset.try]; item.firstElementChild.textContent = name; item.lastElementChild.textContent = what; item.classList.toggle("done", hands.now.tried[item.dataset.try]); }
+  $("ready").textContent = hands.ready() ? words.go : words.tryAll; $("ready").dataset.ready = hands.ready() ? "yes" : "no";
+  $("help").textContent = touch() ? words.help : `${words.help} ${words.helpDesktop}`; $("voice").firstElementChild.textContent = words.voice.scream;
+  document.querySelector("#pedals [data-side=\"-1\"] b").textContent = now === "keys" ? "A" : "L"; document.querySelector("#pedals [data-side=\"1\"] b").textContent = now === "keys" ? "D" : "R";
+}
+
+// ---- a ride
+
+function begin(seed, how) {
+  ride = newRide(seed, ask.has("seed") ? [] : lastRide()); saveLastRide(ride.drawn); rides += 1; world.reset(ride); chat.clear(); album.clear(); hands.take(); hands.shouted(); hands.lock(true); state = page.dataset.state = "ride"; paused = false; wasLive = true; shown = {}; page.classList.remove("paused"); $("act").hidden = $("bubble").hidden = true; size();
+  log = { ride: rides, seed, started: how, device: bot ? `bot ${bot}` : hands.now.device, kind: device(), language: words.code, pad: hands.now.padName, screen: [innerWidth, innerHeight, devicePixelRatio], renderer: gpu(), frames: 0, slow: 0, worst: 0, voices: 0, brakes: 0, drawn: ride.drawn, pushes: [], aim: [] };
+  const each = robot ? robot(ride, seed) : null;
+  let given = { pushes: [], voice: false };
+  run = clock(ride, (i) => {
+    if (each) return each();
+    const now = { ...given, yaw: hands.now.yaw, pitch: hands.now.pitch, brake: hands.now.brake }; given = { pushes: [], voice: false };
+    for (const side of now.pushes) log.pushes.push([i, side]);
+    if (now.voice) log.voices += 1;
+    if (i % 12 === 0 && log.aim.length < 6000) log.aim.push(Math.round(now.yaw * 100), Math.round(now.pitch * 100));
+    return now;
+  });
+  run.give = (pushes, voice) => { given.pushes.push(...pushes); given.voice ||= voice; };
+}
+
+let ended = null;
+function told() { // the end screen, again after a change of the language
+  const { over, result, numbers } = ended;
+  $("why").textContent = words.ends[over]; document.querySelector("#score b").textContent = numbers.score; $("new").textContent = result.place === 0 && result.rides > 1 ? words.newBest : "";
+  $("numbers").textContent = words.numbers(numbers); $("how").textContent = words.againHow[means()]; $("rides").textContent = result.saved ? words.rides(result.rides) : words.noStore;
+  $("album").previousElementSibling.hidden = ended.pictures.length === 0;
+  $("album").replaceChildren(...ended.pictures.map(({ kind, brought, canvas: picture }) => { const item = document.createElement("figure"), text = document.createElement("figcaption"); text.textContent = `${words.kinds[kind]} +${Math.round(brought)}`; item.append(picture, text); return item; }));
+  const day = new Intl.DateTimeFormat(words.code, { month: "short", day: "numeric" });
+  $("table").replaceChildren(...result.best.map((r, i) => { const item = document.createElement("li"); item.className = i === result.place ? "now" : ""; for (const text of [r.score, `${r.metres} m`, `${words.falls} ${r.falls}`, day.format(r.at)]) { const cell = document.createElement("span"); cell.textContent = text; item.append(cell); } return item; }));
+}
+function finish() {
+  state = page.dataset.state = "end"; endedAt = performance.now(); hands.lock(false); $("act").hidden = $("bubble").hidden = true; const n = Math.round;
+  const numbers = { score: score(ride), most: n(ride.most), viewers: n(ride.viewers), metres: n(Math.min(ride.s, LENGTH)), length: n(LENGTH), falls: ride.falls.length };
+  ended = { over: ride.over, numbers, pictures: album.best(), result: addScore({ ...numbers, at: Date.now() }) }; told(); $("again").focus({ preventScroll: true });
+  if (!LOGS) return;
+  const { over, filmed, earned, happened, battery } = ride;
+  fetch("log", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ ...log, over, ...numbers, seconds: n(time(ride)), falls: ride.falls, filmed, earned, happened, battery: n(battery), sharp: quality.sharp, shadows: quality.shadows, outlines: quality.outlines, half: quality.half }) }).then((answer) => { if (!answer.ok) throw new Error(answer.status); }).catch(() => { $("how").textContent += ` ${words.unwritten}`; });
+}
+const again = (how, wait = 900) => { if (state === "end" && performance.now() - endedAt > wait) { sound.start(); begin(seedFor(), how); } }; // whoever still screams does not start by accident
+const seedFor = () => Number(ask.get("seed")) || (Date.now() % 1000000) + 1;
+
+$("again").addEventListener("click", () => again("button", 350));
+$("again").addEventListener("touchend", (e) => { e.preventDefault(); again("button", 350); }); // a media library organizer saw Chrome send no click for a tap soon after a swipe; not seen here
+hands.now.onStart = () => again("gamepad");
+addEventListener("keydown", (e) => { if (e.code === "KeyM") sound.toggle(); if (e.code !== "Space" || e.repeat) return; sound.start(); again("space"); });
+for (const type of ["pointerdown", "keydown", "touchend"]) addEventListener(type, () => sound.start());
+document.addEventListener("touchend", (e) => { if (e.target.closest?.(".language") || document.fullscreenElement) return; document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape")).catch(() => {}); });
+const pause = () => { if (state === "ride" && !bot) { paused = true; page.classList.add("paused"); sound.stop(); } };
+addEventListener("blur", pause); document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); }); document.addEventListener("contextmenu", (e) => e.preventDefault()); document.addEventListener("gesturestart", (e) => e.preventDefault());
+addEventListener("resize", size); onDevice(() => { said = ""; size(); });
+canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); fail("The graphics card was taken away. Load the page again."); });
+
+// ---- what the player reads during a ride
+
+const BUBBLES = { scream: "scream", thanks: "thanks", fall: "bam" };
+const LASTS = { film: ACTS.filmFor, ufo: ACTS.skyFor, rocket: ACTS.skyFor, still: ACTS.stillFor, eat: ACTS.eatFor, toilet: ACTS.toiletFor }; // how long it has to be held
+/** Which way to turn the phone for what waits outside its picture: somebody behind you, or something in the sky. */
+function outside() {
+  const { act } = ride, thing = ride.rider && ride.rider.fresh > 0.3 ? riderThing(ride) : act && (act.what === "scooter" || act.kind) && act.thing && !act.got ? act.thing : null; if (!thing || ride.crash || !isLive(ride)) return "";
+  const p = phone(ride), to = mix([1, thingPoint(thing)], [-1, p.eye]), deep = dot(to, p.look), across = dot(to, p.right), high = dot(to, p.up);
+  if (deep > 0 && Math.abs(across / deep) < LENS.x) return high / deep > LENS.y ? "up" : ""; return across > 0 ? "right" : "left";
+}
+function set(id, value, act) { if (shown[id] !== value) { shown[id] = value; act(value); } }
+function card(title, todo, now, look = "") { $("act").hidden = false; $("act").className = look; $("ask").textContent = title; $("todo").textContent = todo; actEnds = look ? now + 1.4 : Infinity; }
+function hear(event, now) {
+  sound.hear(event); chat.hear(event, now); world.hear(ride, event);
+  if (event.type === "act") {
+    const { what, from } = ride.act ?? event;
+    if (what === "gift") card(words.gifts[(from ?? 0) % words.gifts.length](nameOf(from ?? 0)), words.sayThanks, now); else card(what === "film" ? words.acts.film[event.kind] : words.acts[what], "", now);
+  } else if (event.type === "act over") { if (["rain", "rider"].includes(event.what)) $("act").hidden = true; else card(event.done ? words.done : words.lost[event.what] ?? words.missed, "", now, event.done ? "won" : "lost"); }
+  else if (event.type === "brake") log.brakes += 1;
+  else if (BUBBLES[event.type]) { const look = BUBBLES[event.type]; $("bubble").hidden = false; $("bubble").textContent = words.bubble[look]; $("bubble").className = look; bubbleEnds = now + 0.9; }
+}
+function show(now) {
+  const live = isLive(ride), { act } = ride;
+  for (const event of ride.events) hear(event, now); ride.events.length = 0;
+  if (live && !wasLive) { sound.hear({ type: "back" }); chat.hear({ type: "back" }, now); } wasLive = live;
+  chat.quiet(ride, now);
+  if (now > actEnds) $("act").hidden = true; if (now > bubbleEnds) $("bubble").hidden = true;
+  const limit = ["rain", "rider", "train"].includes(act?.what) ? 0 : ACTS[act?.what];
+  set("clock", act && limit ? Math.ceil(50 * (1 - act.at / limit)) : 0, (v) => { $("clock").style.width = `${Math.max(0, 2 * v)}%`; }); set("held", act?.held && LASTS[act.what] ? Math.min(20, Math.ceil(20 * act.held / LASTS[act.what])) : 0, (v) => { $("held").style.width = `${5 * v}%`; });
+  set("voice", act?.what === "gift" ? "thanks" : ride.cheek > 0 ? "cheek" : "", (v) => { $("voice").dataset.asks = v; $("voice").firstElementChild.textContent = v === "thanks" ? words.voice.thanks : words.voice.scream; });
+  set("count", Math.ceil(ride.viewers), (v) => { $("count").textContent = v; }); set("mood", ride.viewers < 40 ? "low" : ride.gain > 4 ? "up" : "", (v) => { $("viewers").className = v; });
+  set("live", live, (v) => { $("live").className = v ? "" : "off"; $("live").textContent = v ? words.live : words.off; });
+  set("bars", Math.ceil(signal(ride.s) * 4 - 0.2), (v) => [...$("signal").children].forEach((bar, i) => bar.classList.toggle("on", i < v)));
+  set("battery", Math.round(ride.battery), (v) => { $("battery").firstElementChild.style.width = `${v}%`; $("battery").classList.toggle("low", v < 20); });
+  set("nothing", ride.away > 0 ? words.away : ride.battery <= 0 ? words.empty : signal(ride.s) <= 0.2 ? words.tunnel : "", (v) => { $("nothing").textContent = v; $("phone").classList.toggle("dark", v !== ""); });
+  set("look", outside(), (v) => { $("look").hidden = v === ""; $("look").dataset.way = v; });
+  set("pays", ride.shows > 1.5, (v) => $("phone").classList.toggle("pays", v)); set("wet", Math.round(ride.wet * 4), (v) => { $("drops").style.opacity = Math.min(1, v / 8); });
+  set("cracks", ride.cracks, (v) => [...$("cracks").children].forEach((path, i) => path.classList.toggle("on", i < v)));
+}
+
+// ---- drawing
+
+let turn = 0, tilt = 0, wide = 60, odd = false, slate = null;
+const at = (height) => { const p = V(place(ride.s, ride.x, height)).project(eyes); return [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight]; };
+/** The picture of the phone kept from one frame to the next, for devices that cannot draw it every time. */
+function drawSlate() {
+  if (!slate) { const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 2 }), scene = new THREE.Scene(); scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: target.texture, depthTest: false }))); slate = { target, scene, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1) }; }
+  const k = renderer.getPixelRatio(), w = Math.round(frame.w * k), h = Math.round(frame.h * k); if (slate.target.width !== w || slate.target.height !== h) { slate.target.setSize(w, h); odd = false; }
+  odd = !odd; if (odd) { renderer.setRenderTarget(slate.target); renderer.clear(); renderer.render(world.scene, lens); renderer.setRenderTarget(null); }
+}
+function draw(seconds, now) {
+  world.draw(ride, seconds, between, now);
+  const s = ride.s + (ride.crash ? 0 : ride.v * STEP * between), { ahead, right, up } = axes(s, ride.x);
+  const want = Math.atan(bendTo(s + 3)) + 0.36 * ride.yaw; turn += (want - turn) * (1 - Math.exp(-seconds * 7)); tilt += (0.12 * ride.lean - tilt) * (1 - Math.exp(-seconds * 6));
+  const forward = mix([Math.cos(turn), ahead], [Math.sin(turn), right]), side = mix([Math.cos(turn), right], [-Math.sin(turn), ahead]), near = low() || touch() ? 0.96 : 0.85, middle = near * ride.x + (1 - near) * bend(s); // less room between thumb and phone, so it follows closer
+  wide += (58 + 1.7 * ride.v - wide) * (1 - Math.exp(-seconds * 3)); if (Math.abs(eyes.fov - wide) > 0.02) { eyes.fov = wide; eyes.updateProjectionMatrix(); } // faster looks faster
+  const jolt = 0.13 * world.shake * Math.sin(now * 71), rattle = 0.1 * world.shake * Math.sin(now * 53);
+  eyes.position.copy(V(mix([1, place(s, middle, 0)], [-5.6, forward], [3.1 + jolt, up], [rattle, side]))); eyes.up.copy(V(mix([Math.cos(tilt), up], [Math.sin(tilt), side]))); eyes.lookAt(V(mix([1, place(s, middle, 1.35)], [4.5, forward]))); eyes.updateMatrixWorld();
+  const p = phone(ride); lens.position.copy(V(p.eye)); const m = new THREE.Matrix4().makeBasis(V(p.right), V(p.up), V(p.look).negate()); lens.quaternion.setFromRotationMatrix(m); lens.updateMatrixWorld();
+  if (!$("bubble").hidden) { const [x, y] = at(2.5); $("bubble").style.translate = `calc(${x.toFixed(0)}px - 50%) calc(${y.toFixed(0)}px - 100%)`; }
+  const w = innerWidth, h = innerHeight, films = state === "ride" && !$("phone").classList.contains("dark"); if (films && quality.half) drawSlate();
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); renderer.clear(); renderer.shadowMap.needsUpdate = quality.shadows; renderer.info.autoReset = false; renderer.info.reset(); renderer.render(world.scene, eyes);
+  if (!films) return;
+  const y = h - frame.y - frame.h, wants = album.wants(ride, now); renderer.setScissorTest(true); renderer.setScissor(frame.x, y, frame.w, frame.h); renderer.setViewport(frame.x, y, frame.w, frame.h); renderer.clear(); if (quality.half) renderer.render(slate.scene, slate.camera); else renderer.render(world.scene, lens); renderer.setScissorTest(false);
+  if (wants) { const k = renderer.getPixelRatio(); album.take(ride, canvas, frame.x * k, frame.y * k, frame.w * k, frame.h * k, now); }
+}
+
+function tick(ms) {
+  requestAnimationFrame(tick);
+  const now = ms / 1000, seconds = last ? Math.max(0, now - last) : 0; last = now; hands.poll();
+  if (state === "start") {
+    const was = $("ready").dataset.ready === "yes", pushed = hands.take().length > 0; hands.shouted(); showStart();
+    if (bot || (was && pushed)) begin(seedFor(), "first");
+  } else if (state === "ride") {
+    const pushes = hands.take(), voice = hands.shouted();
+    if (globalThis.streamRide.hold) return draw(0, now); // the page test holds the ride still for a picture
+    if (paused) { if (pushes.length) { paused = false; page.classList.remove("paused"); sound.start(); } } else {
+      run.give(pushes, voice); for (let n = 0; n < speed; n++) between = run(seconds);
+      if (seconds) { log.frames += 1; if (seconds > 0.02) log.slow += 1; log.worst = Math.max(log.worst, Math.round(seconds * 1000)); if (!bot) watch(seconds); }
+      show(now); if (ride.over) finish();
+    }
+  } else { hands.shouted(); if (hands.take().length && hands.now.device === "gamepad") again("pedal"); }
+  draw(paused ? 0 : Math.min(seconds, 0.05), now);
+}
+
+// ?bot=both|loud|road|phone rides by itself, for the page test and its pictures; ?speed=4 goes faster. The copy for a site has no bots.
+let robot = null; const speed = Math.min(12, Math.max(1, Math.round(Number(ask.get("speed")) || 1)));
+if (LOGS && ["both", "loud", "road", "phone"].includes(ask.get("bot"))) { bot = ask.get("bot"); const { person } = await import("./bots.js"); robot = (r, seed) => person(r, seed, bot); }
+world.reset(ride); speak(); size(); showStart(); readScores();
+globalThis.streamRide = { hold: false, quality, lose, hands, world, renderer, eyes, lens, get drawn() { return renderer.info.render; }, paint: () => draw(0, performance.now() / 1000), get ride() { return ride; }, get state() { return state; }, get paused() { return paused; }, get log() { return log; }, get frame() { return frame; }, get bike() { return at(0.9); } };
+requestAnimationFrame(tick);
+

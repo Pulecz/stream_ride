@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Stream Ride</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="game.js"></script>
+</head>
+<body data-state="start">
+<canvas id="picture"></canvas>
+<div id="stream" aria-live="off">
+  <p id="viewers"><span id="live"></span> <b id="count">100</b> <span data-word="watching"></span></p>
+  <ol id="chat"></ol>
+</div>
+<div id="act" hidden><p id="ask"></p><p id="todo"></p><i id="clock"></i><i id="held"></i></div>
+<div id="phone">
+  <p id="bar"><span id="signal"><i></i><i></i><i></i><i></i></span><span id="battery"><i></i></span></p>
+  <p id="nothing"></p>
+  <p id="look" hidden><i></i></p>
+  <div id="drops"></div>
+  <svg id="cracks" viewBox="0 0 160 100" preserveAspectRatio="none">
+    <path d="M118 0 L108 22 L122 38 L104 58 M108 22 L84 30 M122 38 L160 46"/>
+    <path d="M0 62 L30 56 L44 74 L40 100 M30 56 L38 34 L20 12 M44 74 L70 70"/>
+    <path d="M70 0 L66 30 L84 52 L74 74 L90 100 M84 52 L128 66 L160 88 M66 30 L30 22 L0 28 M74 74 L36 88"/>
+  </svg>
+</div>
+<p id="bubble" hidden></p>
+<div id="pedals"><span data-side="-1"><b>A</b></span><span data-side="1"><b>D</b></span></div>
+<div id="brake"><b data-word="brake"></b><i>S</i></div>
+<div id="voice"><b></b></div>
+<section id="start">
+  <h1 data-word="title"></h1>
+  <p data-word="lead"></p>
+  <ul id="tries">
+    <li data-try="left"><b></b><span></span></li>
+    <li data-try="right"><b></b><span></span></li>
+    <li data-try="brake"><b></b><span></span></li>
+    <li data-try="aim"><b></b><span></span></li>
+    <li data-try="voice"><b></b><span></span></li>
+  </ul>
+  <p id="ready"></p>
+  <p class="small" id="help"></p>
+  <p class="small"><span data-word="placeholder"></span> <button class="language" type="button"></button></p>
+</section>
+<section id="end">
+  <div id="told">
+    <h2 id="why"></h2>
+    <p id="score"><span data-word="score"></span> <b></b> <i id="new"></i></p>
+    <p id="numbers"></p>
+    <button id="again" type="button" data-word="again"></button>
+    <p class="small" id="how"></p>
+    <p class="small"><button class="language" type="button"></button></p>
+  </div>
+  <div id="kept">
+    <h3 data-word="pictures"></h3>
+    <div id="album"></div>
+    <h3 data-word="best"></h3>
+    <ol id="table"></ol>
+    <p class="small" id="rides"></p>
+  </div>
+</section>
+<p id="paused" data-word="paused"></p>
+<p id="sideways" data-word="sideways"></p>
+<p id="trouble" hidden></p>
+</body>
+</html>
+
