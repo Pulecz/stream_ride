@@ -65,5 +65,5 @@ ride, ten more events and a comic look. Its question is still open: nobody but t
 - **Assumed:** readers keep it to themselves until it is public. The licence lets them pass it on. **DESIGN bet:** D-031.
 
 ## How to verify
-`make test` ends with `ok` three times and a line `readers-check: ok`; `make check` ends with `RESULT: PASS`; `make play` opens
+`make test` starts with `readers-check: ok` and ends with `OK`; `make check` ends with `RESULT: PASS`; `make play` opens
 a ride.
