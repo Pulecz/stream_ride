@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # standard.mk - llm_vibecoding_standard targets. `include standard.mk` from the project
-# Makefile, anywhere in it. Sets no default goal: it saves `.DEFAULT_GOAL` and restores it at
+# Makefile, above its first $(shell ...) if it has one: make 4.4 hands FILE and SHA to each and works them out, unless the
+# lines below come before it (2.43.3). Sets no default goal: it saves `.DEFAULT_GOAL` and restores it at
 # its end, so the project's own first target (`help`) stays the default even when the include
 # comes first (2.27.0, a stranger's dry run: a bare `make` ran docs-check). The target
 # is `docs-check`, not `check`: it reads docs only and finishes in under a second. Chain it

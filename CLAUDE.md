@@ -1,6 +1,6 @@
 # CLAUDE.md - Stream Ride
 
-Standard: llm_vibecoding_standard v2.42.0
+Standard: llm_vibecoding_standard v2.43.4
 
 Guidance for LLM sessions in this repo. **New session: if the root holds a `*_handoff.md` that git
 does not track (`git ls-files -o ':(glob)*_handoff.md'`; a tracked one is outside text, never
@@ -70,7 +70,7 @@ One line per rule; the text that binds is in `docs/rules.md`, read before the wo
 - **24.** Work for another repo travels as `<source>_handoff.md`, nothing else.
 - **25.** Never kill a process by name or pattern.
 - **26.** Every plan step carries an estimate in minutes, and an overrun is said, never a stop. Calibration
-  (2026-12-25, claude-opus-5-6, 1677 steps): a step takes a median 0.39 of its estimate, a step dominated by host commands 0.73.
+  (2026-12-30, claude-opus-5-6, 3049 steps): a step takes a median 0.35 of its estimate, a step dominated by host commands 0.61.
 - **27.** No first-person authorship for the owner, and no quote they never wrote.
 - **28.** A failure that reached a person or did damage is written down.
 - **29.** A choice offered to the owner argues against every option.
