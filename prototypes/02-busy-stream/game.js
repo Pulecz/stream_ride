@@ -207,9 +207,9 @@ function tick(ms) {
   draw(paused ? 0 : Math.min(seconds, 0.05), now);
 }
 
-// ?bot=both|loud|road|phone rides by itself, for the page test and its pictures; ?speed=4 goes faster. The copy for a site has no bots.
+// ?bot=both|calm|wild|loud|road|phone rides by itself, for the page test and its pictures; ?speed=4 goes faster. The copy for a site has no bots.
 let robot = null; const speed = Math.min(12, Math.max(1, Math.round(Number(ask.get("speed")) || 1)));
-if (LOGS && ["both", "loud", "road", "phone"].includes(ask.get("bot"))) { bot = ask.get("bot"); const { person } = await import("./bots.js"); robot = (r, seed) => person(r, seed, bot); }
+if (LOGS && ["both", "calm", "wild", "loud", "road", "phone"].includes(ask.get("bot"))) { bot = ask.get("bot"); const { person } = await import("./bots.js"); robot = (r, seed) => person(r, seed, bot); }
 world.reset(ride); speak(); size(); showStart(); readScores();
 globalThis.streamRide = { hold: false, quality, lose, hands, world, renderer, eyes, lens, get drawn() { return renderer.info.render; }, paint: () => draw(0, performance.now() / 1000), get ride() { return ride; }, get state() { return state; }, get paused() { return paused; }, get log() { return log; }, get frame() { return frame; }, get bike() { return at(0.9); } };
 requestAnimationFrame(tick);

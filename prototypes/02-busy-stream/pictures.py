@@ -6,11 +6,14 @@
 """Pictures of the game for people to look at. A bot rides, the ride is held still, Chromium takes the picture.
 
     pictures.py card     docs/pictures/card.jpg, for a small card on the site that leads to the game
+    pictures.py rides    build/panel/: whole rides of every bot in the speed of a person, with pictures of what happened,
+                         the chat, and the numbers, for people who judge the game without playing it; about 3 minutes
 
 check.py asks whether the page is right; this only takes pictures, and fails when one is not what was ordered."""
 
 import asyncio
 import contextlib
+import json
 import os
 import struct
 import sys
@@ -32,6 +35,16 @@ HIDE = "(ids) => { for (const id of ids) document.getElementById(id).style.visib
 FLOCK = """(steps) => { const r = streamRide.ride, a = r.act; if (r.crash) throw new Error("fell"); if (a?.what !== "sheep") return false;
   if (globalThis.since === undefined) { if (!a.flock.some((o) => Math.abs(o.x - r.x) < 2)) return false; globalThis.since = r.steps; }
   if (r.steps < globalThis.since + steps) return false; streamRide.hold = true; return true; }"""
+
+BOTS = ("both", "calm", "wild", "loud", "phone", "road")
+SEEDS = {"pc": 7, "phone": 21}  # one seed is one ride, whatever it is drawn on: two seeds show more
+# Writes down every line of the chat and, once a second, how it stands.
+WATCH = """() => { const kept = globalThis.kept = { chat: [], each: [] }; let ride = null;
+  const next = () => { requestAnimationFrame(next); const g = globalThis.streamRide; if (!g || g.state !== "ride") return; const r = g.ride;
+    if (ride !== r) { ride = r; new MutationObserver((all) => { for (const { addedNodes } of all) for (const item of addedNodes) kept.chat.push([Math.round(streamRide.ride.steps / 120), item.lastChild.textContent.trim()]); }).observe(document.getElementById("chat"), { childList: true }); }
+    const at = Math.floor(r.steps / 120); if (kept.each.length <= at) kept.each.push([at, Math.round(r.s), Math.round(r.viewers), r.act?.what ?? "", r.inPicture ?? "", Math.round(10 * r.v) / 10]); }; next(); }"""
+# The next moment worth a picture: an event in full swing, a fall, the end. The ride stands still until the picture is taken.
+MOMENTS = "(taken) => { const g = streamRide, r = g.ride, a = r.act; if (g.state === \"end\") return \"end\"; const swing = { %s }; let what = r.crash ? (r.crash.at > 0.9 ? `fall-${r.falls.length}` : \"\") : a && (swing[a.what] ? swing[a.what](a, r) : a.at > 1.2) ? a.what : \"\"; if (!what || taken.includes(what)) return false; g.hold = true; return what; }" % ", ".join(f"{name}: (a, r) => {when}" for name, when in check.NEWS.items())
 
 
 @contextlib.asynccontextmanager
@@ -85,12 +98,48 @@ async def card(each: check.Chromium, out: Path, window: tuple[int, int] = WINDOW
     await page.context.close()
 
 
+async def ride(each: check.Chromium, out: Path, bot: str, device: str) -> dict:
+    """One ride from the first push to the end screen."""
+    width, height, thumbs, _ = check.DEVICES[device]
+    page = await each.page(f"{bot} {device}", width, height, f"?bot={bot}&seed={SEEDS[device]}", thumbs, before=WATCH)
+    taken: list[str] = []
+    while not taken or taken[-1] != "end":
+        what = await (await page.wait_for_function(MOMENTS, arg=taken, timeout=240_000)).json_value()
+        await page.evaluate(check.FRAMES)
+        await page.screenshot(path=out / f"{device}-{bot}-{what}.jpg", type="jpeg", quality=82)
+        await page.evaluate("() => { streamRide.hold = false; }")
+        taken.append(what)
+    kept = await page.evaluate("() => kept")
+    await page.context.close()
+    return {"bot": bot, "on": device, "seed": SEEDS[device], "pictures": taken, **kept}
+
+
+async def rides(out: Path) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+
+    async def some(device: str, bots: tuple[str, ...]) -> list[dict]:  # a browser of its own for three rides, since one draws all its pages one after the other
+        with tempfile.TemporaryDirectory(prefix="logs") as logs:
+            async with chromium(Path(logs)) as each:
+                done = await asyncio.gather(*(ride(each, out, bot, device) for bot in bots))
+            told = {log["device"].removeprefix("bot "): log for log in (json.loads(file.read_text("utf-8")) for file in Path(logs).glob("*.json"))}
+        return [one | {key: told[one["bot"]][key] for key in ("over", "seconds", "metres", "length", "most", "viewers", "score", "falls", "filmed", "earned", "happened")} for one in done]
+
+    done = await asyncio.gather(*(some(device, bots) for device in SEEDS for bots in (BOTS[:3], BOTS[3:])))
+    all_of_them = [one for part in done for one in part]
+    (out / "rides.json").write_text(json.dumps(all_of_them, indent=1), "utf-8")
+    for one in all_of_them:
+        print(f"  {one['on']:5} {one['bot']:5} {one['over']:8} {one['metres']} m, {one['seconds']} s, best {one['most']}, at the end {one['viewers']}, falls {[fall['cause'] for fall in one['falls']]}, {len(one['chat'])} lines of chat", flush=True)
+
+
 async def main(parts: list[str]) -> None:
-    if parts != ["card"]:
+    if parts == ["card"]:
+        with tempfile.TemporaryDirectory(prefix="logs") as logs:
+            async with chromium(Path(logs)) as each:
+                await card(each, PICTURES / "card.jpg", **MOMENT)
+    elif parts == ["rides"]:
+        await rides(check.BUILD / "panel")
+    else:
         sys.exit(__doc__)
-    with tempfile.TemporaryDirectory(prefix="logs") as logs:
-        async with chromium(Path(logs)) as each:
-            await card(each, PICTURES / "card.jpg", **MOMENT)
     sys.exit(1 if check.found else 0)
 
 

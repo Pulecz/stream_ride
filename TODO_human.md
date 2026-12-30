@@ -38,6 +38,18 @@ another session asks the owner for itself (a bench service's plan) is not an ite
   Report back: which new event made you laugh, or that none did; whether it looks better; how many of the team tried it and
   how many rode three times (their own end screen says "Rides so far"); wrong Korean lines.
 
+- **H-3** | 2026-12-30 | T-009 | Read what ten made-up seats say about the game, and choose. They are one language model; your
+  own ride counts more, so H-2 comes first if there is time for only one.
+  1. Step 1 of 2: open the page. In the folder of this repository:
+     ```
+     xdg-open prototypes/02-busy-stream/build/panel/panel.html
+     ```
+     you should see: "The panel looks at Stream Ride", then two tables, then the question about the fan on the scooter.
+  2. Step 2 of 2: read "The question" and "All points in one list" near the end; the rest only where a point interests you.
+     you should see: sixteen numbered points, each with its size and with what speaks against it.
+  Report back: the numbers of the points that shall go into the next round, and one word about the scooter: as it is, changed,
+  or gone.
+
 ## Parked
 
 None.
