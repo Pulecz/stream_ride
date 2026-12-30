@@ -100,7 +100,7 @@ One line per rule; the text that binds is in `docs/rules.md`, read before the wo
 - `make test`: the readers' check, the rules with 300 rides of each bot, the page without a browser, the servers; about 20 s.
   `make check`: whole rides in Chromium and Firefox, about 50 s. Both before a commit of game code; docs-only commits run
   `make docs-check readers-check`.
-- They leave pictures in `prototypes/*/build/` (ignored by git, under 10 MB).
+- They leave pictures in `prototypes/*/build/` (ignored by git, about 70 MB after a whole `make check`).
 
 # Compact instructions
 When the conversation is compacted, keep: the plan file path, its checklist state and its

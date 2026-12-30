@@ -10,6 +10,7 @@ may hold mistakes. It is an early version. **Shapes, sounds and chat are placeho
 checked the Korean.
 
 **Not public yet.** You can read this because you were invited. Please do not pass it on before pulec says so.
+The login of the team's site opens the code as well; a browser that is logged in at one does not ask again at the other.
 
 ## Play
 
