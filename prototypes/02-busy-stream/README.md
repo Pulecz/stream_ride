@@ -79,10 +79,21 @@ G10 and G11 are repairs that came before the rest of the bar; G10 was written af
 the repair was measured.
 
 The first player who did not make the game got past the start screen without reading it and did not know what to do. The owner
-found that the bicycle goes aside although left and right take turns. E and F stay in force, on the new road.
+found that the bicycle goes aside although left and right take turns. E and F stay in force, on the new road, but for one
+number: E3 asks for 270 of 300 on the safe way, and G3 says what the dangerous one has to do. If G9 is a no, or nobody rides
+twice, more things to do are not the answer.
 
 | Check | Target | Measured | Verdict |
 |---|---|---|---|
+| G1 teaching (headless) | no card goes before its action was done, with random keys too; nobody loses a viewer before 100 m, in 300 rides of each bot | | |
+| G2 filming is needed (headless) | whoever never films gets round in 0 of 300 rides, shouting or not, on both ways | | |
+| G3 the choice is real (headless) | the bot that does everything gets round in at least 270 of 300 rides on the safe way and in 200 to 255 on the dangerous one, there with the higher middle score of those that arrive | | |
+| G4 phones and power (headless) | no ride ends broken while a phone is left; dark only without power or signal; at most one rescue a ride, never before 100 m | | |
+| G5 tape (headless) | wound to its end it holds until the next fall; after "good enough" the part drops off within 100 m; nobody falls while winding | | |
+| G6 dish (headless) | on the dangerous way: upright and with power there is signal, leaning or without power there is none, and the phone says which of the two | | |
+| G7 same road (headless) | the same seed gives the same things in the same places in Chromium, Firefox and Node, whatever the device had before | | |
+| G8 screens and site (headless) | five devices, two languages: nothing covered, nothing scrolls; the copy for a site sends nothing but a Feedback text after "Send" | | |
+| G9 people | somebody who has never played gets past 100 m without asking; the owner watches | | |
 | G10 steering (headless) | left and right in turn, the pause after one foot up to three times the other: under 1 m aside in 5 s on straight road, no fall, 20 winds | at most 0.57 m, 0 falls of 200; before 4.5 m and 14 falls of 20 | PASS |
 | G11 a warm phone (Pixel 8a at the cable) | after four minutes of riding, dry and in rain: under 1 percent of the frames over 20 ms (C8) | cool: 0 to 0.7 percent. Hot, 39 degrees on the skin, slowed down by Android: 0.8 to 2.3 percent in four scenes of 32 s; before 16 to 54 percent | **FAIL** when hot, PASS when cool |
 

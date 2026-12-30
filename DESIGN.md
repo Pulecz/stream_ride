@@ -139,8 +139,11 @@ Not built, each with its cost. New ideas go in here first:
 | the five best seconds as a clip at the end | M | recording in a browser differs by browser |
 | two players, one pedals and one films (R3) | M | useless alone |
 | hearts and laughing faces fly up from the phone, more of them the more people watch | S | on a small phone they cover the picture |
-| the first push starts the ride, and each control is explained when it is needed | M | whoever never tried the brake meets the barrier without it; watch the team start first |
-| save the four best pictures as one, and send a friend the same road | S | the friend needs the login; whoever knows the road rides it better |
+| save the four best pictures as one | S | a picture of a game without its sound says little |
+| a goat falls asleep on the dish, and there is no signal until it is gone | S | one more thing that takes the signal away; first see whether the dish is understood |
+| a taped wheel pulls to one side | S | after the steering fault of 2026-12-31 nobody would believe that it is meant |
+| gear falls off and has to be fetched | M | riding back is no fun on a round road |
+| a second country | L | one road has to be fun first |
 | the chat gets faster with the crowd | S to M | needs many more lines, and people write them (Q-3) |
 
 ### 7.8 More on the road, never the same twice (D-025 to D-029; PROTOTYPE -> P2, second round)
@@ -197,6 +200,24 @@ In a browser Godot needs 39.5 MB for the engine alone, 10.1 MB compressed (templ
   filmed yet. The frame does not say what is missing. Best is what brought the most viewers. Nothing is sent, and a browser
   that keeps nothing shows the pictures of this ride.
 
+### 7.11 Repairs, spare phones and a second way (D-039 to D-045; PROTOTYPE -> P2, fourth round)
+
+- **The first metres teach.** The start screen is a title and one line. Then one card at a time says what to do, and it stays
+  until it was done: pedal, aim at the goat, say thank you, brake, scream. Nobody leaves the stream in the first 100 metres.
+- **Phones are lives.** There are three. Each survives one fall and dies with the second. The second phone is old and its
+  picture coarse. The third is a tablet and hides half the road. When it is broken, the ride is over.
+- **Power is one store**, three battery banks on the bicycle, each with a light. They feed the phone and the dish. Fast riding
+  charges them a little. All empty: the picture is dark until something is charged.
+- **The rescue.** Once in a ride, when somebody is nearly lost, a viewer throws them a full bank.
+- **Duct tape.** After a fall something hangs loose. Left, right, left, right winds the tape, while the other hand can film it,
+  and that pays well. A scream says "good enough", and then the part drops off again a little later. The tape stays to be seen.
+- **The crossing.** Behind the tunnel the road parts for about 120 metres. The side one rides on decides. The safe way has
+  signal and next to nothing to film. The dangerous one has more holes and no signal but that of the dish, and something lives
+  there that is met nowhere else.
+- **The dish** on the bags finds its satellite while the bicycle is upright and there is power. It needs a lot of it.
+- **Today's road** is the same for everybody and changes at midnight UTC. The end screen offers the same road again, another
+  one, and a text to send to a friend. There is no table, and nothing is sent.
+
 ## Scope ladder
 
 In this order; no step before the one above is fun.
@@ -232,7 +253,8 @@ Found while tuning: below walking pace nothing may fell the rider. Most second f
 one, against the same goat or hedge, which punishes without being funny. The slow bicycle now only stops.
 
 - P2: 2026-12-28, bots and browsers without a window; the owner rode it once on the PC, 142 s, no fall. Second
-  round the same day, again only bots and browsers (journal 0000); its numbers stand in the README of P2.
+  round the same day, again only bots and browsers (journal 0000); its numbers stand in the README of P2. Third
+  round 2026-12-30 (journals 0003, 0004). Fourth round from 2026-12-31 on, before anything is public (D-039).
 
 | what | number |
 |---|---|
@@ -346,6 +368,14 @@ One row per ruling; ids never reused. Superseded rows stay, marked `superseded b
 | D-035 | 2026-12-31 | Left and right in turn go straight in any rhythm: a push that changes sides leans by half a turn of the crank and not by the last pause. The bicycle takes 0.3 of a bend by itself and is drawn where it goes. Changes D-009 and the answer to Q-1. Ruled out: 0.6 of a bend, with which whoever never looks at the road gets round in 222 of 300 rides. Against it: with 0.3 it is still 176, before it was 99 | 7.1 | the owner, 2026-12-31, after riding; POSTMORTEM 2026-12-31 |
 | D-036 | 2026-12-31 | On phones: 60 pictures a second, the picture in the picture every second time, and shadows, outlines, sharpness go in this order; what went comes back after calm seconds. Changes the order of D-028 for phones. Ruled out: fewer points first, which gained nothing on a hot Pixel 8a (45 instead of 47 percent late). Against it: the small picture is less smooth, on cool phones too, and one phone was measured | 7.8 | the session, from G11 |
 | D-037 | 2026-12-31 | A changelog for players, `CHANGELOG.md`, in plain words and newest first, beside the game and not in it. Ruled out: a page in the game, which nobody opens between two rides. Against it: one more file to keep; `CLAUDE.md` names it | - | the owner, 2026-12-31 |
+| D-038 | 2026-12-31 | The repository becomes public after this round, with its whole history, under the name Stream Ride. D-016 stays as it is: the figure is neutral, and nobody real is named. A quick scan and a read-through, no stamp of a review. Ends D-002 and the "not public yet" of D-031. Ruled out: a fresh repository without history, since every commit was written for readers. Against it: a clone cannot be called back | 2, 3 | the owner, 2026-12-31 |
+| D-039 | 2026-12-31 | P2 gets a fourth round before it is public: 7.11, with G1 to G11 as its bar, written before the code except where the README says so. Ruled out: S1 first, which nobody waits for. Against it: one outsider has played, and got stuck; more to do does not answer whether it is fun, G9 does | 7.11, Prototype ladder | the owner, 2026-12-31 |
+| D-040 | 2026-12-31 | Three phones, each worse, and one store of power in three banks for phone and dish; once in a ride a bank as a present for somebody who is nearly lost. Before: four falls end the ride. Ruled out: a bar of health, which says nothing on a stream. Against it: six falls are more than four, so the road has to be harder | 7.11 | the owner, 2026-12-31 |
+| D-041 | 2026-12-31 | Duct tape after a fall: the pedals wind it, a scream says "good enough". Ruled out: a key of its own, and a short game apart from the road. Against it: a fall takes longer | 7.11 | the owner, 2026-12-31 |
+| D-042 | 2026-12-31 | One crossing behind the tunnel with a safe and a dangerous way; the side one rides on decides. The dangerous one has something that is only there, and signal only from a dish that works while the bicycle is upright and has power. It is called "dish", with no maker's name. Ruled out: a menu at the crossing, and a second road round the planet. Against it: whoever does not see the sign has chosen without knowing it | 7.11 | the owner, 2026-12-31 |
+| D-043 | 2026-12-31 | Today's road, the same for everybody, from midnight UTC on; at the end the same road again or another one, and a text to copy. It is drawn from the full deck and not from what the device had last. Ruled out: a table of everybody's scores, which needs a server (D-023). Against it: whoever knows the road rides it better, so the text says which try it was | 7.11 | the owner, 2026-12-31 |
+| D-044 | 2026-12-31 | A button "Feedback" at the end, where the site has a program that takes it: up to 1,000 letters, without a login or a name, sent only by a press on "Send". Changes D-023, by which the copy on the site sends nothing. Where no such program answers there is no button. Against it: strangers can write anything | 7.11 | the owner, 2026-12-30, by handoff |
+| D-045 | 2026-12-31 | The game teaches while one rides, one card at a time, and nobody leaves the stream before 100 metres in any ride. It replaces "Try all five once". Ruled out: a ride of its own for learning, which people skip as well. Against it: in the hundredth ride the first 100 metres are too easy | 7.11 | the session, from the first ride of somebody who did not make the game; the owner approved the plan |
 
 ## Parity verdicts (from RESEARCH)
 
