@@ -27,6 +27,9 @@ the old album stays as it was, and the page says so.
 
 **On a phone the list of scores is shorter,** three rides and not five. The frames needed the room.
 
+**The picture for the card stays.** A goat on the bags was tried, 16 pictures. On a card it is a white spot among white sheep,
+and it hides the yellow helmet, which is what says that somebody rides there.
+
 ## Concepts explained
 - **The browser's own store.** A page can keep some text on the device, about five million characters for each site. Pictures
   are not text, so each is turned into a JPEG and then written with letters. A full album needs about 150 000 of them.

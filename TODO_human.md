@@ -21,34 +21,26 @@ another session asks the owner for itself (a bench service's plan) is not an ite
 
 ## Run now
 
-- **H-2** | 2026-12-28 | T-006 | Ride the second round, then let the team ride. The game and the wiki are on the site.
-  1. Step 1 of 3: ride once on the PC. In the folder of this repository:
+- **H-2** | 2026-12-28 | T-006 | Ride the third round, then let the team ride. The site still has the second one.
+  1. Step 1 of 4: ride twice on the PC. In the folder of this repository:
      ```
      make play
      ```
-     you should see: the address `http://127.0.0.1:8460/`; open it, try the five things (the brake is `S`), ride to the end.
-  2. Step 2 of 3: ride once on a real phone. In the same folder:
+     you should see: the address `http://127.0.0.1:8460/`; open it. After the first ride the end screen says "Album: n of 13"
+     and has question marks for what is missing. After the second one the pictures of the first are still there.
+  2. Step 2 of 4: ride once on a real phone. In the same folder:
      ```
      make play-phone
      ```
      you should see: an address and a QR code for the phone.
-  3. Step 3 of 3: open the wiki on the site, press "Play Stream Ride", then give the link to the team. Let somebody who speaks
-     Korean read the start screen, one ride and the end screen.
-     you should see: the game with a brake button. If it still shows four things to try, reload with Ctrl+Shift+R.
-  Report back: which new event made you laugh, or that none did; whether it looks better; how many of the team tried it and
-  how many rode three times (their own end screen says "Rides so far"); wrong Korean lines.
-
-- **H-3** | 2026-12-30 | T-009 | Read what ten made-up seats say about the game, and choose. They are one language model; your
-  own ride counts more, so H-2 comes first if there is time for only one.
-  1. Step 1 of 2: open the page. In the folder of this repository:
-     ```
-     xdg-open prototypes/02-busy-stream/build/panel/panel.html
-     ```
-     you should see: "The panel looks at Stream Ride", then two tables, then the question about the fan on the scooter.
-  2. Step 2 of 2: read "The question" and "All points in one list" near the end; the rest only where a point interests you.
-     you should see: sixteen numbered points, each with its size and with what speaks against it.
-  Report back: the numbers of the points that shall go into the next round, and one word about the scooter: as it is, changed,
-  or gone.
+  3. Step 3 of 4: put the new version onto the site. The folder is `prototypes/02-busy-stream/build/stream-ride`; the two
+     commands with the paths of your computer are in the last message of the session and in `CLAUDE.local.md`.
+     you should see: on the site, after Ctrl+Shift+R, an end screen with the album.
+  4. Step 4 of 4: give the link to the team. Let somebody who speaks Korean read the start screen, one ride and the end screen.
+     you should see: nothing new here; the team rides.
+  Report back: which event made you laugh, or that none did; how many of the team tried it and how many rode three times (their
+  own end screen says "Rides so far"); whether they rode again because it was funny or to fill a frame; wrong Korean lines,
+  above all the scooter that waves and the words round the album.
 
 ## Parked
 
