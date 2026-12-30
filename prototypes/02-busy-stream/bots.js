@@ -1,6 +1,6 @@
 
 // Players without eyes, for the bar (README, C1 to C5) and for the pictures of the page test.
-import { axes, bend, bendTo, dot, mix, phone, random, RIDE, riderThing, STEP, sunHeight, sunPoint, thingPoint, TRAIN, VALUE } from "./rules.js";
+import { axes, bend, bendTo, dot, guide, mix, phone, random, RIDE, riderThing, STEP, sunHeight, sunPoint, thingPoint, TRAIN, VALUE } from "./rules.js";
 
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 
@@ -31,6 +31,16 @@ export function hammer(seed, seconds = 0.2, same = 0.41) {
     t += STEP; const pushes = [];
     if (t >= next) { if (chance() >= same) side = -side; pushes.push(side); next = t + seconds * (0.7 + 0.6 * chance()); }
     return { pushes, yaw: 0, pitch: 0 };
+  };
+}
+
+/** Somebody who does not read: presses, aims and brakes at random, and always a little of everything (G1). */
+export function monkey(seed) {
+  const chance = random(seed ^ 0x2545f491); let yaw = 0, pitch = 0, brake = 0;
+  return () => {
+    if (chance() < STEP * 0.8) { yaw = 5 * (chance() - 0.5); pitch = 1.4 * (chance() - 0.5); }
+    if (brake > 0) brake -= STEP; else if (chance() < STEP * 0.15) brake = 0.6 * chance();
+    return { pushes: chance() < STEP * 3 ? [chance() < 0.5 ? -1 : 1] : [], yaw, pitch, brake: brake > 0, voice: chance() < STEP * 0.3 };
   };
 }
 
@@ -69,7 +79,7 @@ export function person(ride, seed, eyes = "both") {
       const act = ride.act, to = (s, room) => { const d = s - was.s - room; if (d < stops + 0.4) brake = true; if (d < 1.5) waits = true; };
       if (act?.what === "train" && act.closing > 0.25 && !act.leaves && !act.thing.passed) to(act.thing.s, TRAIN.stop + 0.7);
       for (const o of act?.what === "sheep" ? act.flock : []) if (!o.passed && !o.runs && o.s > was.s) { const x = (was.x - o.x) * o.goes, when = x / 1.7; if (x > -1 && when < (o.s - was.s) / Math.max(1, was.v) + 1.2) to(o.s, 1.7); }
-      if (act?.what === "still" && act.at > 0.5) brake = waits = true;
+      if ((act?.what === "still" && act.at > 0.5) || (ride.lesson?.what === "brake" && ride.lesson.age > 0.5)) brake = waits = true;
       if ((act?.what === "eat" && !act.thing.eaten) || (act?.what === "toilet" && act.at > 0.3)) { if (act.thing.s > was.s - 2) to(act.thing.s, 0.4); }
     }
     const eyesOnRoad = road || (eyes === "both" && danger);
@@ -101,6 +111,7 @@ export function person(ride, seed, eyes = "both") {
         else if (ride.act?.what === "scooter" && ride.s - ride.act.thing.s < 7) target = ride.act.thing;
         else if (ride.act?.train && !ride.act.train.gone) target = ride.act.train;
         else if (ride.rider?.fresh > 0.5) target = { kind: "rider" };
+        else if (guide(ride)) target = guide(ride);
         else if (worth(target) < 0.22) target = sunHeight(ride.s) < 0.27 && ride.fresh.sunset > 0.15 ? { kind: "sunset" } : null;
       }
       const want = target ? aimAt(ride, target.kind === "sunset" ? sunPoint(ride) : thingPoint(target.kind === "rider" ? (ride.rider ? riderThing(ride) : { kind: "goat", s: ride.s + 5, x: ride.x }) : target)) : { yaw: 0, pitch: -0.05 };

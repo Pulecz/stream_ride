@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { availableParallelism } from "node:os";
 import { test } from "node:test";
 import { Worker } from "node:worker_threads";
-import { aimAt, gallop, hammer, metronome, person } from "./bots.js";
-import { ACTS, AIM, bend, bendTo, clock, CRASH, EASY, EVENTS, ground, inFrame, isLive, LENGTH, look, newRide, phone, place, PLANET, RIDE, riderThing, ROAD, score, step, STEP, thingPoint, time, TRAIN, VOICE } from "./rules.js";
+import { aimAt, gallop, hammer, metronome, monkey, person } from "./bots.js";
+import { ACTS, AIM, bend, bendTo, clock, CRASH, EASY, EVENTS, ground, inFrame, isLive, LENGTH, LESSONS, look, newRide, phone, place, PLANET, RIDE, riderThing, ROAD, score, step, STEP, thingPoint, time, TRAIN, VOICE } from "./rules.js";
 
 const state = (ride) => JSON.stringify({ ...ride, events: [] });
 const none = { pushes: [], yaw: 0, pitch: 0 };
@@ -40,6 +40,23 @@ test("C1 every push does something, and who hammers like the owner did stays up"
     const other = structuredClone(ride); step(ride, { ...none, pushes: [side] }); step(other, none);
     assert.ok(ride.v > other.v && side * (ride.leanTo - other.leanTo) > 0 && ride.pushes === 2, `${side} after ${wait} steps`);
   }
+});
+
+test("G1 no lesson goes before its action was done, also for who presses anything, and nobody leaves before 100 m", (t) => {
+  let long = 0, all = 0;
+  for (let seed = 1; seed <= 60; seed++) for (const kind of ["monkey", "both"]) {
+    const ride = newRide(seed, [], false), hands = kind === "monkey" ? monkey(seed) : person(ride, seed), did = {}, done = []; let now = null;
+    while (ride.lessons.length && time(ride) < 240 && !ride.over) {
+      const was = ride.viewers, given = hands(), side = given.pushes.at(-1); if (ride.s >= EASY) ride.viewers = Math.max(ride.viewers, 100); step(ride, given); if (ride.s < EASY) assert.ok(ride.viewers >= was, `${kind} ${seed}: somebody left at ${ride.s.toFixed(0)} m`);
+      if (now === "pedal" && side && side !== did.side) did.pedal = (did.pedal ?? 0) + 1; if (side) did.side = side; if (now === "aim" && ride.inPicture) did.aim = 1; if (given.voice) did.thanks = did.scream = 1; if (now === "brake" && given.brake) did.brake = 1;
+      for (const event of ride.events.splice(0)) { if (event.type === "lesson") { now = event.what; did.thanks = did.scream = 0; } if (event.type === "act") assert.ok(event.what === "gift" && now === "thanks", `${event.what} during a lesson`); if (event.type === "learnt") { assert.equal(event.what, now); assert.ok(did[now] >= (now === "pedal" ? 3 : 1), `${kind} ${seed}: ${now} without doing it`); done.push(now); now = null; } }
+    }
+    assert.deepEqual(done, LESSONS, `${kind} ${seed}`); long = Math.max(long, kind === "both" ? time(ride) : 0); all += kind === "both" ? ride.s / 60 : 0;
+  }
+  t.diagnostic(`a person has learnt everything after ${all.toFixed(0)} m, at the latest after ${long.toFixed(0)} s; most viewers lost before ${EASY} m in ${Object.values(played).flat().length} rides: ${Math.max(...Object.values(played).flat().map((ride) => ride.early)).toFixed(3)}`);
+  assert.ok(Object.values(played).flat().every((ride) => ride.early <= 1e-9));
+  const nobody = newRide(1, [], false); for (let i = 0; i < 60 / STEP; i++) step(nobody, none); assert.equal(nobody.lesson.what, "pedal"); assert.equal(nobody.viewers, 100);
+  const road = (taught) => JSON.stringify([newRide(5, [], taught).things, newRide(5, [], taught).acts.filter((act) => act.s >= EASY)]); assert.equal(road(true), road(false), "the same road for whoever learns");
 });
 
 test("G10 left, right, left, right goes straight in any rhythm", (t) => {
@@ -108,7 +125,7 @@ test("E5 who brakes meets no train and no sheep, who has no brake meets the barr
   t.diagnostic(`with a brake: barrier ${hits(played.both, "barrier")} of ${met(played.both, "train")}, sheep ${hits(played.both, "sheep")} of ${met(played.both, "sheep")}; without: barrier ${hits(played.wild, "barrier")} of ${met(played.wild, "train")}, sheep ${hits(played.wild, "sheep")} of ${met(played.wild, "sheep")}`);
   assert.equal(hits(played.both, "barrier"), 0); assert.equal(hits(played.both, "sheep"), 0);
   assert.ok(hits(played.wild, "barrier") >= 0.9 * met(played.wild, "train"));
-  for (const ride of Object.values(played).flat()) for (const act of ride.happened) assert.ok(act.s >= EASY, `${act.what} at ${act.s}`);
+  for (const ride of Object.values(played).flat()) for (const act of ride.happened) assert.ok(act.s >= EASY || act.what === "gift", `${act.what} at ${act.s}`);
 });
 
 test("the same seed and the same hands give the same ride at 30, 60 and 144 frames", () => {

@@ -102,6 +102,16 @@ should have caught it: it asked whether each push does something, and not whethe
 
 ---
 
+## 2026-12-31 - the start screen that taught nobody (short)
+- What failed: the first player who did not make the game got past the start screen and did not know what to do.
+- Caught by: watching them; no log and no test could have said it.
+- Cause: the screen asked for each control to be touched once, and took that for understanding. C6 checked that it fits on
+  every device, and never whether it explains anything.
+- Fix: D-045, journal 0006: one press starts, and the first 100 metres teach.
+- Lesson: a gate that can be passed by pressing everything is no lesson. The first outsider belongs before the third round.
+
+---
+
 ## 2026-12-31 - rain in the tunnel, and a hot phone (short)
 - What failed: on a phone the game got slow after some minutes, and it seemed to be the rain. The rain also fell inside the
   tunnel, with drops that pointed everywhere.

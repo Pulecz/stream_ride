@@ -44,16 +44,15 @@ SEED = 7  # the bot gets round with it, see rules.test.js
 SEEDS = (3, 7, 12, 21)  # whose best moments are looked at (F1)
 STATE = """() => { const g = streamRide, r = g.ride, d = document, box = (id) => { const e = d.getElementById(id), b = e.getBoundingClientRect(); return !b.width || getComputedStyle(e).visibility === "hidden" ? null : [b.left, b.top, b.right, b.bottom].map(Math.round); };
   return { state: g.state, brake: g.hands.now.brake, stands: r.still > 0, v: r.v, paused: g.paused, steps: r.steps, act: r.act?.what, owed: r.owed, s: r.s, x: r.x, yaw: g.hands.now.yaw, pitch: g.hands.now.pitch, pushes: r.pushes, voices: g.log?.voices, kind: d.body.dataset.kind, language: d.documentElement.lang, down: r.crash !== null, viewers: r.viewers, most: r.most, falls: r.falls.length, over: r.over, ride: g.log?.ride, heard: g.log?.pushes.length, device: g.hands.now.device,
-    tried: { ...g.hands.now.tried }, chat: d.querySelectorAll("#chat li").length, trouble: d.getElementById("trouble").hidden ? "" : d.getElementById("trouble").textContent, inner: [innerWidth, innerHeight],
+    lesson: r.lesson?.what, lessons: r.lessons.length, chat: d.querySelectorAll("#chat li").length, trouble: d.getElementById("trouble").hidden ? "" : d.getElementById("trouble").textContent, inner: [innerWidth, innerHeight],
     scroll: [scrollX, scrollY, d.documentElement.scrollWidth - d.documentElement.clientWidth, d.documentElement.scrollHeight - d.documentElement.clientHeight], scale: visualViewport.scale, bike: g.bike.map(Math.round), phone: box("phone"), pedals: box("pedals"), stream: box("stream"), voice: box("voice"), squeeze: box("brake"), act: box("act"), bubble: box("bubble"), again: box("again"), told: box("told"), kept: box("kept"),
-    words: [...d.querySelectorAll("#start > :not(ul), #tries li")].map((e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); }).filter((b) => b[2] > b[0] && b[3] > b[1]), renderer: g.log?.renderer }; }"""
+    words: [...d.querySelectorAll("#start > *")].map((e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); }).filter((b) => b[2] > b[0] && b[3] > b[1]), renderer: g.log?.renderer }; }"""
 # A device that has ridden often: ten scores and a picture in each of the 13 frames, as large as real ones, all of them worse than what comes.
 FULL = """() => { const canvas = Object.assign(document.createElement("canvas"), { width: 320, height: 201 }), pen = canvas.getContext("2d"), album = {};
   for (const [i, kind] of "goat fan soup puddle sunset rider sheep scooter train ufo rocket party crash".split(" ").entries()) { for (let n = 0; n < 700; n++) { pen.fillStyle = `hsl(${i * 27 + n % 40} 60% ${30 + n % 50}%)`; pen.fillRect((n * 73) % 320, (n * 41) % 201, 26, 17); } album[kind] = { brought: 1.5, picture: canvas.toDataURL("image/jpeg", 0.7) }; }
   localStorage.setItem("stream-ride.album.1", JSON.stringify(album)); localStorage.setItem("stream-ride.scores.2", JSON.stringify({ rides: 1234, best: Array.from({ length: 10 }, (_, i) => ({ score: 1000 - i, viewers: 100, metres: 653, falls: 10, at: 1.79e12 })) })); }"""
 ALBUM = "() => ({ large: document.querySelectorAll('#album figure').length, full: [...document.querySelectorAll('#frames li.full img')].filter((i) => i.complete && i.naturalWidth === 320).length, fresh: document.querySelectorAll('#frames li.fresh').length, all: document.querySelectorAll('#frames li').length, size: (localStorage.getItem('stream-ride.album.1') ?? '').length, pictures: [...document.querySelectorAll('#frames img')].map((i) => i.src) })"
-SEEN = "() => document.getElementById(\"ready\").dataset.ready === \"yes\""  # the page has seen all five, the next push starts
-EMPTY = "() => { const r = streamRide.ride; r.things = []; r.acts = []; r.act = null; r.cheek = r.owed = 0; r.nextCheek = 1e9; r.viewers = 0.001; }"  # nothing left to film, so nobody comes back
+EMPTY = "() => { const r = streamRide.ride; r.s = Math.max(r.s, 101); r.lessons = []; r.lesson = null; r.things = []; r.acts = []; r.act = null; r.cheek = r.owed = 0; r.nextCheek = 1e9; r.viewers = 0.001; }"  # nothing left to film, so nobody comes back; behind the first 100 metres, where they may leave
 FRAMES = "() => new Promise((done) => { let n = 0; const next = () => (++n > 5 ? done() : requestAnimationFrame(next)); next(); })"
 # What has to be true before the picture of an event is taken: that it is in full swing.
 NEWS = {"train": "a.train && Math.abs(a.train.x - r.x) < 12", "sheep": "a.flock.some((o) => Math.abs(o.x - r.x) < 2)", "scooter": "r.s - a.thing.s < 6", "ufo": "a.at > 4", "rocket": "a.at > 3.2", "wind": "a.at > 1.5", "still": "r.still > 0.5", "fast": "a.at > 0.5", "eat": "a.thing.bites > 0.5", "toilet": "r.away > 0"}
@@ -187,8 +186,16 @@ class Chromium:
             await wire.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
             await page.wait_for_function("() => document.body.dataset.kind === 'touch'")
             looks_right(await page.evaluate(STATE), f"{where} by finger")
-            await page.keyboard.press("KeyA")
-            await page.wait_for_function("() => document.body.dataset.kind === 'desktop'")
+            must((await page.evaluate(STATE))["state"] == "ride", f"{where}: the finger did not start")
+            await page.keyboard.press("KeyA")  # other hands take over, and from the first push on they keep it
+            await page.wait_for_function("() => document.body.dataset.kind === 'desktop' && document.getElementById('todo').textContent.includes('A')")
+            await wire.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 80, "y": 700}]})
+            await wire.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            await page.evaluate(FRAMES)
+            must((await page.evaluate(STATE))["device"] == "keys", f"{where}: a finger took the ride from the keys")
+            looks_right(await page.evaluate(STATE), f"{where} by keys")
+            await page.reload()
+            await page.wait_for_function("() => globalThis.streamRide?.state")
         if thumbs:
             await page.set_viewport_size({"width": height, "height": width})
             await page.wait_for_function("() => getComputedStyle(document.getElementById('sideways')).display !== 'none'")
@@ -315,17 +322,11 @@ class Chromium:
         where = "chromium keys"
         page = await self.page(where, 1280, 720)
         await self.shot(page, "chromium-start")
-        await page.keyboard.press("KeyA")
-        await page.keyboard.press("KeyD")
         await page.mouse.move(640, 360)
         await page.mouse.move(980, 300, steps=4)
-        await page.mouse.click(980, 300)
-        await page.keyboard.press("KeyA")
+        await page.keyboard.press("Tab")
         await page.evaluate(FRAMES)
-        must((await page.evaluate(STATE))["state"] == "start", f"{where}: starts before all five were tried")
-        await page.keyboard.press("KeyS")
-        await page.wait_for_function("() => streamRide.hands.ready()")
-        await page.wait_for_function(SEEN)
+        must((await page.evaluate(STATE))["state"] == "start", f"{where}: starts without a key")
         await page.keyboard.press("KeyA")
         await page.wait_for_function("() => streamRide.state === \"ride\"")
         for turn in range(8):
@@ -359,6 +360,75 @@ class Chromium:
             looks_right(await page.evaluate(STATE), f"{where} at {size}")
             await self.shot(page, f"chromium-{size[0]}")
         await self.end_and_again(page, where, lambda: page.keyboard.press("Space"))
+        must((await page.evaluate(STATE))["lessons"] == 5, f"{where}: whoever did not learn it is not taught again")
+        await page.context.close()
+
+    async def lessons(self, device: str) -> None:
+        """G1: the five cards by keys or by thumbs. None goes by itself, in the second ride there is none."""
+        width, height, thumbs, language = DEVICES[device]
+        where = f"lessons {device}"
+        page = await self.page(where, width, height, phone=thumbs, language=language)
+        wire = await page.context.new_cdp_session(page)
+
+        async def touch(x: float, y: float, to: float = 0) -> None:
+            await wire.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+            if to:
+                await wire.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + to, "y": y}]})
+            await wire.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+        async def middle(name: str) -> tuple[float, float]:
+            left, top, right, bottom = (await page.evaluate(STATE))[name]
+            return (left + right) / 2, (top + bottom) / 2
+
+        async def pedal(side: int) -> None:
+            await (touch(width * (0.31 if side else 0.1), height * 0.8) if thumbs else page.keyboard.press("KeyD" if side else "KeyA"))
+
+        async def shout() -> None:
+            await (touch(*await middle("voice")) if thumbs else page.keyboard.press("Space"))
+
+        async def waits(lesson: str) -> None:
+            """The card is there, and still there a second of the ride later."""
+            await page.wait_for_function("(what) => streamRide.ride.lesson?.what === what && document.getElementById('act').className === 'lesson' && !document.getElementById('act').hidden", arg=lesson)
+            steps = await page.evaluate("() => streamRide.ride.steps")
+            await page.wait_for_function("(n) => streamRide.ride.steps > n + 120", arg=steps)
+            now = await page.evaluate(STATE)
+            must(now["lesson"] == lesson and now["viewers"] >= 100, f"{where}: {lesson} went by itself {now}")
+            looks_right(now, f"{where} {lesson}")
+            await self.shot(page, f"lesson-{device}-{lesson}")
+
+        await (touch(width * 0.6, height * 0.4) if thumbs else page.keyboard.press("KeyX"))
+        await page.wait_for_function("() => streamRide.state === \"ride\"")
+        await waits("pedal")
+        for turn in range(12):
+            await pedal(turn % 2)
+            steps = await page.evaluate("() => streamRide.ride.steps")
+            await page.wait_for_function("(n) => streamRide.ride.steps > n + 30", arg=steps)
+        await waits("aim")
+        await page.wait_for_function("() => !document.getElementById('look').hidden && document.getElementById('look').dataset.way === 'left'")  # the goat has come over, and the arrow points to it
+        await self.shot(page, f"lesson-{device}-aim")
+        for _ in range(2 if thumbs else 1):
+            await (touch(width * 0.8, height * 0.62, -48) if thumbs else page.mouse.move(width * 0.3, height * 0.55, steps=3))
+        await waits("thanks")
+        await shout()
+        await waits("brake")
+        if thumbs:
+            x, y = await middle("squeeze")
+            await wire.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+        else:
+            await page.keyboard.down("KeyS")
+        await page.wait_for_function("() => streamRide.ride.lesson?.what !== 'brake'")
+        await (wire.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}) if thumbs else page.keyboard.up("KeyS"))
+        await waits("scream")
+        await shout()
+        await page.wait_for_function("() => streamRide.ride.lessons.length === 0 && Object.keys(streamRide.log.learnt).length === 5")
+        await page.reload()
+        await page.wait_for_function("() => globalThis.streamRide?.state")
+        looks_right(await page.evaluate(STATE), f"{where} start, taught")
+        must(await page.evaluate("() => document.getElementById('help').textContent !== ''"), f"{where}: the keys are not named to whoever has learnt them")
+        await self.shot(page, f"start-{device}-taught")
+        await (touch(width * 0.6, height * 0.4) if thumbs else page.mouse.click(width / 2, 90))
+        await page.wait_for_function("() => streamRide.state === \"ride\"")
+        must((await page.evaluate(STATE))["lessons"] == 0, f"{where}: teaches twice")
         await page.context.close()
 
     async def end_and_again(self, page, where: str, press) -> None:
@@ -386,25 +456,15 @@ class Chromium:
         async def touch(kind: str, *points: dict) -> None:
             await wire.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": list(points)})
 
-        await touch("touchStart", left)
-        await touch("touchEnd")
-        await touch("touchStart", right)
-        await touch("touchEnd")
         box = (await page.evaluate(STATE))["voice"]
         shout = {"x": (box[0] + box[2]) / 2, "y": (box[1] + box[3]) / 2, "id": 6}
         box = (await page.evaluate(STATE))["squeeze"]
         squeeze = {"x": (box[0] + box[2]) / 2, "y": (box[1] + box[3]) / 2, "id": 7}
-        await touch("touchStart", squeeze)
-        await touch("touchEnd")
-        await touch("touchStart", shout)
-        await touch("touchEnd")
-        must(not await page.evaluate("() => streamRide.hands.ready()"), f"{where}: ready without the aim")
         await touch("touchStart", aim)
+        await page.wait_for_function("() => streamRide.state === \"ride\"")
         await touch("touchMove", aim | {"x": aim["x"] - 40})
-        await page.wait_for_function("() => streamRide.hands.ready()")
         aim["x"] -= 40
-        await page.wait_for_function(SEEN)
-        for turn in range(12):  # the aiming thumb stays down and moves while the other one pedals; the first push only starts
+        for turn in range(12):  # the aiming thumb stays down and moves while the other one pedals; its first touch only starts
             steps = await page.evaluate("() => streamRide.ride.steps")
             await touch("touchStart", aim, left if turn % 2 else right)
             aim["x"] += 12
@@ -412,7 +472,7 @@ class Chromium:
             await touch("touchEnd", left if turn % 2 else right)  # the finger that lifts, not the one that stays
             await page.wait_for_function("(n) => streamRide.ride.steps > n + 40 || streamRide.state !== \"ride\"", arg=steps)
         now = await page.evaluate(STATE)
-        must(now["state"] == "ride" and now["device"] == "touch" and now["heard"] == 11 and now["s"] > 3, f"{where}: did not ride {now}")
+        must(now["state"] == "ride" and now["device"] == "touch" and now["heard"] == 12 and now["s"] > 3, f"{where}: did not ride {now}")
         must(now["yaw"] > 0.3, f"{where}: the aim did not follow the thumb while the other pedalled, {now['yaw']}")
         looks_right(now, where)
         await self.shot(page, f"chromium-thumbs-{width}")
@@ -422,7 +482,7 @@ class Chromium:
         aim["x"] -= 30
         await touch("touchMove", aim, squeeze, left)
         await touch("touchEnd", left)
-        await page.wait_for_function("() => streamRide.ride.still > 0 && streamRide.log.pushes.length === 12")
+        await page.wait_for_function("() => streamRide.ride.still > 0 && streamRide.log.pushes.length === 13")
         must((await page.evaluate(STATE))["yaw"] < now["yaw"] - 0.1, f"{where}: the aim stands still while the brake is held")
         await touch("touchEnd", squeeze)
         await page.wait_for_function("() => !streamRide.hands.now.brake")
@@ -468,13 +528,6 @@ class Chromium:
                 for ride in (1, 2):
                     if ride == 1:
                         await page.keyboard.press("KeyA")
-                        await page.keyboard.press("KeyD")
-                        await page.keyboard.press("KeyS")
-                        await page.mouse.move(640, 360)
-                        await page.mouse.move(980, 300, steps=4)
-                        await page.keyboard.press("Space")
-                        await page.wait_for_function(SEEN)
-                        await page.keyboard.press("KeyA")
                     else:
                         await page.evaluate(FRAMES)
                         await page.locator("#again").click(delay=400)
@@ -502,16 +555,12 @@ class Chromium:
             await page.evaluate("(b) => new Promise((done) => { testPad.buttons[b] = { pressed: true, value: 1 }; requestAnimationFrame(() => requestAnimationFrame(() => { testPad.buttons[b] = { pressed: false, value: 0 }; requestAnimationFrame(() => requestAnimationFrame(done)); })); })", button)
 
         await push(4)
-        await push(5)
-        await push(0)
+        await page.wait_for_function("() => streamRide.state === \"ride\"")
         await page.evaluate("() => { testPad.axes[1] = 0.9; }")
         await page.wait_for_function("() => streamRide.hands.now.brake")
         await page.evaluate("() => { testPad.axes[1] = 0; }")
         await page.wait_for_function("() => !streamRide.hands.now.brake")
         await page.evaluate("() => { testPad.axes[2] = -0.7; testPad.axes[3] = -0.3; }")
-        await page.wait_for_function("() => streamRide.hands.ready()")
-        await page.wait_for_function(SEEN)
-        await push(4)
         await page.wait_for_function("() => streamRide.state === \"ride\"")
         for turn in range(6):
             steps = await page.evaluate("() => streamRide.ride.steps")
@@ -553,6 +602,7 @@ CHROMIUM = {
     "hands": lambda c: [c.keys(), c.pad()],
     "thumbs": lambda c: [c.thumbs(*size) for size in PHONES],
     "starts": lambda c: [c.start(device) for device in DEVICES],
+    "lessons": lambda c: [c.lessons("pc"), c.lessons("phone-small"), c.lessons("phone")],
     "site": lambda c: [c.site(), c.fall(), c.slow()],
     "acts": lambda c: [c.acts("pc"), c.acts("phone-small")],
     "card": lambda c: [c.card()],
@@ -636,22 +686,14 @@ def firefox_part(driver, what: str, link: str) -> None:
             sides = [lambda: key("a"), lambda: key("d")]
             mouse = ActionBuilder(driver, duration=40)
             mouse.pointer_action.move_to_location(640, 360).move_to_location(400, 300)
-            sides[0]()
-            sides[1]()
             key("s")
+            until("streamRide.state === \"ride\"")
             mouse.perform()
-            key(" ")
         else:
             sides = [lambda: finger((0.1, 0.8)), lambda: finger((0.31, 0.8))]
-            sides[0]()
-            sides[1]()
+            finger((0.6, 0.4))
+            until("streamRide.state === \"ride\"")
             finger((0.75, 0.7), (0.65, 0.7), (0.55, 0.65))
-            finger((0.93, 0.85))
-            left, top, right, bottom = state()["squeeze"]
-            finger(((left + right) / 2 / width, (top + bottom) / 2 / height))
-        until(SEEN.removeprefix("() => "))
-        sides[0]()
-        until("streamRide.state === \"ride\"")
         for turn in range(8):
             steps = driver.execute_script("return streamRide.ride.steps")
             sides[(turn + 1) % 2]()

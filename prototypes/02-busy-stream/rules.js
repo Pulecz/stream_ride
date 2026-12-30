@@ -27,10 +27,11 @@ export const RIDE = {
   stands: 0.6, // slower than this counts as standing
 };
 export const CRASH = { seconds: 2.6, least: 1.5, pushSaves: 0.22, cracks: 4, safe: 1.2 }; // the fourth fall ends the stream
-export const STREAM = { start: 100, leak: 2.6, patient: 0.6, bored: 1.6, shown: 0.17, leakPer: 0.006, tires: 0.9, deadAir: 1.6, wearsOut: 3.2, freshAgain: 0.012, again: 0.55 };
+export const STREAM = { start: 100, leak: 2.75, bored: 1.6, shown: 0.17, leakPer: 0.006, tires: 0.9, deadAir: 1.6, wearsOut: 3.2, freshAgain: 0.012, again: 0.55 };
 export const BATTERY = { start: 75, drain: 0.6, charge: 0.4, chargesAbove: 2.5 };
 export const VALUE = { goat: 66, fan: 34, soup: 70, puddle: 58, sunset: 50, rider: 60, sheep: 20, scooter: 70, train: 90, ufo: 150, rocket: 230, party: 70 }; // what is not in here cannot be filmed
-export const EASY = 100; // metres at the start without holes, without fans in the way, and without falling by balance
+export const EASY = 100; // metres at the start without holes, without fans in the way, without falling by balance; nobody leaves the stream and no phone breaks (D-045)
+export const LESSONS = ["pedal", "aim", "thanks", "brake", "scream"], LEARN = { turns: 4, aims: 0.25, shows: 0.5, brakes: 0.25, rest: 1.2, ahead: 3.2, beside: 3.4 }; // changes of the side; radians; seconds; and there walks the goat, where a phone held straight does not show it
 export const VOICE = { wait: 0.45, scream: 0.02, cheeky: 5, cheek: 3.5, tires: 0.5, rests: 0.05, wobble: 0.75, far: 9, thanks: 0.2, late: 0.05, grace: 0.8 }; // what pays is a part of those who watch: a voice without pictures keeps nobody
 export const ACTS = {
   rest: 1.5, gift: 5, film: 14, filmFor: 3, coast: 4, puddle: 12, rain: 9, rider: 16, wind: 7, blows: 0.85, still: 9, stillFor: 2, fast: 11, fastFrom: 7,
@@ -115,7 +116,7 @@ function drawn(chance, last) {
   const side = () => (chance() < 0.5 ? -1 : 1), near = (s, spread = 7) => s + (chance() * 2 - 1) * spread, list = [];
   const add = (kind, s, x, more = {}) => { const thing = { kind, s, x: bend(s) + x, fresh: 1, seen: 0, passed: false, ...more }; list.push(thing); return thing; };
   const see = { goat: (s) => add("goat", s, side() * 3.1), walker: (s) => add("goat", s, side() * 3.4, { walks: true }), fan: (s) => add("fan", s, side() * 1.9), soup: (s) => add("soup", s, side() * 3.1), puddle: (s) => add("puddle", s, (chance() - 0.5) * 1.2) };
-  see.goat(near(38)); see.fan(near(80));
+  see.goat(near(26, 4)); see.fan(near(80)); acts.unshift({ s: 58, what: "gift" }); // the first goat and the first present, in every ride
   for (const act of acts) { // what an event needs stands where it will be asked for
     const s = act.s;
     if (act.what === "film") act.thing = see[["goat", "fan", "soup", "puddle", "walker"][Math.floor(chance() * 5)]](s + 20);
@@ -133,10 +134,12 @@ function drawn(chance, last) {
   return { acts, list: list.filter((o) => o.s < LENGTH - 4) };
 }
 
-/** last: what the ride before had, so that this one brings something else (D-027). */
-export function newRide(seed, last = []) {
+/** last: what the ride before had, so that this one brings something else (D-027). taught: false for somebody who has to learn it first; the road is the same. */
+export function newRide(seed, last = [], taught = true) {
   const chance = random(seed), { acts, list } = drawn(chance, last), each = (value) => Object.fromEntries(Object.keys(VALUE).map((kind) => [kind, value]));
+  if (!taught) acts.shift(); // then the first present waits until it is explained
   return {
+    lessons: taught ? [] : [...LESSONS], lesson: null, learnt: 0.6,
     acts, drawn: acts.map((act) => act.what).filter((what) => what !== "gift"), act: null, braking: false, sinceBrake: 9, still: 0, belly: null, away: 0, happened: [], cheek: 0, nextCheek: 9, throat: 1, quiet: 0, owed: 0, rest: 0, interest: 0.5, rider: null, mouth: 0,
     earned: { thanks: 0, scream: 0, dare: 0 },
     seed, steps: 0, s: 0, x: bend(0), v: 0, lean: 0, leanTo: 0, sway: 0, swayTo: 0, wind: 0,
@@ -221,7 +224,8 @@ function fall(ride, cause) {
   const live = isLive(ride);
   ride.crash = { at: 0, seconds: CRASH.seconds, cause, side: ride.lean < 0 ? -1 : 1, v: ride.v, pays: live ? (28 + 5 * ride.v) * ride.crashFresh : 0 };
   if (live) ride.crashFresh *= 0.6;
-  ride.cracks += 1; leaves(ride, "thrown"); if (ride.act) ride.act.fell = true;
+  if (ride.s >= EASY) ride.cracks += 1; // before that the phone lands in the grass
+  leaves(ride, "thrown"); if (ride.act) ride.act.fell = true;
   ride.falls.push({ cause, s: Math.round(ride.s), t: Math.round(time(ride) * 10) / 10 });
   ride.events.push({ type: "fall", cause });
 }
@@ -252,6 +256,7 @@ function push(ride, side) {
   ride.v += force * RIDE.push * (same ? RIDE.sameSide : 1) * Math.max(0, 1 - ride.v / RIDE.topSpeed);
   ride.leanTo += side * leans ** RIDE.soft * RIDE.kick * (1 + RIDE.more * ride.run);
   if (ride.act?.what === "coast" && ride.act.at > VOICE.grace) end(ride, false);
+  if (!same && ride.lesson?.what === "pedal" && (ride.lesson.held += 1) >= LEARN.turns) learnt(ride);
   ride.lastSide = side; ride.sincePush = 0; ride.sinceSide[i] = 0; ride.pushes += 1;
   ride.events.push({ type: "push", side });
 }
@@ -266,24 +271,45 @@ function end(ride, done) {
   const { what } = ride.act; ride.act = null; ride.rest = ACTS.rest; ride.events.push({ type: "act over", what, done });
 }
 
+/** The first goat, while the aim is taught. It walks along until the phone has seen it. */
+export const guide = (ride) => (ride.lesson?.what === "aim" ? ride.things[0] : null);
+/** One thing after the other, and none goes before it was done (D-045). */
+function teach(ride, hands) {
+  const now = ride.lesson;
+  if (!now) {
+    if (!ride.lessons.length || ride.crash || (ride.learnt -= STEP) > 0) return;
+    const what = ride.lessons[0]; ride.lesson = { what, held: 0, age: 0, moved: 0 }; ride.events.push({ type: "lesson", what });
+    if (what === "thanks") { ride.act = { what: "gift", at: 0, from: 0, waits: true }; ride.happened.push({ what: "gift", s: Math.round(ride.s) }); ride.events.push({ type: "act", what: "gift" }); }
+    return;
+  }
+  now.age += STEP;
+  if (now.what === "aim") {
+    const goat = guide(ride); now.moved += Math.abs(hands.yaw - (now.yaw ?? hands.yaw)); now.yaw = hands.yaw;
+    if (goat) { const to = ride.s + LEARN.ahead; goat.s = Math.max(to, goat.s - 12 * STEP); goat.x += clamp(ride.x - LEARN.beside - goat.x, -1, 1) * 5 * STEP; goat.fresh = 1; goat.passed = false; } // comes over, and keeps up
+    if (now.moved > LEARN.aims && ride.inPicture && ride.inPicture !== "crash" && (now.held += STEP) >= LEARN.shows) learnt(ride);
+  } else if (now.what === "brake") { if (ride.braking && (now.held += STEP) >= LEARN.brakes) learnt(ride); }
+  else if (now.what === "scream") ride.cheek = VOICE.cheek;
+}
+function learnt(ride) { ride.events.push({ type: "learnt", what: ride.lesson.what }); ride.lesson = null; ride.lessons.shift(); ride.learnt = LEARN.rest; ride.rest = Math.max(ride.rest, ACTS.rest); }
+
 /** One button. Somebody has given something: thank you. At any other time: a scream back at the chat, and at the road. */
 function voice(ride) {
   if (ride.quiet > 0) return;
   ride.quiet = VOICE.wait; ride.mouth = 0.9;
   if (ride.act?.what === "gift") {
     pay(ride, VOICE.thanks * crowd(ride) * (1 - 0.6 * (ride.act.at / ACTS.gift)), "thanks");
-    ride.events.push({ type: "thanks", from: ride.act.from }); end(ride, true); return;
+    ride.events.push({ type: "thanks", from: ride.act.from }); end(ride, true); if (ride.lesson?.what === "thanks") learnt(ride); return;
   }
   const cheeky = ride.cheek > 0, pays = isLive(ride) ? VOICE.scream * crowd(ride) * ride.throat * (cheeky ? VOICE.cheeky : 1) : 0;
   pay(ride, pays, "scream"); ride.throat *= VOICE.tires; ride.cheek = 0;
-  ride.events.push({ type: "scream", cheeky, loud: ride.throat });
+  ride.events.push({ type: "scream", cheeky, loud: ride.throat }); if (ride.lesson?.what === "scream") learnt(ride);
   if (ride.crash) return;
   ride.leanTo += (ride.leanTo < 0 ? -1 : 1) * VOICE.wobble;
   for (const thing of ride.things) {
     const ahead = thing.s - ride.s;
     if (thing.passed || ahead < 0 || ahead > VOICE.far) continue;
     if (thing.kind === "sheep" && !thing.runs) { thing.runs = Math.sign(thing.x - bend(thing.s)) || 1; ride.events.push({ type: "runs", kind: "sheep" }); }
-    if (thing.kind === "goat" && !thing.runs) { thing.runs = Math.sign(thing.x - ride.x) || 1; ride.events.push({ type: "runs", kind: "goat" }); }
+    if (thing.kind === "goat" && !thing.runs && !(thing === ride.things[0] && ride.lessons.includes("aim"))) { thing.runs = Math.sign(thing.x - ride.x) || 1; ride.events.push({ type: "runs", kind: "goat" }); } // the goat that is needed for a lesson is deaf
     if (thing.kind === "fan" && !thing.happy) { thing.happy = thing.scared = true; ride.events.push({ type: "runs", kind: "fan" }); }
   }
   leaves(ride, "scared");
@@ -314,7 +340,7 @@ const dared = (ride, what) => { pay(ride, ACTS.pays[what] * crowd(ride), "dare")
 
 /** What an event does while it runs, one step at a time. */
 const RUN = {
-  gift(ride, act) { if (act.at > ACTS.gift) { ride.viewers *= 1 - VOICE.late; end(ride, false); } },
+  gift(ride, act) { if (act.waits) act.at = Math.min(act.at, 1); else if (act.at > ACTS.gift) { if (ride.s >= EASY) ride.viewers *= 1 - VOICE.late; end(ride, false); } },
   film(ride, act) { if (act.held >= ACTS.filmFor) dared(ride, "film"); else if (act.at > ACTS.film || act.thing?.runs || (act.thing && act.thing.s < ride.s - 12)) end(ride, false); },
   coast(ride, act) { if (ride.crash) end(ride, false); else if (act.at > ACTS.coast) dared(ride, "coast"); },
   fast(ride, act) { if (ride.v >= ACTS.fastFrom) dared(ride, "fast"); else if (ride.crash || act.at > ACTS.fast) end(ride, false); },
@@ -366,7 +392,7 @@ function happen(ride) {
   }
   const { act } = ride, live = isLive(ride);
   if (act) { act.at += STEP; RUN[act.what](ride, act); return; }
-  if ((ride.rest -= STEP) > 0) return; // time to breathe
+  if ((ride.rest -= STEP) > 0 || ride.lesson || ride.lessons.length) return; // time to breathe, and nothing new while there is something to learn
   const next = ride.belly === 0 ? { what: "toilet", s: ride.s } : ride.acts[0];
   if (next && ride.s >= next.s && !ride.crash && live) {
     const { what } = next, late = ride.s - next.s, more = BEGIN[what](ride, next);
@@ -485,7 +511,7 @@ function stream(ride) {
   ride.shows = gain; // what the picture alone brings
   const paid = ride.owed * Math.min(1, 3 * STEP); ride.owed -= paid; gain += paid / STEP;
   ride.gain = gain;
-  ride.viewers += (gain - (STREAM.leak + STREAM.leakPer * ride.viewers) * (live ? 1 : STREAM.deadAir) * (ride.s < EASY ? STREAM.patient : 1) * (1 + STREAM.bored * (0.5 - ride.interest)) * (1 + STREAM.tires * (ride.s / LENGTH))) * STEP; // patient while you learn; tired by the road and not by the clock, so that a slow rider is not punished twice
+  ride.viewers += (gain - (STREAM.leak + STREAM.leakPer * ride.viewers) * (live ? 1 : STREAM.deadAir) * (ride.s < EASY ? 0 : 1) * (1 + STREAM.bored * (0.5 - ride.interest)) * (1 + STREAM.tires * (ride.s / LENGTH))) * STEP; // nobody leaves while you learn; tired by the road and not by the clock, so that a slow rider is not punished twice
   ride.most = Math.max(ride.most, ride.viewers);
 }
 
@@ -515,7 +541,7 @@ export function step(ride, hands) {
     ride.safe = Math.max(0, ride.safe - STEP);
     roll(ride); meet(ride);
   }
-  happen(ride);
+  teach(ride, hands); happen(ride);
   stream(ride);
   ride.steps += 1;
   if (ride.viewers <= 0) { ride.viewers = 0; ride.over = "bored"; }

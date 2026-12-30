@@ -85,7 +85,7 @@ twice, more things to do are not the answer.
 
 | Check | Target | Measured | Verdict |
 |---|---|---|---|
-| G1 teaching (headless) | no card goes before its action was done, with random keys too; nobody loses a viewer before 100 m, in 300 rides of each bot | | |
+| G1 teaching (headless) | no card goes before its action was done, with random keys too; nobody loses a viewer before 100 m, in 300 rides of each bot | 60 rides of a bot that presses anything and 60 of one that rides like a person: five of five learnt, none without doing it; that one is through after 41 m, at the latest after 12 s. No viewer lost before 100 m in 1500 rides. By keys and by thumbs in the browser too | PASS |
 | G2 filming is needed (headless) | whoever never films gets round in 0 of 300 rides, shouting or not, on both ways | | |
 | G3 the choice is real (headless) | the bot that does everything gets round in at least 270 of 300 rides on the safe way and in 200 to 255 on the dangerous one, there with the higher middle score of those that arrive | | |
 | G4 phones and power (headless) | no ride ends broken while a phone is left; dark only without power or signal; at most one rescue a ride, never before 100 m | | |

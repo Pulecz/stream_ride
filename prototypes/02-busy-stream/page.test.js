@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { device } from "./device.js";
 import { addPictures, addScore, readAlbum, readScores, savedLanguage, saveLanguage } from "./scores.js";
-import { ACTS, EVENTS, newRide, VALUE } from "./rules.js";
+import { ACTS, EVENTS, LESSONS, newRide, VALUE } from "./rules.js";
 import { words as english } from "./words.js";
 import { words as korean } from "./words.ko.js";
 
@@ -69,6 +69,7 @@ test("whatever the rules can ask for has words", () => {
     for (const kind of [...kinds, "sunset"]) assert.ok(words.acts.film[kind] && words.kinds[kind], `${words.code} ${kind}`);
     for (const what of [...EVENTS, "toilet"]) assert.ok(words.acts[what], `${words.code} ${what}`);
     for (const kind of Object.keys(VALUE)) assert.ok(words.kinds[kind], `${words.code} ${kind}: a picture of it needs a name`);
+    for (const lesson of LESSONS) for (const how of ["keys", "gamepad", "touch"]) assert.ok(words.lessons[lesson] && words.how[how][lesson], `${words.code} ${lesson} ${how}`);
     for (const over of ["bored", "cracked", "arrived"]) assert.ok(words.ends[over], over);
     assert.ok(words.acts.film.goat.includes(String(ACTS.filmFor)), "the seconds in the words are those of the rules");
   }

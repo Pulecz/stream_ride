@@ -2,14 +2,15 @@
 export const words = {
   code: "en", name: "English", title: "Stream Ride",
   lead: "Ride once round the planet. Film what you meet. When nobody watches, it is over.",
-  tries: {
-    keys: { left: ["A", "left pedal"], right: ["D", "right pedal"], brake: ["S", "hold to brake"], aim: ["Mouse", "aims the phone"], voice: ["Space or click", "scream, or say thank you"] },
-    gamepad: { left: ["Left shoulder", "left pedal"], right: ["Right shoulder", "right pedal"], brake: ["Left stick back", "hold to brake"], aim: ["Right stick", "aims the phone"], voice: ["Lower button", "scream, or say thank you"] },
-    touch: { left: ["L", "left thumb"], right: ["R", "left thumb"], brake: ["Brake", "hold it"], aim: ["Drag", "right thumb aims"], voice: ["Big button", "scream, thank you"] },
+  begin: { keys: "Press any key, and you are live.", gamepad: "Press a button, and you are live.", touch: "Tap, and you are live." },
+  lessons: { pedal: "Pedal! Left, right, left, right.", aim: "Show them the goat!", thanks: "Somebody gave you something. Say thank you!", brake: "Now brake!", scream: "The chat is cheeky. Scream back!" },
+  how: {
+    keys: { pedal: "A and D in turn", aim: "The mouse aims the phone", thanks: "Space or click", brake: "Hold S", scream: "Space or click" },
+    gamepad: { pedal: "The shoulder buttons in turn", aim: "The right stick aims the phone", thanks: "Lower button", brake: "Pull the left stick back", scream: "Lower button" },
+    touch: { pedal: "L and R in turn, left thumb", aim: "Drag with the right thumb", thanks: "The big button", brake: "Hold the brake", scream: "The big button" },
   },
-  tryAll: "Try all five once.", go: "Push a pedal, and you are live.",
-  help: "Left, right, left, right goes straight. The same side twice makes a curve. Hold the brake to stop. Somebody gives something: say thank you. The chat is cheeky: scream back.",
-  helpDesktop: "A gamepad works too.", placeholder: "Early version: shapes, sounds and chat are placeholders.",
+  hands: { keys: "A and D pedal, S brakes, the mouse aims, space or click screams and says thank you. A gamepad works too.", gamepad: "Shoulder buttons pedal, the left stick brakes, the right one aims, the lower button screams and says thank you.", touch: "L and R pedal, the right thumb aims, the big button screams and says thank you." },
+  placeholder: "Early version: shapes, sounds and chat are placeholders.",
   watching: "watching", live: "LIVE", off: "OFF", tunnel: "No signal", empty: "Battery empty. Ride fast to charge it.", away: "Be right back", brake: "Brake",
   voice: { scream: "Scream", thanks: "Thank you!" }, bubble: { scream: "AAAAAH!", thanks: "THANK YOU!", bam: "BONK!" },
   gifts: [(name) => `${name} gave 5 subs!`, (name) => `${name} donated a turnip!`, (name) => `${name} gave a sub to a goat!`, (name) => `${name} donated 100 socks!`], sayThanks: "Say thank you!",

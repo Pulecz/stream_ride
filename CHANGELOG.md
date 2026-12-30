@@ -5,6 +5,8 @@ For people who play. Newest day first. How and why each thing was done stands in
 
 ## 2026-12-31
 
+- **You learn it while you ride.** One press starts. Then one card at a time says what to do, and nobody leaves the stream in
+  the first 100 metres.
 - **The bicycle goes straight when you pedal left, right, left, right**, also when your rhythm limps. Before, it pulled to
   one side and often threw you off. The bicycle now also points where it is going, and helps a little in bends.
 - **Phones stay smooth for longer.** The game leaves out shadows and outlines when a phone gets hot, and brings them back
