@@ -26,6 +26,7 @@ A heading DESIGN puts after everything else ends `(outside the total, D-nnn)`: i
 | T-003 | done 0000 | M | One round of repairs, or the verdict | D-019 | done when: the README's Verdict line is filled and the ladder row with it |
 | T-005 | done 0000 | L | P2, a busy stream | D-020 to D-024; DESIGN 7.6 | done when: checks C1 to C7 print their numbers in `prototypes/02-busy-stream/README.md` and `make site` makes the folder |
 | T-007 | done 0000 | L | P2, second round: brake, drawn events, comic look | D-025 to D-029; DESIGN 7.8 | done when: E1 to E8 print their numbers in the same README |
+| T-010 | done 0001 | S | The picture for the card on the team's site | the owner, 2026-12-30, by handoff | sheep, chat and call, no key hints. Done when: `docs/pictures/card.jpg` is 1280 x 720 and under 150 KB, and the site's project has its path |
 | T-006 | waits on H-2 | S | The owner and the team play P2, second round | D-021, D-025 | done when: C8, D1, D2 and D3 have an answer in the README |
 | T-009 | next | S | The owner's new ideas for the game | the owner, 2026-12-28 | ask first; each idea goes into DESIGN 7.7 with its cost and what speaks against it. Done when: the owner has chosen what the next round builds, and its bar stands in a README before any code |
 | T-008 | open | L | S1, a bicycle with real physics | D-032; DESIGN 7.9 | Godot 4.8 with Jolt, in `spikes/S1-two-wheels/`. Done when: `RESULTS.md` there opens with a verdict and has a number for W1 to W5 and the owner's word for W6 |

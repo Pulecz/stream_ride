@@ -94,8 +94,8 @@ class Chromium:
     def __init__(self, browser, link: str) -> None:
         self.browser, self.link, self.open = browser, link, {}
 
-    async def page(self, where: str, width: int, height: int, path: str = "", phone: bool = False, before: str = "", language: str = "en-US"):
-        context = await self.browser.new_context(viewport={"width": width, "height": height}, has_touch=phone, is_mobile=phone, device_scale_factor=2 if phone else 1, locale=language)
+    async def page(self, where: str, width: int, height: int, path: str = "", phone: bool = False, before: str = "", language: str = "en-US", scale: float | None = None):
+        context = await self.browser.new_context(viewport={"width": width, "height": height}, has_touch=phone, is_mobile=phone, device_scale_factor=scale or (2 if phone else 1), locale=language)
         page = await context.new_page()
         page.set_default_timeout(30_000)
         page.on("console", lambda m: must(m.type not in ("error", "warning") or "GPU stall" in m.text, f"{where}: console {m.text}"))

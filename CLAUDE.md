@@ -111,7 +111,8 @@ DESIGN sections the current step names. File contents a compaction re-attaches a
 re-read a file before acting on it, a `*_handoff.md` above all.
 
 ## Layout
-- `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `.github/`, `repo.toml`: for readers. `docs/pictures/`: pictures of the game.
+- `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `.github/`, `repo.toml`: for readers. `docs/pictures/`: pictures of the game,
+  `card.jpg` by `make -C prototypes/02-busy-stream pictures`.
 - `DESIGN.md` (ledgers), `RESEARCH.md` (claims `R<n>`), `POSTMORTEM.md`, `JOURNAL.md` + `docs/journal/`, `TASKS.md`,
   `TODO_human.md`, `spikes/`, `prototypes/NN-slug/`.
 - `standard.toml` (settings, `make settings`), `standard.mk`, `scripts/check-standard.sh`, `scripts/commit-msg.sh`,
