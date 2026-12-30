@@ -24,6 +24,7 @@ export const words = {
   ends: { bored: "Nobody is watching any more", cracked: "The phone is broken", arrived: "Once round the planet!" },
   score: "Score", newBest: "New best!", numbers: (ride) => `${ride.most} watching at the best moment, ${ride.viewers} at the end. ${ride.metres} of ${ride.length} metres, falls: ${ride.falls}.`,
   pictures: "Best moments", kinds: { goat: "goat", fan: "fan", soup: "soup", puddle: "puddle", sunset: "sunset", rider: "passenger", crash: "fall", sheep: "sheep", scooter: "scooter", train: "train", ufo: "UFO", rocket: "rocket", party: "finish" },
+  album: (n, all) => `Album: ${n} of ${all}`, fresh: "new", noRoom: "No room left for the album.",
   best: "Best rides on this device", rides: (n) => `Rides so far: ${n}`, falls: "falls", noStore: "This browser keeps no scores.",
   again: "Ride again", againHow: { keys: "Space rides again. M turns the sound off.", gamepad: "The lower button rides again.", touch: "" }, unwritten: "This ride was not written down: the server does not answer.",
 };

@@ -15,9 +15,9 @@ You ride an overloaded bicycle once round a small planet, one hand on the pedals
 stream is boring it dies (D-008, D-012). The pedals steer (D-009). PC and phone (D-010). Codename Stream Ride (D-007), an original
 game (D-006). **Everything in this repository is read by a small team, and by everybody one day (D-031).**
 
-**Status (2026-12-30):** the second prototype has its second round (brake, drawn events, comic look) and waits for the first rides
-of the owner and the team (T-006, H-2). A third round (D-033) comes before that; its repairs are in, the album that stays on the
-device is next (T-014). Then a bicycle with real physics as spike S1 (T-008).
+**Status (2026-12-30):** the second prototype has its third round (best moments that show what they name, places that move, an album
+that stays on the device; D-033) and waits for the first rides of the owner and the team (T-006, H-2). Then a bicycle with real
+physics as spike S1 (T-008).
 
 ## Self-test (before the first edit of a session)
 Answer from the docs, not from memory; a miss means re-read, not edit.

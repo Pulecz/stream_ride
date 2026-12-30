@@ -151,7 +151,7 @@ Not built, each with its cost. New ideas go in here first:
 - **The hut:** door closed, a card "be right back". Whoever does not stop leaves a green cloud behind, and the chat has
   something to say.
 - **Nothing hides what is asked for.** Where a rocket starts is known when the ride begins, and nothing high stands between it
-  and the road. Filming it counts from ignition. Soup can be eaten from anywhere on the road.
+  and the road. Filming it counts once it is above the hedge (7.10). Soup can be eaten from anywhere on the road.
 - **Length:** once round is about 650 m, about three minutes.
 - **Look:** comic. Dark outlines round everything that lives or moves, shadows from the sun, a sky that turns to evening with
   stars, windows and lamps that light up, grass in the wind. All of it shapes and colours in code (D-018). A slow device gives
@@ -189,7 +189,8 @@ In a browser Godot needs 39.5 MB for the engine alone, 10.1 MB compressed (templ
   it away, and that is right as well.
 - **A fall is seen.** The dust is small and rises beyond the bicycle, not between it and you.
 - **An album.** The best picture of each kind stays on the device from ride to ride, with an empty frame for what nobody has
-  filmed yet. The frame does not say what is missing. Nothing is sent.
+  filmed yet. The frame does not say what is missing. Best is what brought the most viewers. Nothing is sent, and a browser
+  that keeps nothing shows the pictures of this ride.
 
 ## Scope ladder
 

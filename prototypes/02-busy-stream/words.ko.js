@@ -24,6 +24,7 @@ export const words = {
   ends: { bored: "이제 아무도 안 봐요", cracked: "폰이 깨졌어요", arrived: "행성 한 바퀴 완주!" },
   score: "점수", newBest: "신기록!", numbers: (ride) => `최고 ${ride.most}명, 마지막 ${ride.viewers}명 시청. ${ride.length}m 중 ${ride.metres}m, 넘어진 횟수: ${ride.falls}.`,
   pictures: "최고의 순간", kinds: { goat: "염소", fan: "팬", soup: "수프", puddle: "물웅덩이", sunset: "노을", rider: "승객", crash: "꽈당", sheep: "양", scooter: "스쿠터", train: "기차", ufo: "UFO", rocket: "로켓", party: "결승선" },
+  album: (n, all) => `앨범: ${all}장 중 ${n}장`, fresh: "새 사진", noRoom: "앨범을 저장할 공간이 없어요.",
   best: "이 기기의 최고 기록", rides: (n) => `지금까지 ${n}번 탔어요`, falls: "꽈당", noStore: "이 브라우저는 점수를 저장하지 않아요.",
   again: "다시 타기", againHow: { keys: "스페이스로 다시 타요. M은 소리를 꺼요.", gamepad: "아래 버튼으로 다시 타요.", touch: "" }, unwritten: "이 기록은 저장되지 않았어요. 서버가 답하지 않아요.",
 };

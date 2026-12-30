@@ -1,5 +1,5 @@
-// The ten best rides of this device and what the last one had on its road, in the browser's own store. Nothing is sent. A browser that forbids the store plays on without.
-const KEY = "stream-ride.scores.2", LANGUAGE = "stream-ride.language", LAST = "stream-ride.last", MOST = 10;
+// The ten best rides of this device, its album, and what the last ride had on its road, in the browser's own store. Nothing is sent. A browser that forbids the store plays on without.
+const KEY = "stream-ride.scores.2", LANGUAGE = "stream-ride.language", LAST = "stream-ride.last", ALBUM = "stream-ride.album.1", MOST = 10;
 const NUMBERS = ["score", "viewers", "metres", "falls", "at"];
 const good = (ride) => ride !== null && typeof ride === "object" && NUMBERS.every((key) => Number.isFinite(ride[key]));
 const store = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
@@ -17,6 +17,21 @@ export function addScore(ride, into = store()) {
   const list = [...best, kept].sort((a, b) => b.score - a.score || a.at - b.at).slice(0, MOST), all = { rides: rides + 1, best: list };
   let saved = true; try { into.setItem(KEY, JSON.stringify(all)); } catch { saved = false; }
   return { ...all, place: list.indexOf(kept), saved };
+}
+/** The best picture of each kind that this device has seen (D-033): { kind: { brought, picture } }, the picture a small JPEG as text. */
+export function readAlbum(kinds, from = store()) {
+  try {
+    const all = JSON.parse(from.getItem(ALBUM));
+    return Object.fromEntries(kinds.filter((kind) => Number.isFinite(all[kind]?.brought) && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(all[kind].picture)).map((kind) => [kind, { brought: all[kind].brought, picture: all[kind].picture }]));
+  } catch { return {}; } // nothing yet, or somebody wrote something else there
+}
+
+/** Adds the pictures of a ride. fresh: the kinds that had an empty frame before. A full store keeps the album it has. */
+export function addPictures(taken, kinds, into = store()) {
+  const before = readAlbum(kinds, into), better = taken.filter(({ kind, brought }) => kinds.includes(kind) && brought > (before[kind]?.brought ?? 0));
+  const album = { ...before, ...Object.fromEntries(better.map(({ kind, brought, picture }) => [kind, { brought, picture }])) }, fresh = better.map(({ kind }) => kind).filter((kind) => !before[kind]);
+  let saved = true; if (better.length) try { into.setItem(ALBUM, JSON.stringify(album)); } catch { saved = false; }
+  return { album, fresh, saved };
 }
 export const savedLanguage = (from = store()) => { try { return from.getItem(LANGUAGE); } catch { return null; } };
 export const saveLanguage = (language, into = store()) => { try { into.setItem(LANGUAGE, language); } catch { /* asks again next time */ } };

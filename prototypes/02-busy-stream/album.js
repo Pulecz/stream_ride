@@ -1,4 +1,4 @@
-// The best pictures the phone took: one of each kind, the four that brought the most viewers. They stay in this page.
+// The best pictures the phone took in this ride: one of each kind. What stays after the ride is in scores.js.
 import { time } from "./rules.js";
 
 /** The part of the phone's picture that is kept: what is far away is brought nearer, what fills the picture stays as it is. */
@@ -10,7 +10,7 @@ const ZOOM = { most: 2.2, fills: 0.5 };
 
 const framed = (ride) => ride.spot?.good ?? ride.shows; // how well it is in the picture, whether it is new or not
 
-export function makeAlbum(most = 4, wide = 320, high = 201) {
+export function makeAlbum(wide = 320, high = 201) {
   let kept = new Map(), shot = null, last = -1, was = 0;
   const close = () => { if (shot?.canvas && shot.brought > (kept.get(shot.kind)?.brought ?? 1)) kept.set(shot.kind, shot); shot = null; };
   return {
@@ -28,7 +28,8 @@ export function makeAlbum(most = 4, wide = 320, high = 201) {
       shot.canvas ??= Object.assign(document.createElement("canvas"), { width: wide, height: high });
       shot.canvas.getContext("2d").drawImage(from, ...crop(ride.spot, x, y, w, h), 0, 0, wide, high); shot.best = framed(ride); last = now;
     },
-    best() { close(); return [...kept.values()].sort((a, b) => b.brought - a.brought).slice(0, most); },
+    /** All of them, the one that brought the most viewers first. */
+    taken() { close(); return [...kept.values()].sort((a, b) => b.brought - a.brought); },
   };
 }
 

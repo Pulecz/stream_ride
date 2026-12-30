@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { device } from "./device.js";
-import { addScore, readScores, savedLanguage, saveLanguage } from "./scores.js";
+import { addPictures, addScore, readAlbum, readScores, savedLanguage, saveLanguage } from "./scores.js";
 import { ACTS, EVENTS, newRide, VALUE } from "./rules.js";
 import { words as english } from "./words.js";
 import { words as korean } from "./words.ko.js";
@@ -31,6 +31,24 @@ test("a broken, foreign or forbidden store never stops the game", () => {
   const forbidden = { getItem() { throw new Error("no"); }, setItem() { throw new Error("full"); } };
   for (const s of [forbidden, null]) { const told = addScore(ride(5), s); assert.equal(told.saved, false); assert.equal(told.place, 0); assert.equal(savedLanguage(s), null); saveLanguage("ko", s); }
   const s = shelf(); saveLanguage("ko", s); assert.equal(savedLanguage(s), "ko");
+});
+
+const KEPT = ["goat", "ufo", "crash"], jpeg = (text) => `data:image/jpeg;base64,${btoa(text)}`, taken = (kind, brought, text = kind + brought) => ({ kind, brought, picture: jpeg(text) });
+
+test("F5 the album keeps the best picture of each kind from ride to ride", () => {
+  const store = shelf(); assert.deepEqual(readAlbum(KEPT, store), {});
+  assert.deepEqual(addPictures([taken("goat", 20), taken("crash", 5)], KEPT, store).fresh, ["goat", "crash"]);
+  const next = addPictures([taken("goat", 12), taken("crash", 9), taken("ufo", 90), taken("moon", 3)], KEPT, store); assert.deepEqual(next.fresh, ["ufo"]); assert.equal(next.saved, true);
+  const all = readAlbum(KEPT, store); assert.deepEqual(all, next.album); assert.deepEqual(Object.fromEntries(Object.entries(all).map(([kind, { picture }]) => [kind, picture])), { goat: jpeg("goat20"), crash: jpeg("crash9"), ufo: jpeg("ufo90") });
+});
+
+test("F5 a broken, foreign, full or forbidden store never stops the album", () => {
+  const first = shelf(); addPictures([taken("goat", 20)], KEPT, first); const key = [...first.all.keys()][0]; assert.match(key, /^stream-ride\.album/);
+  const foreign = ["", "{", "null", "[]", "7", '{"goat":null}', '{"goat":{"brought":"9","picture":"data:image/jpeg;base64,AAAA"}}', '{"goat":{"brought":9,"picture":"https://example.org/a.jpg"}}', '{"goat":{"brought":9,"picture":"data:image/svg+xml;base64,AAAA"}}', '{"goat":{"brought":9}}'];
+  for (const text of foreign) { const s = shelf({ [key]: text }); assert.deepEqual(readAlbum(KEPT, s), {}, text); assert.deepEqual(addPictures([taken("goat", 5)], KEPT, s).fresh, ["goat"], text); assert.ok(readAlbum(KEPT, s).goat, text); }
+  const full = { getItem: first.getItem, setItem() { throw new Error("full"); } }, told = addPictures([taken("ufo", 90)], KEPT, full);
+  assert.equal(told.saved, false); assert.ok(told.album.ufo && told.album.goat, "this ride still shows it"); assert.deepEqual(Object.keys(readAlbum(KEPT, full)), ["goat"], "what was there stays");
+  const forbidden = { getItem() { throw new Error("no"); }, setItem() { throw new Error("no"); } }; for (const s of [forbidden, null]) { const { album, saved } = addPictures([taken("goat", 5)], KEPT, s); assert.equal(saved, false); assert.ok(album.goat); }
 });
 
 test("both languages say the same things", () => {

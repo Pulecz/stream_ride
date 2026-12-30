@@ -5,8 +5,8 @@ import { makeChat, nameOf } from "./chat.js";
 import { device, low, onDevice } from "./device.js";
 import { makeHands } from "./hands.js";
 import { LOGS } from "./place.js";
-import { ACTS, axes, bend, bendTo, clock, dot, isLive, LENGTH, LENS, mix, newRide, phone, place, riderThing, score, signal, STEP, thingPoint, time } from "./rules.js";
-import { addScore, lastRide, readScores, savedLanguage, saveLanguage, saveLastRide } from "./scores.js";
+import { ACTS, axes, bend, bendTo, clock, dot, isLive, KINDS, LENGTH, LENS, mix, newRide, phone, place, riderThing, score, signal, STEP, thingPoint, time } from "./rules.js";
+import { addPictures, addScore, lastRide, readScores, savedLanguage, saveLanguage, saveLastRide } from "./scores.js";
 import { makeSound } from "./sound.js";
 import { words as english } from "./words.js";
 import { words as korean } from "./words.ko.js";
@@ -90,20 +90,26 @@ function begin(seed, how) {
   run.give = (pushes, voice) => { given.pushes.push(...pushes); given.voice ||= voice; };
 }
 
-let ended = null;
+let ended = null; const FRAMES = [...KINDS, "crash"]; // the album has one frame for each
 function told() { // the end screen, again after a change of the language
   const { over, result, numbers } = ended;
   $("why").textContent = words.ends[over]; document.querySelector("#score b").textContent = numbers.score; $("new").textContent = result.place === 0 && result.rides > 1 ? words.newBest : "";
-  $("numbers").textContent = words.numbers(numbers); $("how").textContent = words.againHow[means()]; $("rides").textContent = result.saved ? words.rides(result.rides) : words.noStore;
+  $("numbers").textContent = words.numbers(numbers); $("how").textContent = words.againHow[means()]; $("rides").textContent = !result.saved ? words.noStore : words.rides(result.rides) + (ended.kept.saved ? "" : ` ${words.noRoom}`);
   $("album").previousElementSibling.hidden = ended.pictures.length === 0;
-  $("album").replaceChildren(...ended.pictures.map(({ kind, brought, canvas: picture }) => { const item = document.createElement("figure"), text = document.createElement("figcaption"); text.textContent = `${words.kinds[kind]} +${Math.round(brought)}`; item.append(picture, text); return item; }));
+  $("album").replaceChildren(...ended.pictures.slice(0, 4).map(({ kind, brought, canvas: picture }) => { const item = document.createElement("figure"), text = document.createElement("figcaption"); text.textContent = `${words.kinds[kind]} +${Math.round(brought)}`; item.append(picture, text); return item; }));
+  const { album: frames, fresh } = ended.kept; $("filled").textContent = words.album(Object.keys(frames).length, FRAMES.length);
+  $("frames").replaceChildren(...FRAMES.map((kind) => { // always in the same place, so that one sees which is missing
+    const item = document.createElement("li"); if (!frames[kind]) { item.textContent = "?"; return item; }
+    const picture = new Image(); picture.src = frames[kind].picture; picture.alt = picture.title = words.kinds[kind] + (fresh.includes(kind) ? `, ${words.fresh}` : ""); item.className = fresh.includes(kind) ? "full fresh" : "full"; item.append(picture); return item;
+  }));
   const day = new Intl.DateTimeFormat(words.code, { month: "short", day: "numeric" });
   $("table").replaceChildren(...result.best.map((r, i) => { const item = document.createElement("li"); item.className = i === result.place ? "now" : ""; for (const text of [r.score, `${r.metres} m`, `${words.falls} ${r.falls}`, day.format(r.at)]) { const cell = document.createElement("span"); cell.textContent = text; item.append(cell); } return item; }));
 }
 function finish() {
   state = page.dataset.state = "end"; endedAt = performance.now(); hands.lock(false); $("act").hidden = $("bubble").hidden = true; const n = Math.round;
   const numbers = { score: score(ride), most: n(ride.most), viewers: n(ride.viewers), metres: n(Math.min(ride.s, LENGTH)), length: n(LENGTH), falls: ride.falls.length };
-  ended = { over: ride.over, numbers, pictures: album.best(), result: addScore({ ...numbers, at: Date.now() }) }; told(); $("again").focus({ preventScroll: true });
+  const pictures = album.taken(), result = addScore({ ...numbers, at: Date.now() }); // the scores first: they need little room
+  ended = { over: ride.over, numbers, pictures, result, kept: addPictures(pictures.map(({ kind, brought, canvas: picture }) => ({ kind, brought, picture: picture.toDataURL("image/jpeg", 0.7) })), FRAMES) }; told(); $("again").focus({ preventScroll: true });
   if (!LOGS) return;
   const { over, filmed, earned, happened, battery } = ride;
   fetch("log", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ ...log, over, ...numbers, seconds: n(time(ride)), falls: ride.falls, filmed, earned, happened, battery: n(battery), sharp: quality.sharp, shadows: quality.shadows, outlines: quality.outlines, half: quality.half }) }).then((answer) => { if (!answer.ok) throw new Error(answer.status); }).catch(() => { $("how").textContent += ` ${words.unwritten}`; });
@@ -211,6 +217,6 @@ function tick(ms) {
 let robot = null; const speed = Math.min(12, Math.max(1, Math.round(Number(ask.get("speed")) || 1)));
 if (LOGS && ["both", "calm", "wild", "loud", "road", "phone"].includes(ask.get("bot"))) { bot = ask.get("bot"); const { person } = await import("./bots.js"); robot = (r, seed) => person(r, seed, bot); }
 world.reset(ride); speak(); size(); showStart(); readScores();
-globalThis.streamRide = { hold: false, quality, lose, hands, world, renderer, eyes, lens, get drawn() { return renderer.info.render; }, paint: () => draw(0, performance.now() / 1000), get ride() { return ride; }, get state() { return state; }, get paused() { return paused; }, get log() { return log; }, get frame() { return frame; }, get bike() { return at(0.9); } };
+globalThis.streamRide = { hold: false, quality, lose, hands, world, renderer, eyes, lens, get drawn() { return renderer.info.render; }, paint: () => draw(0, performance.now() / 1000), get ride() { return ride; }, get state() { return state; }, get paused() { return paused; }, get log() { return log; }, get frame() { return frame; }, get bike() { return at(0.9); }, get pictures() { return ended?.pictures; } };
 requestAnimationFrame(tick);
 

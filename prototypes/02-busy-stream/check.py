@@ -47,6 +47,11 @@ STATE = """() => { const g = streamRide, r = g.ride, d = document, box = (id) =>
     tried: { ...g.hands.now.tried }, chat: d.querySelectorAll("#chat li").length, trouble: d.getElementById("trouble").hidden ? "" : d.getElementById("trouble").textContent, inner: [innerWidth, innerHeight],
     scroll: [scrollX, scrollY, d.documentElement.scrollWidth - d.documentElement.clientWidth, d.documentElement.scrollHeight - d.documentElement.clientHeight], scale: visualViewport.scale, bike: g.bike.map(Math.round), phone: box("phone"), pedals: box("pedals"), stream: box("stream"), voice: box("voice"), squeeze: box("brake"), act: box("act"), bubble: box("bubble"), again: box("again"), told: box("told"), kept: box("kept"),
     words: [...d.querySelectorAll("#start > :not(ul), #tries li")].map((e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); }).filter((b) => b[2] > b[0] && b[3] > b[1]), renderer: g.log?.renderer }; }"""
+# A device that has ridden often: ten scores and a picture in each of the 13 frames, as large as real ones, all of them worse than what comes.
+FULL = """() => { const canvas = Object.assign(document.createElement("canvas"), { width: 320, height: 201 }), pen = canvas.getContext("2d"), album = {};
+  for (const [i, kind] of "goat fan soup puddle sunset rider sheep scooter train ufo rocket party crash".split(" ").entries()) { for (let n = 0; n < 700; n++) { pen.fillStyle = `hsl(${i * 27 + n % 40} 60% ${30 + n % 50}%)`; pen.fillRect((n * 73) % 320, (n * 41) % 201, 26, 17); } album[kind] = { brought: 1.5, picture: canvas.toDataURL("image/jpeg", 0.7) }; }
+  localStorage.setItem("stream-ride.album.1", JSON.stringify(album)); localStorage.setItem("stream-ride.scores.2", JSON.stringify({ rides: 1234, best: Array.from({ length: 10 }, (_, i) => ({ score: 1000 - i, viewers: 100, metres: 653, falls: 10, at: 1.79e12 })) })); }"""
+ALBUM = "() => ({ large: document.querySelectorAll('#album figure').length, full: [...document.querySelectorAll('#frames li.full img')].filter((i) => i.complete && i.naturalWidth === 320).length, fresh: document.querySelectorAll('#frames li.fresh').length, all: document.querySelectorAll('#frames li').length, size: (localStorage.getItem('stream-ride.album.1') ?? '').length, pictures: [...document.querySelectorAll('#frames img')].map((i) => i.src) })"
 SEEN = "() => document.getElementById(\"ready\").dataset.ready === \"yes\""  # the page has seen all five, the next push starts
 EMPTY = "() => { const r = streamRide.ride; r.things = []; r.acts = []; r.act = null; r.cheek = r.owed = 0; r.nextCheek = 1e9; r.viewers = 0.001; }"  # nothing left to film, so nobody comes back
 FRAMES = "() => new Promise((done) => { let n = 0; const next = () => (++n > 5 ? done() : requestAnimationFrame(next)); next(); })"
@@ -123,7 +128,7 @@ class Chromium:
 
     async def bot(self, device: str) -> None:
         where, (width, height, phone, language) = f"chromium-{device}", DEVICES[device]
-        page = await self.page(where, width, height, f"?bot=both&speed=6&seed={SEED}", phone, language=language)
+        page = await self.page(where, width, height, f"?bot=both&speed=6&seed={SEED}", phone, before=FULL, language=language)
         for metres in range(20, 650, 90):
             await page.wait_for_function("(m) => streamRide.ride.s >= m || streamRide.state === \"end\"", arg=metres)
             looks_right(await page.evaluate(STATE), f"{where} at {metres} m")
@@ -131,10 +136,31 @@ class Chromium:
         await page.wait_for_function("() => streamRide.state === \"end\"")
         now = await page.evaluate(STATE)
         must(now["over"] == "arrived" and now["most"] > 150, f"{where}: the bot ended with {now['over']}, best {now['most']}")
-        looks_right(now, f"{where} at the end")
-        must((await page.evaluate("() => document.querySelectorAll('#album figure').length")) >= 3, f"{where}: too few pictures")
-        await self.shot(page, f"{where}-end")
+        await self.both_languages(page, f"{where}-end")
+        album = await page.evaluate(ALBUM)
+        must(album["large"] == 4 and album["full"] == album["all"] == 13 and album["fresh"] == 0, f"{where}: the full album shows {album | {'pictures': 0}}")
         print(f"  {where}: {now['over']}, {now['falls']} falls, best {now['most']:.0f}, drawn by {now['renderer']}", flush=True)
+        await page.context.close()
+
+    async def both_languages(self, page, name: str) -> None:
+        """F6: the end screen, with a picture of each language."""
+        for _ in range(2):
+            await page.evaluate(FRAMES)
+            now = await page.evaluate(STATE)
+            looks_right(now, f"{name} {now['language']}")
+            await self.shot(page, f"{name}-{now['language']}")
+            await page.locator("#end .language").click()
+
+    async def first_end(self, device: str) -> None:
+        """F6: the end of a first ride in which nothing was filmed."""
+        where, (width, height, phone, language) = f"first-{device}", DEVICES[device]
+        page = await self.page(where, width, height, "?bot=road", phone, language=language)
+        await page.wait_for_function("() => streamRide.state === \"ride\"")
+        await page.evaluate(EMPTY)
+        await page.wait_for_function("() => streamRide.state === \"end\"")
+        await self.both_languages(page, f"{where}-end")
+        album = await page.evaluate(ALBUM)
+        must(album["all"] == 13 and album["full"] == album["large"] == 0, f"{where}: the empty album shows {album}")
         await page.context.close()
 
     async def start(self, device: str) -> None:
@@ -235,12 +261,23 @@ class Chromium:
         where = f"moments {seed}"
         page = await self.page(where, 1280, 720, f"?bot=both&seed={seed}&speed=4", before=PIXELS)
         await page.wait_for_function("() => streamRide.state === \"end\"", timeout=90_000)
-        seen = await page.evaluate("() => [...document.querySelectorAll('#album figure')].map((f) => [f.textContent, f.querySelector('canvas').seenPart])")
+        seen = await page.evaluate("() => streamRide.pictures.map((p) => [`${p.kind} +${Math.round(p.brought)}`, p.canvas.seenPart])")  # all of them, since all go into the album
         must(len(seen) >= 3, f"{where}: too few pictures {seen}")
         for name, part in seen:
             must(part == "-" or (part or 0) >= 1, f"{where}: {name} is not on its picture, {part} percent of it")
         print(f"  {where}: {', '.join(f'{name} {part}' for name, part in seen)} percent of the picture", flush=True)
         await self.shot(page, f"moments-{seed}")
+        album = await page.evaluate(ALBUM)
+        must(album["full"] == album["fresh"] == len(seen), f"{where}: {len(seen)} pictures, and the album shows {album | {'pictures': 0}}")
+        if seed == SEEDS[0]:  # F5: a reload, a ride in which nothing is filmed, and the pictures are still there
+            await page.goto(self.link + "?bot=road")
+            await page.wait_for_function("() => globalThis.streamRide?.state === \"ride\"")
+            await page.evaluate(EMPTY)
+            await page.wait_for_function("() => streamRide.state === \"end\"")
+            await page.evaluate(FRAMES)
+            again = await page.evaluate(ALBUM)
+            must(again["pictures"] == album["pictures"] and again["fresh"] == 0, f"{where}: after a reload the album shows {again | {'pictures': 0}}")
+            print(f"  {where}: {again['full']} pictures are there after a reload, {again['size'] // 1000} 000 characters in the store", flush=True)
         await page.context.close()
 
     async def slow(self) -> None:
@@ -519,6 +556,7 @@ CHROMIUM = {
     "site": lambda c: [c.site(), c.fall(), c.slow()],
     "acts": lambda c: [c.acts("pc"), c.acts("phone-small")],
     "card": lambda c: [c.card()],
+    "ends": lambda c: [c.first_end(device) for device in DEVICES],
 } | {"moments": lambda c: [c.moments(seed) for seed in SEEDS]} | {device: lambda c, device=device: [c.bot(device)] for device in DEVICES} | {f"news-{device}": lambda c, device=device: [c.news(device, "train sheep scooter eat toilet"), c.news(device, "ufo rocket wind still fast")] for device in DEVICES}
 # On a PC with a graphics card the pictures come from there; without one Chromium draws on the processor.
 DRAWS = ["--use-angle=vulkan", "--enable-features=Vulkan", "--ignore-gpu-blocklist"] if Path("/dev/dri/renderD128").exists() else ["--enable-unsafe-swiftshader"]
@@ -651,8 +689,8 @@ async def main(only: list[str]) -> None:
         rides = [json.loads(file.read_text("utf-8")) for file in Path(logs).glob("*.json")]
         if only:
             sys.exit(f"only {only}: {found or 'nothing found'}")
-        must(len(rides) == 14, f"14 rides ended, {len(rides)} were written")
-        must({ride["device"] for ride in rides} == {"keys", "gamepad", "touch", "bot both"}, "a device is missing in the logs")
+        must(len(rides) == 20, f"20 rides ended, {len(rides)} were written")
+        must({ride["device"] for ride in rides} == {"keys", "gamepad", "touch", "bot both", "bot road"}, "a device is missing in the logs")
     print(f"{time.monotonic() - began:.0f} s\nRESULT: {'PASS' if not found else 'FAIL'}")
     sys.exit(1 if found else 0)
 

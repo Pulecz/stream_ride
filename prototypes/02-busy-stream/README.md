@@ -63,12 +63,12 @@ force, and so does the bar of E3.
 
 | Check | Target | Measured | Verdict |
 |---|---|---|---|
-| F1 best moments (headless) | seeds 3, 7, 12 and 21, bot `both`: in every picture the album keeps, a ray from the phone hits the thing the picture is named after | sixteen pictures of four rides: the thing named fills 1.6 to 28.5 percent of them, and nothing but sky is where the sun is. Measured by drawing each picture with and without the thing, since rays took too long and missed flat things | PASS |
+| F1 best moments (headless) | seeds 3, 7, 12 and 21, bot `both`: in every picture the album keeps, a ray from the phone hits the thing the picture is named after | forty pictures of four rides, all that go into the album: the thing named fills 1.6 to 54 percent of them, and nothing but sky is where the sun is. A fall is not measured. Measured by drawing each picture with and without the thing, since rays took too long and missed flat things | PASS |
 | F2 can still be won (headless) | the bot that does everything gets round on at least 270 of 300 seeds (E3) | 275 of 300, 151 s, 1.46 falls a ride; 275 and 274 on 600 seeds that were not used for tuning. With eyes on the phone only 3.43 falls | PASS |
 | F3 places (headless) | no stretch of 20 m holds the first fall of more than 30 of 300 rides of that bot; before: 64 | 30; 27 and 28 on the 600 other seeds. With any 20 m and not only every twentieth metre it was 66 before | PASS, at the edge |
 | F4 scooter (headless) | whoever ignores it or screams at it is never pushed and never loses viewers for it | the bicycle leans step for step as without it, and there are never fewer viewers | PASS |
-| F5 album (headless) | the best picture of each kind is there after a reload; a broken, full or forbidden store never stops the game | | |
-| F6 end screen (headless) | five devices, both languages: nothing covered, nothing scrolls, with an empty and with a full album | | |
+| F5 album (headless) | the best picture of each kind is there after a reload; a broken, full or forbidden store never stops the game | ten pictures of a ride are the same after a reload, about 11 000 characters each, so a full album needs about 150 000. Ten broken stores, a full one and two forbidden ones: the ride's own pictures are shown, and what was there stays | PASS |
+| F6 end screen (headless) | five devices, both languages: nothing covered, nothing scrolls, with an empty and with a full album | twenty end screens, the full ones with 13 frames and ten rides in the list. A phone shows the best three rides, before it was five | PASS |
 
 The album gives a reason of its own to ride again. So D2, three rides, says less about whether it is funny; its bar stays, and
 whoever asks the team asks this as well: did you ride again because it was funny, or to fill a frame?
