@@ -19,7 +19,7 @@ export const words = {
     train: "A train! Brake!", sheep: "Sheep! Brake, or scream!", scooter: "A fan is catching up. Film them!", ufo: "What is THAT? Film it!", rocket: "A rocket! Film it!",
     eat: "Stop at the soup and eat it!", toilet: "The belly growls. Stop at the hut!", wind: "Wind! Push against it!", still: "Dare: brake and stand still!", fast: "Dare: go as fast as you can!",
   },
-  done: "Done!", missed: "Too late.", lost: { toilet: "Too late. Oh no.", scooter: "They wanted to be on stream.", train: "That was the barrier." },
+  done: "Done!", missed: "Too late.", lost: { toilet: "Too late. Oh no.", scooter: "They wave and ride on.", train: "That was the barrier." },
   paused: "Paused. Push a pedal to go on.", sideways: "Turn the phone sideways.",
   ends: { bored: "Nobody is watching any more", cracked: "The phone is broken", arrived: "Once round the planet!" },
   score: "Score", newBest: "New best!", numbers: (ride) => `${ride.most} watching at the best moment, ${ride.viewers} at the end. ${ride.metres} of ${ride.length} metres, falls: ${ride.falls}.`,

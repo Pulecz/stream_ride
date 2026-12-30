@@ -134,6 +134,10 @@ Not built, each with its cost. New ideas go in here first:
 | aim by turning the real phone in your hand | S to M | browsers give the movement only to https pages; the screen turns away from the eyes |
 | the five best seconds as a clip at the end | M | recording in a browser differs by browser |
 | two players, one pedals and one films (R3) | M | useless alone |
+| hearts and laughing faces fly up from the phone, more of them the more people watch | S | on a small phone they cover the picture |
+| the first push starts the ride, and each control is explained when it is needed | M | whoever never tried the brake meets the barrier without it; watch the team start first |
+| save the four best pictures as one, and send a friend the same road | S | the friend needs the login; whoever knows the road rides it better |
+| the chat gets faster with the crowd | S to M | needs many more lines, and people write them (Q-3) |
 
 ### 7.8 More on the road, never the same twice (D-025 to D-029; PROTOTYPE -> P2, second round)
 
@@ -173,6 +177,19 @@ The bar, written before any code. The session that builds it may make the number
 If W1 to W5 hold and W6 is a yes, it is written again as a small part under the MIT licence. If not, the bicycle stays as it is.
 In a browser Godot needs 39.5 MB for the engine alone, 10.1 MB compressed (template of 4.7.2, measured 2026-12-28), against
 2.4 MB for this whole game, and the site that shows it forbids WebAssembly today. So S1 is no move of the game (Q-6).
+
+### 7.10 What the twelve rides showed (D-033, D-034; PROTOTYPE -> P2, third round)
+
+- **What pays is what is seen.** A rocket pays as soon as it is above the hedge. A thing that a nearer one covers pays nothing.
+  Whoever films behind them stretches the arm, so that the goat on the bags fits into the picture.
+- **The best moments** are the best framed ones, and what is far away is brought nearer. No sunset without a sun.
+- **Places move.** Every place on the road lies up to 15 metres elsewhere in each ride, and five holes lie anywhere. The first
+  place has no hole, and the sharpest curve, which was there as well, is a little softer.
+- **The scooter pushes nobody.** Whoever films it is paid. Whoever ignores it is overtaken, with a wave. Whoever screams sends
+  it away, and that is right as well.
+- **A fall is seen.** The dust is small and rises beyond the bicycle, not between it and you.
+- **An album.** The best picture of each kind stays on the device from ride to ride, with an empty frame for what nobody has
+  filmed yet. The frame does not say what is missing. Nothing is sent.
 
 ## Scope ladder
 
@@ -316,6 +333,8 @@ One row per ruling; ids never reused. Superseded rows stay, marked `superseded b
 | D-030 | 2026-12-28 | The game gets this repository, with one first commit. What came before stays with the owner; journal 0000 tells what matters of it. Phases, gates and engine skeletons of the old process are left out, since most of them were empty. Against it: a reader cannot see how a number came about | 3 | the owner, 2026-12-28 |
 | D-031 | 2026-12-28 | A small team reads and plays before the public does: the code behind a login, with a private copy on GitHub that takes the issues. What stands here is written for them, and `make readers-check` refuses what is not theirs. The licence stays the GPL (D-005): whoever has the code may pass it on, so "not public yet" is a request to the readers | 2, 3 | the owner, 2026-12-28 |
 | D-032 | 2026-12-28 | A bicycle with real physics is tried first, as spike S1 in Godot, before anything of the game moves there. If it passes, it becomes a part under the MIT licence for any game. Ruled out for now: the whole game in Godot, which would load slowly and gain no physics by itself | 7.9 | the owner, 2026-12-28 |
+| D-033 | 2026-12-30 | P2 gets a third round before the team rides: best moments that show what they name, places that move, a fall that is seen, and an album that stays on the device. Its bar is F1 to F6, written before the code. Against it: an album is a reason of its own to ride again, so D2 says less about whether it is funny. Ruled out for now: a crowd that is seen, a start by riding, a faster chat (7.7) | 7.10, Prototype ladder | the owner, 2026-12-30, from journal 0002 |
+| D-034 | 2026-12-30 | The viewer on the scooter pushes nobody, and to scream them away is right. It keeps D-015: comic, never frightening. Against it: whoever does nothing loses nothing, which no other event allows | 7.10, 7.8 | the owner, 2026-12-30, from journal 0002 |
 
 ## Parity verdicts (from RESEARCH)
 

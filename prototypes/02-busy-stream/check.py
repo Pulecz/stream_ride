@@ -41,6 +41,7 @@ PLACE = "streams/extra/stream-ride"  # where the folder will lie on the site
 # The policy of that site, word for word (read 2026-12-28).
 POLICY = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; worker-src blob:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 SEED = 7  # the bot gets round with it, see rules.test.js
+SEEDS = (3, 7, 12, 21)  # whose best moments are looked at (F1)
 STATE = """() => { const g = streamRide, r = g.ride, d = document, box = (id) => { const e = d.getElementById(id), b = e.getBoundingClientRect(); return !b.width || getComputedStyle(e).visibility === "hidden" ? null : [b.left, b.top, b.right, b.bottom].map(Math.round); };
   return { state: g.state, brake: g.hands.now.brake, stands: r.still > 0, v: r.v, paused: g.paused, steps: r.steps, act: r.act?.what, owed: r.owed, s: r.s, x: r.x, yaw: g.hands.now.yaw, pitch: g.hands.now.pitch, pushes: r.pushes, voices: g.log?.voices, kind: d.body.dataset.kind, language: d.documentElement.lang, down: r.crash !== null, viewers: r.viewers, most: r.most, falls: r.falls.length, over: r.over, ride: g.log?.ride, heard: g.log?.pushes.length, device: g.hands.now.device,
     tried: { ...g.hands.now.tried }, chat: d.querySelectorAll("#chat li").length, trouble: d.getElementById("trouble").hidden ? "" : d.getElementById("trouble").textContent, inner: [innerWidth, innerHeight],
@@ -61,6 +62,14 @@ TIMES = """() => { const g = streamRide, gl = g.renderer.getContext(), one = new
   for (let i = 0; i < 24; i++) { const from = performance.now(); g.paint(); wait(); each.push(performance.now() - from); } return [each.sort((a, b) => a - b)[12], g.drawn.calls, g.drawn.triangles]; }"""
 PAD = """() => { const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), pad = { connected: true, index: 1, id: "test pad", axes: [0, 0, 0, 0], buttons, mapping: "standard" };
   navigator.getGamepads = () => [null, pad, null, null]; globalThis.testPad = pad; }"""
+# Each time the album takes a picture: the same picture once more, small, with and without the thing it is named after. What differs is what can be seen of it.
+PIXELS = """() => { let T = null, to = null; const wide = 120, high = 75, old = CanvasRenderingContext2D.prototype.drawImage; import("./vendor/three/three.module.js").then((module) => { T = module; });
+  const small = (g) => { const all = new Uint8Array(wide * high * 4); g.renderer.setRenderTarget(to); g.renderer.clear(); g.renderer.render(g.world.scene, g.lens); g.renderer.readRenderTargetPixels(to, 0, 0, wide, high, all); g.renderer.setRenderTarget(null); return all; };
+  const part = (g, kind) => { if (kind === "crash") return "-"; to ??= new T.WebGLRenderTarget(wide, high);
+    if (kind === "sunset") { const { u, w } = g.ride.spot, at = 4 * (wide * Math.floor(high * (w + 1) / 2) + Math.floor(wide * (u + 1) / 2)), whole = small(g), hides = g.world.scene.children.filter((o, i) => i && o.visible && !o.isLight); for (const o of hides) o.visible = false; const sky = small(g); for (const o of hides) o.visible = true; return Math.abs(whole[at] - sky[at]) + Math.abs(whole[at + 1] - sky[at + 1]) < 24 ? "-" : 0; } // nothing but sky where the sun is
+    const things = g.world.shown(kind), whole = small(g); for (const o of things) o.visible = false; const rest = small(g); for (const o of things) o.visible = true;
+    let n = 0; for (let i = 0; i < whole.length; i += 4) if (Math.abs(whole[i] - rest[i]) + Math.abs(whole[i + 1] - rest[i + 1]) + Math.abs(whole[i + 2] - rest[i + 2]) > 24) n++; return Math.round(1000 * n / (wide * high)) / 10; };
+  CanvasRenderingContext2D.prototype.drawImage = function (...a) { old.apply(this, a); const g = globalThis.streamRide; if (a.length === 9 && g?.ride.inPicture && T) { const all = part(g, g.ride.inPicture), k = g.renderer.getPixelRatio(), { width, height } = document.getElementById("phone").getBoundingClientRect(); this.canvas.seenPart = all === "-" ? all : Math.round(10 * all * (width * height * k * k) / (a[3] * a[4])) / 10; } }; }"""
 found: list[str] = []
 
 
@@ -219,6 +228,19 @@ class Chromium:
         print(f"  {where}: a picture takes {sorted(times)[len(times) // 2]:.2f} ms, at most {max(times):.2f} ms, {max(calls)} drawing calls, {max(corners) / 1000:.0f} 000 triangles, 2560 x 1440, {name}{': no card here, so E7 is NOT measured' if soft else ''}", flush=True)
         must(soft or max(times) < 4, f"{where}: a picture takes up to {max(times):.2f} ms")
         must(max(calls) < 300, f"{where}: {max(calls)} drawing calls")
+        await page.context.close()
+
+    async def moments(self, seed: int) -> None:
+        """F1: what a best moment is named after can be seen on it."""
+        where = f"moments {seed}"
+        page = await self.page(where, 1280, 720, f"?bot=both&seed={seed}&speed=4", before=PIXELS)
+        await page.wait_for_function("() => streamRide.state === \"end\"", timeout=90_000)
+        seen = await page.evaluate("() => [...document.querySelectorAll('#album figure')].map((f) => [f.textContent, f.querySelector('canvas').seenPart])")
+        must(len(seen) >= 3, f"{where}: too few pictures {seen}")
+        for name, part in seen:
+            must(part == "-" or (part or 0) >= 1, f"{where}: {name} is not on its picture, {part} percent of it")
+        print(f"  {where}: {', '.join(f'{name} {part}' for name, part in seen)} percent of the picture", flush=True)
+        await self.shot(page, f"moments-{seed}")
         await page.context.close()
 
     async def slow(self) -> None:
@@ -497,7 +519,7 @@ CHROMIUM = {
     "site": lambda c: [c.site(), c.fall(), c.slow()],
     "acts": lambda c: [c.acts("pc"), c.acts("phone-small")],
     "card": lambda c: [c.card()],
-} | {device: lambda c, device=device: [c.bot(device)] for device in DEVICES} | {f"news-{device}": lambda c, device=device: [c.news(device, "train sheep scooter eat toilet"), c.news(device, "ufo rocket wind still fast")] for device in DEVICES}
+} | {"moments": lambda c: [c.moments(seed) for seed in SEEDS]} | {device: lambda c, device=device: [c.bot(device)] for device in DEVICES} | {f"news-{device}": lambda c, device=device: [c.news(device, "train sheep scooter eat toilet"), c.news(device, "ufo rocket wind still fast")] for device in DEVICES}
 # On a PC with a graphics card the pictures come from there; without one Chromium draws on the processor.
 DRAWS = ["--use-angle=vulkan", "--enable-features=Vulkan", "--ignore-gpu-blocklist"] if Path("/dev/dri/renderD128").exists() else ["--enable-unsafe-swiftshader"]
 
@@ -629,7 +651,7 @@ async def main(only: list[str]) -> None:
         rides = [json.loads(file.read_text("utf-8")) for file in Path(logs).glob("*.json")]
         if only:
             sys.exit(f"only {only}: {found or 'nothing found'}")
-        must(len(rides) == 10, f"10 rides ended, {len(rides)} were written")
+        must(len(rides) == 14, f"14 rides ended, {len(rides)} were written")
         must({ride["device"] for ride in rides} == {"keys", "gamepad", "touch", "bot both"}, "a device is missing in the logs")
     print(f"{time.monotonic() - began:.0f} s\nRESULT: {'PASS' if not found else 'FAIL'}")
     sys.exit(1 if found else 0)

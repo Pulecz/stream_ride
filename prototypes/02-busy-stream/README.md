@@ -16,6 +16,8 @@ Ladder row: DESIGN.md `## Prototype ladder`. It starts as a copy of `../01-one-h
 - At the end the four best pictures the phone took, a score and the ten best rides of this device.
 - Second round: a brake, a road drawn anew for each ride, ten more events, a finish with fireworks, 650 m, a comic look
   (DESIGN 7.8).
+- Third round: best moments that show what they name, danger places that move, a scooter that pushes nobody, an album that
+  fills up from ride to ride (DESIGN 7.10).
 - The page finds out whether it is a phone or a desktop; English and Korean; on the site it sends nothing.
 - Figure, shapes, tones, chat and dares are placeholders. Not in it: gear, days, a real chat, a table for the team.
 
@@ -52,6 +54,24 @@ better graphics and a brake. C1, C4 and C7 stay in force. E replaces C2, C3, C5 
 | E7 speed (the owner's graphics card, then their logs) | under 4 ms a frame at 2560 x 1440 and under 300 drawing calls; the owner's rides under 1 percent slow frames | at most 2.2 ms (usually 1.7), 245 drawing calls, Radeon RX 9070 XT; the owner's rides are missing | PASS for the card |
 | E8 site (headless) | as C7, with the new files | 21 files, 2.3 MB; two rides, nothing sent, no blocked file, no bot | PASS |
 | D3 laugh and look (owner) | one new event made the owner laugh, and it looks better | | |
+
+## Third round (D-033, D-034; written before its code)
+
+Whole rides of the bots were looked at (journal 0002): the best moments showed other things than they said, the danger places
+were the same on every road, and nothing but a list of scores was left of a ride. C1, C4, C7, E1, E2, E4, E5, E7 and E8 stay in
+force, and so does the bar of E3.
+
+| Check | Target | Measured | Verdict |
+|---|---|---|---|
+| F1 best moments (headless) | seeds 3, 7, 12 and 21, bot `both`: in every picture the album keeps, a ray from the phone hits the thing the picture is named after | sixteen pictures of four rides: the thing named fills 1.6 to 28.5 percent of them, and nothing but sky is where the sun is. Measured by drawing each picture with and without the thing, since rays took too long and missed flat things | PASS |
+| F2 can still be won (headless) | the bot that does everything gets round on at least 270 of 300 seeds (E3) | 275 of 300, 151 s, 1.46 falls a ride; 275 and 274 on 600 seeds that were not used for tuning. With eyes on the phone only 3.43 falls | PASS |
+| F3 places (headless) | no stretch of 20 m holds the first fall of more than 30 of 300 rides of that bot; before: 64 | 30; 27 and 28 on the 600 other seeds. With any 20 m and not only every twentieth metre it was 66 before | PASS, at the edge |
+| F4 scooter (headless) | whoever ignores it or screams at it is never pushed and never loses viewers for it | the bicycle leans step for step as without it, and there are never fewer viewers | PASS |
+| F5 album (headless) | the best picture of each kind is there after a reload; a broken, full or forbidden store never stops the game | | |
+| F6 end screen (headless) | five devices, both languages: nothing covered, nothing scrolls, with an empty and with a full album | | |
+
+The album gives a reason of its own to ride again. So D2, three rides, says less about whether it is funny; its bar stays, and
+whoever asks the team asks this as well: did you ride again because it was funny, or to fill a frame?
 
 ## Fallback plan (pre-written)
 

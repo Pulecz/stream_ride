@@ -19,7 +19,7 @@ export const words = {
     train: "기차다! 브레이크!", sheep: "양 떼다! 멈추거나 소리쳐요!", scooter: "팬이 따라와요. 찍어 줘요!", ufo: "저게 뭐야? 찍어요!", rocket: "로켓이다! 찍어요!",
     eat: "수프 앞에 멈춰서 먹어요!", toilet: "배에서 꾸르륵! 화장실 앞에 멈춰요!", wind: "바람이다! 반대쪽으로 밟아요!", still: "도전: 멈춰서 가만히 있어요!", fast: "도전: 최대한 빨리 달려요!",
   },
-  done: "성공!", missed: "늦었어요.", lost: { toilet: "늦었어요. 이런.", scooter: "방송에 나오고 싶었대요.", train: "차단기에 부딪혔어요." },
+  done: "성공!", missed: "늦었어요.", lost: { toilet: "늦었어요. 이런.", scooter: "손을 흔들며 지나가요.", train: "차단기에 부딪혔어요." },
   paused: "잠시 멈췄어요. 페달을 밟으면 계속해요.", sideways: "폰을 가로로 돌려 주세요.",
   ends: { bored: "이제 아무도 안 봐요", cracked: "폰이 깨졌어요", arrived: "행성 한 바퀴 완주!" },
   score: "점수", newBest: "신기록!", numbers: (ride) => `최고 ${ride.most}명, 마지막 ${ride.viewers}명 시청. ${ride.length}m 중 ${ride.metres}m, 넘어진 횟수: ${ride.falls}.`,

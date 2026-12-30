@@ -16,8 +16,8 @@ stream is boring it dies (D-008, D-012). The pedals steer (D-009). PC and phone 
 game (D-006). **Everything in this repository is read by a small team, and by everybody one day (D-031).**
 
 **Status (2026-12-30):** the second prototype has its second round (brake, drawn events, comic look) and waits for the first rides
-of the owner and the team (T-006, H-2). Next: the best moments show the wrong thing (T-012); the owner's new ideas (T-009, H-3), asked
-before anything is built; a bicycle with real physics as spike S1 (T-008).
+of the owner and the team (T-006, H-2). A third round (D-033) comes before that; its repairs are in, the album that stays on the
+device is next (T-014). Then a bicycle with real physics as spike S1 (T-008).
 
 ## Self-test (before the first edit of a session)
 Answer from the docs, not from memory; a miss means re-read, not edit.

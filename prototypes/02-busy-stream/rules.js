@@ -1,5 +1,5 @@
 
-// The rules of one ride (DESIGN 7.1 to 7.8). No drawing, no clock, no Math.random: 120 steps a second, chance from a seed.
+// The rules of one ride (DESIGN 7.1 to 7.10). No drawing, no clock, no Math.random: 120 steps a second, chance from a seed.
 // The camera of the phone is computed here too, so that what pays is exactly what the picture shows.
 
 export const STEP = 1 / 120;
@@ -27,9 +27,9 @@ export const RIDE = {
   stands: 0.6, // slower than this counts as standing
 };
 export const CRASH = { seconds: 2.6, least: 1.5, pushSaves: 0.22, cracks: 4, safe: 1.2 }; // the fourth fall ends the stream
-export const STREAM = { start: 100, leak: 2.75, patient: 0.6, bored: 1.6, shown: 0.17, leakPer: 0.006, tires: 0.9, deadAir: 1.6, wearsOut: 3.2, freshAgain: 0.012, again: 0.55 };
+export const STREAM = { start: 100, leak: 2.6, patient: 0.6, bored: 1.6, shown: 0.17, leakPer: 0.006, tires: 0.9, deadAir: 1.6, wearsOut: 3.2, freshAgain: 0.012, again: 0.55 };
 export const BATTERY = { start: 75, drain: 0.6, charge: 0.4, chargesAbove: 2.5 };
-export const VALUE = { goat: 66, fan: 34, soup: 70, puddle: 58, sunset: 50, rider: 60, sheep: 20, scooter: 70, train: 90, ufo: 150, rocket: 190, party: 70 }; // what is not in here cannot be filmed
+export const VALUE = { goat: 66, fan: 34, soup: 70, puddle: 58, sunset: 50, rider: 60, sheep: 20, scooter: 70, train: 90, ufo: 150, rocket: 230, party: 70 }; // what is not in here cannot be filmed
 export const EASY = 100; // metres at the start without holes, without fans in the way, and without falling by balance
 export const VOICE = { wait: 0.45, scream: 0.02, cheeky: 5, cheek: 3.5, tires: 0.5, rests: 0.05, wobble: 0.75, far: 9, thanks: 0.2, late: 0.05, grace: 0.8 }; // what pays is a part of those who watch: a voice without pictures keeps nobody
 export const ACTS = {
@@ -47,6 +47,11 @@ export const KINDS = Object.keys(VALUE);
 export const LENS = { x: 0.62, y: 0.39 }; // half the picture, as the tangent of its angle
 export const AIM = { yaw: 2.6, up: 0.75, down: 0.75, speed: 9 };
 export const SUN_SIDE = 0.95;
+const ARM = { ahead: 0.95, beside: 0.4, up: 0.65 }; // metres
+export const SEAT = { back: 0.64, beside: 0.1, high: [1.58, 1.33, 1.04], middle: 0.53 }; // the goat on the bags: lower with every bag that is gone. world.js puts it there
+export const seatHigh = (ride) => SEAT.high[Math.min(ride.cracks, SEAT.high.length - 1)];
+const BUSH = 1.35; // the hedge is so high
+const COVERS = { goat: 0.5, fan: 0.5, sheep: 0.6, soup: 0.4, scooter: 0.7, train: 2.4 }; // radius, metres: so much of what is behind it does a thing hide
 
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const smooth = (t) => { const c = clamp(t, 0, 1); return c * c * (3 - 2 * c); };
@@ -70,9 +75,9 @@ export function random(seed) { // mulberry32
 const sumOf = (s, of) => { let sum = 0; for (const hill of HILLS) if (s > hill.from && s < hill.to) sum += of(hill, (2 * Math.PI * (s - hill.from)) / (hill.to - hill.from)); return sum; };
 export const ground = (s) => sumOf(s, (hill, a) => hill.height * 0.5 * (1 - Math.cos(a)));
 export const grade = (s) => sumOf(s, (hill, a) => ((hill.height * Math.PI) / (hill.to - hill.from)) * Math.sin(a));
-const TURN = (2 * Math.PI) / LENGTH;
-export const bend = (s) => 3.6 * Math.sin(5 * TURN * s) + 1.6 * Math.sin(9 * TURN * s); // the middle of the road
-export const bendTo = (s) => TURN * (5 * 3.6 * Math.cos(5 * TURN * s) + 9 * 1.6 * Math.cos(9 * TURN * s));
+const TURN = (2 * Math.PI) / LENGTH, WAVES = [3.6, 1]; // both peak together at a quarter of the way round: that is the sharpest curve
+export const bend = (s) => WAVES[0] * Math.sin(5 * TURN * s) + WAVES[1] * Math.sin(9 * TURN * s); // the middle of the road
+export const bendTo = (s) => TURN * (5 * WAVES[0] * Math.cos(5 * TURN * s) + 9 * WAVES[1] * Math.cos(9 * TURN * s));
 
 /** The three directions at a place: ahead along the road circle, to the right, up. */
 export function axes(s, x) {
@@ -92,7 +97,7 @@ export const signal = (s) => 1 - smooth((s - SHADOW.from) / SHADOW.fade) * smoot
 // ---- a ride
 
 // Where something can happen, and where the road is right for it. Between them lies what is only there to be seen.
-const SPOTS = [106, 156, 206, 274, 364, 412, 460, 510, 562];
+const SPOTS = [106, 156, 206, 274, 364, 412, 460, 510, 562], SHIFT = 15, LOOSE = 5; // each place lies up to so many metres elsewhere in every ride, and what fits there goes by where it comes from; so many holes lie anywhere
 export const PAD = 26; // metres beside the road: where a rocket starts
 const DOWN = [274, 510], FLAT = [106, 156, 364, 412, 562], GIFTS = 2, NEW = 4;
 const fits = (what, s) => (what === "coast" || what === "fast" ? DOWN.includes(s) : what === "train" ? FLAT.includes(s) : s !== 274 || !["scooter", "ufo", "rocket"].includes(what)); // no signal in the tunnel
@@ -101,9 +106,9 @@ const shuffled = (chance, list) => { const deck = [...list]; for (let i = deck.l
 /** Draws the road. last: the events of the ride before. At least NEW of the events were not in it; not all, or two sets would take turns. */
 function drawn(chance, last) {
   const deck = shuffled(chance, EVENTS), sure = deck.filter((what) => !last.includes(what)).slice(0, NEW), fresh = [...sure, ...deck.filter((what) => !sure.includes(what))].slice(0, SPOTS.length - GIFTS);
-  const free = shuffled(chance, SPOTS), acts = [];
+  const free = shuffled(chance, SPOTS), moved = new Map(SPOTS.map((s, i) => [s, s + SHIFT * (2 * chance() - (i && s !== 364 ? 1 : 0))])), acts = []; // the first one never into the easy start, the one behind the tunnel never into it
   for (const what of [...fresh.filter((w) => ["coast", "fast"].includes(w)), ...fresh.filter((w) => w === "train"), ...fresh.filter((w) => !["coast", "fast", "train"].includes(w)), "gift", "gift"]) {
-    const i = free.findIndex((s) => fits(what, s)); acts.push({ s: free.splice(i < 0 ? 0 : i, 1)[0], what: i < 0 ? "gift" : what });
+    const i = free.findIndex((s) => fits(what, s)); acts.push({ s: moved.get(free.splice(i < 0 ? 0 : i, 1)[0]), what: i < 0 ? "gift" : what });
   }
   acts.sort((a, b) => a.s - b.s);
 
@@ -122,7 +127,8 @@ function drawn(chance, last) {
     else if (act.what === "sheep") { const from = side(); act.flock = Array.from({ length: 6 + Math.floor(3 * chance()) }, (_, i) => add("sheep", s + 27 + (chance() - 0.5) * 1.6, from * (3.3 + 0.95 * i + (i > 2 ? 2.2 : 0)), { goes: -from })); }
   }
   const seen = shuffled(chance, ["goat", "walker", "fan", "soup", "fan", "walker", "soup", "goat", "puddle"]);
-  SPOTS.forEach((s, i) => { see[seen[i]](s + 38 + 5 * chance()); if (i % 3 !== 1) add("hole", s + 45 + 3 * chance(), (chance() * 2 - 1) * 1.3); });
+  [...moved.values()].forEach((s, i) => { see[seen[i]](s + 38 + 5 * chance()); if (i % 3 !== 1 && i % 6 !== 3 && i) add("hole", s + 45 + 3 * chance(), (chance() * 2 - 1) * 1.3); });
+  for (let i = 0; i < LOOSE; i++) { const s = 175 + (445 * (i + chance())) / LOOSE; if (!list.some((o) => ["crossing", "rails", "hole"].includes(o.kind) && Math.abs(o.s - s) < 7)) add("hole", s, (chance() * 2 - 1) * 1.3); }
   see[chance() < 0.5 ? "goat" : "soup"](252); add("party", LENGTH - 5, 0);
   return { acts, list: list.filter((o) => o.s < LENGTH - 4) };
 }
@@ -136,7 +142,7 @@ export function newRide(seed, last = []) {
     seed, steps: 0, s: 0, x: bend(0), v: 0, lean: 0, leanTo: 0, sway: 0, swayTo: 0, wind: 0,
     lastSide: 0, run: 0, sinceSide: [9, 9], sincePush: 9,
     yaw: 0, pitch: 0, viewers: STREAM.start, most: STREAM.start, battery: BATTERY.start, cracks: 0, wet: 0, safe: 0,
-    crash: null, crashFresh: 1, fresh: each(1), inPicture: null, gain: 0, shows: 0,
+    crash: null, crashFresh: 1, fresh: each(1), inPicture: null, spot: null, gain: 0, shows: 0,
     pushes: 0, falls: [], filmed: { ...each(0), crash: 0 },
     things: list, over: null, noise: Math.floor(chance() * 4294967296), events: [],
   };
@@ -153,10 +159,11 @@ export function phone(ride) {
     const t = ride.crash.at / ride.crash.seconds;
     high += 9 * t * (1 - t); yaw += ride.crash.side * 7 * t; pitch = pitch * (1 - t) - 0.55 * Math.sin(Math.PI * t); roll += ride.crash.side * 9 * t * (1 - t);
   }
+  const back = ride.crash ? 0 : smooth((Math.abs(ride.yaw) - 1.6) / 0.7); // whoever films behind them stretches the arm: forward, up, and to the other side
   const look = mix([Math.cos(pitch) * Math.cos(yaw), ahead], [Math.cos(pitch) * Math.sin(yaw), right], [Math.sin(pitch), up]);
   const flat = mix([Math.cos(yaw), right], [-Math.sin(yaw), ahead]), over = cross(flat, look);
   return {
-    eye: place(ride.s, ride.x, high), look,
+    eye: place(ride.s + ARM.ahead * back, ride.x - Math.sign(ride.yaw) * ARM.beside * back, high + ARM.up * back), look,
     right: mix([Math.cos(roll), flat], [-Math.sin(roll), over]), up: mix([Math.cos(roll), over], [Math.sin(roll), flat]),
   };
 }
@@ -173,14 +180,14 @@ export function inFrame(camera, point, radius) {
   const u = dot(to, camera.right) / depth / LENS.x, w = dot(to, camera.up) / depth / LENS.y;
   if (Math.abs(u) > 1.05 || Math.abs(w) > 1.05 || behindTheWorld(camera.eye, point)) return { good: 0, u, w };
   const size = radius / (Math.sqrt(dot(to, to)) * LENS.y);
-  return { good: size < 0.1 ? 0 : clamp(size / 0.45, 0, 1) ** 1.8 * (1 - 0.85 * clamp(Math.max(u * u, w * w), 0, 1)), u, w };
+  return { good: size < 0.1 ? 0 : clamp(size / 0.45, 0, 1) ** 1.8 * (1 - 0.85 * clamp(Math.max(u * u, w * w), 0, 1)), u, w, size };
 }
 export const sunPoint = (ride) => {
   const { ahead, right, up } = axes(ride.s, ride.x), h = sunHeight(ride.s), c = Math.cos(h);
   return mix([1, place(ride.s, ride.x, 1.5)], [400 * c * Math.cos(SUN_SIDE), ahead], [400 * c * Math.sin(SUN_SIDE), right], [400 * Math.sin(h), up]);
 };
-/** The goat on the bags sits behind you and a little to the right: turn the phone all the way round. */
-export const riderThing = (ride) => ({ kind: "rider", s: ride.s - 0.75, x: ride.x + 0.4, fresh: ride.rider.fresh });
+/** The goat on the bags sits behind you: turn the phone all the way round. */
+export const riderThing = (ride) => ({ kind: "rider", s: ride.s - SEAT.back, x: ride.x + SEAT.beside, high: seatHigh(ride) + SEAT.middle - MIDDLE.rider, fresh: ride.rider.fresh });
 export const thingPoint = (thing) => place(thing.s, thing.x, MIDDLE[thing.kind] + (thing.high ?? 0));
 export function look(ride, thing, camera = phone(ride)) {
   if (thing.kind === "sunset") {
@@ -189,7 +196,24 @@ export function look(ride, thing, camera = phone(ride)) {
     const seen = inFrame(camera, sunPoint(ride), 400); // always large enough
     return { ...seen, good: Math.abs(seen.u) < 1 && Math.abs(seen.w) < 1 ? seen.good : 0 };
   }
-  return inFrame(camera, thingPoint(thing), SIZE[thing.kind]);
+  const seen = inFrame(camera, thingPoint(thing), SIZE[thing.kind]);
+  return seen.good && (behindTheHedge(ride, thing, camera) || covered(ride, thing, camera)) ? { ...seen, good: 0 } : seen;
+}
+/** What starts or flies beside the road is seen only above the hedge. */
+function behindTheHedge(ride, thing, camera) {
+  if (thing.kind !== "rocket" && thing.kind !== "ufo") return false;
+  const from = ride.x - bend(ride.s), to = thing.x - bend(thing.s), part = (Math.sign(to) * (HEDGE + 1) - from) / (to - from), over = mix([1 - part, camera.eye], [part, place(thing.s, thing.x, thing.high)]); // its foot
+  return Math.sqrt(dot(over, over)) - PLANET - ground(ride.s + part * (thing.s - ride.s)) < BUSH;
+}
+/** Whether something nearer stands in front of the middle of it. */
+function covered(ride, thing, camera) {
+  if (thing.kind === "rider") return false;
+  const to = mix([1, thingPoint(thing)], [-1, camera.eye]), far = Math.sqrt(dot(to, to));
+  return ride.things.some((o) => {
+    if (o === thing || o.on || o.gone || !(o.kind in COVERS) || Math.abs(o.s - ride.s) > far) return false;
+    const by = mix([1, thingPoint(o)], [-1, camera.eye]), near = Math.sqrt(dot(by, by)); if (near > far - 0.5) return false;
+    return dot(to, by) / (far * near) > Math.cos(Math.atan(COVERS[o.kind] / near));
+  });
 }
 
 function fall(ride, cause) {
@@ -262,7 +286,7 @@ function voice(ride) {
     if (thing.kind === "fan" && !thing.happy) { thing.happy = thing.scared = true; ride.events.push({ type: "runs", kind: "fan" }); }
   }
   leaves(ride, "scared");
-  if (ride.act?.what === "scooter") { ride.act.thing.drops = true; ride.events.push({ type: "runs", kind: "scooter" }); end(ride, false); }
+  if (ride.act?.what === "scooter") { ride.act.thing.drops = true; ride.events.push({ type: "runs", kind: "scooter" }); end(ride, true); } // sent away, and that is right (D-034)
 }
 
 /** Begins an event, if the place is right. Gives back what belongs to it, or null: then it waits a little. */
@@ -315,11 +339,11 @@ const RUN = {
     if (act.leaves) { o.down = Math.max(0, o.down - STEP / 0.8); if (o.down <= 0) { o.blinks = false; if (act.fell) end(ride, false); else dared(ride, "train"); } }
   },
   sheep(ride, act) { if (act.flock.every((o) => o.passed || o.runs || (o.x - bend(o.s)) * o.goes > 3) || act.at > ACTS.sheep) { if (act.fell) end(ride, false); else dared(ride, "sheep"); } },
-  scooter(ride, act) { // comes up from behind, stays at your wheel, wants to be seen
+  scooter(ride, act) { // comes up from behind and wants to be seen; whoever does not film it is overtaken and waved at (D-034)
     const o = act.thing, behind = ride.s - o.s;
     if (behind < 3.2) o.waits += STEP; else if (o.waits === 0 && behind < 9 && !o.rang) { o.rang = true; ride.events.push({ type: "rings" }); }
     if (o.seen > ACTS.scooterFor) { o.happy = true; ride.events.push({ type: "selfie" }); dared(ride, "scooter"); }
-    else if (o.waits > ACTS.scooterWaits) { if (!ride.crash) ride.leanTo += 1.5 * -o.side; ride.events.push({ type: "bumped" }); o.happy = true; end(ride, false); }
+    else if (o.waits > ACTS.scooterWaits) { o.happy = true; ride.events.push({ type: "waves" }); end(ride, false); }
     else if (act.at > ACTS.scooter) { o.drops = true; end(ride, false); }
   },
   eat(ride, act) { act.held = act.thing.bites ?? 0; if (act.thing.eaten) dared(ride, "eat"); else if (act.thing.s < ride.s - 3 || act.at > ACTS.eat) end(ride, false); },
@@ -431,7 +455,7 @@ function stream(ride) {
   ride.battery = clamp(ride.battery + (Math.max(0, ride.v - BATTERY.chargesAbove) * BATTERY.charge - BATTERY.drain) * STEP, 0, 100);
   if (live !== isLive(ride)) ride.events.push({ type: "dead air" });
   for (const kind of KINDS) ride.fresh[kind] = Math.min(1, ride.fresh[kind] + STREAM.freshAgain * STEP);
-  let gain = 0, best = null, bestPays = 0.15, shown = ride.crash ? 1 : 0;
+  let gain = 0, best = null, spot = null, bestPays = 0.15, shown = ride.crash ? 1 : 0;
   if (ride.crash) {
     gain = ride.crash.pays / ride.crash.seconds; ride.filmed.crash += gain * STEP;
     if (gain > 0) best = "crash";
@@ -441,20 +465,21 @@ function stream(ride) {
     for (const thing of [...ride.things, { kind: "sunset", fresh: 1 }, ...(rider ? [rider] : [])]) {
       if (!(thing.kind in VALUE) || thing.runs || thing.on || thing.gone) continue;
       if (thing.s !== undefined && Math.abs(thing.s - ride.s) > 12 * SIZE[thing.kind] / LENS.y) continue; // too small in any picture, so not worth the sums
-      const { good } = look(ride, thing, camera);
+      const seen = look(ride, thing, camera), { good } = seen;
       if (thing.kind === "fan" && good > 0.2 && !thing.happy && (thing.seen += STEP) > 0.55) { thing.happy = true; ride.events.push({ type: "selfie" }); }
       if (!good || !live) continue;
       if (thing.kind === "scooter" && good > 0.12) thing.seen += STEP;
-      if (ride.act?.kind && good > 0.06 && !(ride.act.what === "rocket" && ride.act.at < ACTS.ignites) && (ride.act.thing ? ride.act.thing === thing : thing.kind === ride.act.kind)) ride.act.held += STEP;
+      if (ride.act?.kind && good > 0.06 && (ride.act.thing ? ride.act.thing === thing : thing.kind === ride.act.kind)) ride.act.held += STEP;
       const pays = VALUE[thing.kind] * good * thing.fresh * ride.fresh[thing.kind] * (1 - 0.5 * Math.min(1, ride.wet / 2.5)) * signal(ride.s);
       gain += pays; ride.filmed[thing.kind] += pays * STEP; shown = Math.max(shown, good * thing.fresh * ride.fresh[thing.kind]);
       thing.fresh = Math.max(0, thing.fresh - (good / STREAM.wearsOut) * STEP);
       if (rider && thing === rider) ride.rider.fresh = thing.fresh;
       ride.fresh[thing.kind] = Math.max(0.1, ride.fresh[thing.kind] - (good / STREAM.wearsOut) * STREAM.again * STEP);
-      if (pays > bestPays) { bestPays = pays; best = thing.kind; }
+      if (pays > bestPays) { bestPays = pays; best = thing.kind; spot = seen; }
     }
   }
   if (best !== ride.inPicture) { ride.inPicture = best; if (best) ride.events.push({ type: "picture", kind: best }); }
+  ride.spot = spot; // where in the picture it is and how large: the album zooms in on it
   ride.interest = clamp(ride.interest + (shown > STREAM.shown ? 0.45 : -0.07) * STEP, 0, 1);
   ride.shows = gain; // what the picture alone brings
   const paid = ride.owed * Math.min(1, 3 * STEP); ride.owed -= paid; gain += paid / STEP;

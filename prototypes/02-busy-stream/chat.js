@@ -8,7 +8,7 @@ const LINES = {
   screamed: ["MY EARS", "ok ok sorry", "so loud", "again! again!"], runs: ["you scared it", "bye goat"], thanked: ["so polite", "aww"], missed: ["no thank you??", "rude"],
   rider: ["THE GOAT IS ON THE BIKE", "new moderator", "is it paying rent"], left: ["goodbye goat", "it had enough"], rain: ["it is raining on the lens", "I am wet and I am at home"], done: ["they did it", "LETS GO"], failed: ["we asked for ONE thing"], tunnel: ["hello?"],
   sheep: ["count them", "I fell asleep at four", "one of them is me"], scooter: ["who is behind you", "wave!!", "is that my neighbour"], train: ["CHOO CHOO", "it has a face", "why does it have a face"], ufo: ["ALIENS", "is that a GOAT up there", "they found us"], rocket: ["T minus nothing", "who parked that there", "to the moon"], party: ["you made it??", "FIREWORKS", "I am not crying"],
-  barrier: ["STOP STOP STOP", "the barrier!!"], ate: ["chew!!", "how was it", "ten out of ten slurp"], growl: ["was that thunder", "that was the soup"], away: ["we wait", "brb stream best stream", "nobody say anything"], cloud: ["OH NO", "I can smell this stream", "open a window"], bumped: ["they hit you lol", "rude scooter"], brake: ["nice brakes", "that squeak"], wind: ["my hair", "hold on to the goat"],
+  barrier: ["STOP STOP STOP", "the barrier!!"], ate: ["chew!!", "how was it", "ten out of ten slurp"], growl: ["was that thunder", "that was the soup"], away: ["we wait", "brb stream best stream", "nobody say anything"], cloud: ["OH NO", "I can smell this stream", "open a window"], waves: ["they waved!", "bye neighbour"], brake: ["nice brakes", "that squeak"], wind: ["my hair", "hold on to the goat"],
   splash: ["my screen is wet"], selfie: ["they are so happy now"], bored: ["so. a road.", "zzz", "is this a still picture"], back: ["we are back", "I missed nothing"],
 };
 const NAMES = ["toast", "mikro", "no_brakes", "aunt_vera", "pixelhen", "ok_boat", "lumi", "gravel77"];
@@ -29,14 +29,14 @@ export function makeChat(list, most = 5) {
     hear(event, now) {
       if (event.type === "picture" && event.kind !== "crash") {
         if (now - last < 1.1) return; const often = (seen[event.kind] = (seen[event.kind] ?? 0) + 1); say(event.kind === "goat" && often > 3 ? "goat2" : event.kind, now);
-      } else if (event.type === "fall") { say("fall", now); say(event.cause, now); } else if (["splash", "selfie", "barrier", "ate", "away", "cloud", "bumped"].includes(event.type)) say(event.type, now);
+      } else if (event.type === "fall") { say("fall", now); say(event.cause, now); } else if (["splash", "selfie", "barrier", "ate", "away", "cloud", "waves"].includes(event.type)) say(event.type, now);
       else if (event.type === "brake") { if (now - last > 3) say("brake", now); }
       else if (event.type === "back") say("back", now);
       else if (event.type === "cheek") say("cheek", now, "cheeky");
       else if (event.type === "scream" && event.cheeky) say("screamed", now); else if (event.type === "runs" && event.kind === "goat") say("runs", now);
       else if (event.type === "thanks") say("thanked", now); else if (event.type === "rider") say("rider", now); else if (event.type === "rider left") say("left", now);
       else if (event.type === "act" && ["rain", "wind", "toilet"].includes(event.what)) say(event.what === "toilet" ? "growl" : event.what, now);
-      else if (event.type === "act over" && !["rain", "rider"].includes(event.what)) say(event.what === "gift" ? (event.done ? "" : "missed") : event.done ? "done" : "failed", now);
+      else if (event.type === "act over" && !["rain", "rider"].includes(event.what) && (event.done || event.what !== "scooter")) say(event.what === "gift" ? (event.done ? "" : "missed") : event.done ? "done" : "failed", now);
     },
     quiet(ride, now) { if (now - last > 7 && ride.viewers < 70) say("bored", now); },
   };

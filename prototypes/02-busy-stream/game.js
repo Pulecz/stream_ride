@@ -185,7 +185,7 @@ function draw(seconds, now) {
   const w = innerWidth, h = innerHeight, films = state === "ride" && !$("phone").classList.contains("dark"); if (films && quality.half) drawSlate();
   renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); renderer.clear(); renderer.shadowMap.needsUpdate = quality.shadows; renderer.info.autoReset = false; renderer.info.reset(); renderer.render(world.scene, eyes);
   if (!films) return;
-  const y = h - frame.y - frame.h, wants = album.wants(ride, now); renderer.setScissorTest(true); renderer.setScissor(frame.x, y, frame.w, frame.h); renderer.setViewport(frame.x, y, frame.w, frame.h); renderer.clear(); if (quality.half) renderer.render(slate.scene, slate.camera); else renderer.render(world.scene, lens); renderer.setScissorTest(false);
+  const y = h - frame.y - frame.h, wants = album.wants(ride, now) && !(ride.inPicture === "sunset" && world.sunHidden(ride, lens.position)); renderer.setScissorTest(true); renderer.setScissor(frame.x, y, frame.w, frame.h); renderer.setViewport(frame.x, y, frame.w, frame.h); renderer.clear(); if (quality.half) renderer.render(slate.scene, slate.camera); else renderer.render(world.scene, lens); renderer.setScissorTest(false);
   if (wants) { const k = renderer.getPixelRatio(); album.take(ride, canvas, frame.x * k, frame.y * k, frame.w * k, frame.h * k, now); }
 }
 

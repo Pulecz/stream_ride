@@ -2,7 +2,7 @@
 import * as THREE from "./vendor/three/three.module.js";
 import { bicycle, figure, GROWS, LEG, neutral, train } from "./figures.js";
 import { bake, breeze, makeBits, makeSky, outlines, toon, windy } from "./look.js";
-import { ACTS, axes, bend, bendTo, grade, ground, HEDGE, LENGTH, mix, place, PAD, PLANET, random, ROAD, signal, STEP, sunHeight, sunPoint, thingPoint, TRAIN, TUNNEL } from "./rules.js";
+import { ACTS, axes, bend, bendTo, grade, ground, HEDGE, LENGTH, mix, place, PAD, PLANET, random, ROAD, signal, STEP, SEAT, seatHigh, sunHeight, sunPoint, thingPoint, TRAIN, TUNNEL } from "./rules.js";
 
 const V = (a) => new THREE.Vector3(...a), clamp = (v, low, high) => Math.min(high, Math.max(low, v)), UP = new THREE.Vector3(0, 1, 0);
 const LAMPS = { near: 24, off: HEDGE - 0.75 }, PARTS = 16, SEEN = 80; // the planet in sixteen slices; only those in reach are drawn, the rest is behind the edge of the world
@@ -160,7 +160,7 @@ export function makeWorld({ light: easy = false } = {}) {
       loose.push({ object, speed: way(ride.s, ride.x, ride.v * (0.4 + 0.7 * chances()), (chances() * 2 - 1) * 4, 3.5 + 4 * chances()), spin: new THREE.Vector3(chances() * 9 - 4, chances() * 9 - 4, chances() * 9 - 4) });
       if (i >= left.length - 1 && left.length > 1) bag.visible = false; // one bag a fall is gone for good
     });
-    for (let i = 0; i < 12; i++) smoke(ride.s + any(0.7), ride.x + any(0.7), 0.3, 0xf3e4c4, 0.22 + 0.2 * dice(), { grow: 0.9 });
+    for (let i = 0; i < 12; i++) smoke(ride.s + 2.6 + dice(), ride.x + any(1.8), 0.2, 0xf3e4c4, 0.12 + 0.12 * dice(), { grow: 0.3 }); // on the far side, so that the fall is seen
   }
 
   /** Things that only happen once. */
@@ -242,7 +242,7 @@ export function makeWorld({ light: easy = false } = {}) {
     rider.hand.rotation.set(ride.pitch, -ride.yaw, 0, "YXZ"); rider.head.rotation.set(0.5 * ride.pitch, -clamp(ride.yaw, -1.5, 1.5) * 0.85, 0, "YXZ");
     const shout = ride.mouth > 0 ? 1 + 0.09 * Math.sin(now * 60) : 1; rider.body.scale.set(shout, 2 - shout, shout); rider.head.scale.setScalar(ride.mouth > 0 ? 1.25 : 1);
     rider.body.visible = !(ride.away > 0); // behind a closed door
-    passenger.visible = ride.rider !== null; passenger.position.set(0.1, (bike.bags[4].visible ? 1.68 : bike.bags[3].visible ? 1.43 : 1.14) - 0.05, 0.64); passenger.rotation.set(0, 1.9, -1.2 * ride.lean); // on top of whatever has not fallen off yet
+    passenger.visible = ride.rider !== null; passenger.position.set(SEAT.beside, seatHigh(ride), SEAT.back); passenger.rotation.set(0, 1.9, -1.2 * ride.lean); // on top of whatever has not fallen off yet
     for (const part of passenger.children) if (part.name === "head") part.rotation.set(0.2 * Math.sin(now * 3), 0.5 + 0.7 * Math.sin(now * 1.3), 0); else if (part.name === "leg") part.rotation.x = part.position.z < 0 ? 1.2 : -1.2; else if (part.name === "blob") part.visible = false;
 
     while (props.length < ride.things.length) add(ride.things[props.length]); // came along on the way
@@ -304,7 +304,12 @@ export function makeWorld({ light: easy = false } = {}) {
     crowd.visible = s > LENGTH - 80; if (crowd.visible) { guests.forEach((g, i) => { const at0 = LENGTH + g.s; stand(dummy, at0, bend(at0) + g.x, 0.45 * Math.abs(Math.sin(now * 6 + g.hop)), g.x > 0 ? -1.2 : 1.2); dummy.scale.setScalar(g.size); dummy.updateMatrix(); crowd.setMatrixAt(i, dummy.matrix); }); crowd.instanceMatrix.needsUpdate = true; }
   }
   const setShadows = (on, size = 2048) => { shadows = on; light.castShadow = on; if (light.shadow.mapSize.x !== size) { light.shadow.mapSize.set(size, size); light.shadow.map?.dispose(); light.shadow.map = null; } };
-  return { scene, draw, reset, room, hear, RIDER, setShadows, setOutlines: outlines, setDetail(on) { detail = on; }, get shake() { return shake; } };
+  const ray = new THREE.Raycaster();
+  /** Whether a house or a tree stands in front of the sun, for whoever looks from here. */
+  const sunHidden = (ride, eye) => { const sun = V(sunPoint(ride)); ray.set(eye, sun.sub(eye).normalize()); return ray.intersectObjects(grown.slices.filter((slice) => slice.visible).flatMap((slice) => slice.children.filter((mesh) => mesh.castShadow)), false).length > 0; };
+  /** What of this kind stands there now: the check asks whether a picture shows it. */
+  const shown = (kind) => (kind === "rider" ? [passenger] : [...props.filter((p) => p.thing.kind === kind).map((p) => p.object), ...(kind === "party" ? [crowd] : [])]).filter((o) => o.visible);
+  return { scene, draw, reset, room, hear, shown, sunHidden, RIDER, setShadows, setOutlines: outlines, setDetail(on) { detail = on; }, get shake() { return shake; } };
 }
 
 const side3 = (chance) => (chance() < 0.5 ? -1 : 1);

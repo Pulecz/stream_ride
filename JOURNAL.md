@@ -9,6 +9,7 @@ committed with the work.
 
 | # | date | title | commits | IDs | DESIGN refs |
 |---|---|---|---|---|---|
+| 0003 | 2026-12-30 | The picture shows what it says | (this commit) | P2 | D-033, D-034 |
 | 0002 | 2026-12-30 | What the computer saw on twelve rides | (this commit) | P2 | - |
 | 0001 | 2026-12-30 | A picture for the door | (this commit) | P2 | - |
 | 0000 | 2026-12-28 | The story so far, and a home that others can read | (this commit) | P1, P2, S1, Q-1 to Q-6 | D-001 to D-032 |
