@@ -1,0 +1,29 @@
+# What changed in Stream Ride
+
+For people who play. Newest day first. How and why each thing was done stands in `JOURNAL.md`, what went wrong in
+`POSTMORTEM.md`. Lines are written by the same program that writes the code.
+
+## 2026-12-31
+
+- **The bicycle goes straight when you pedal left, right, left, right**, also when your rhythm limps. Before, it pulled to
+  one side and often threw you off. The bicycle now also points where it is going, and helps a little in bends.
+- **Phones stay smooth for longer.** The game leaves out shadows and outlines when a phone gets hot, and brings them back
+  later.
+- **Rain falls down** and no longer inside the tunnel.
+
+## 2026-12-30
+
+- **An album.** The best picture of each kind stays on your device. Thirteen frames, and the empty ones say what is still
+  missing.
+- **The best moments show what they are named after.** No more rocket behind a hedge, and the goat on your bags has a face.
+- **The dangerous places move.** Knowing the road by heart does not help any more.
+- **The scooter waves** and rides on. It does not push you over. Scream if you want to be left alone.
+- You can see the rider fall; before, there was only dust.
+
+## 2026-12-28
+
+- **More on the road, and never the same twice:** a train, sheep, a scooter, a UFO, a rocket, side wind, soup and what soup
+  leads to.
+- **A brake.** You will want it at the train.
+- A comic look with outlines and evening light, fireworks at the end, two languages.
+- The first version: pedal with one hand, film with the other, and keep the viewers awake.

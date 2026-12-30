@@ -2,7 +2,7 @@
 import * as THREE from "./vendor/three/three.module.js";
 import { bicycle, figure, GROWS, LEG, neutral, train } from "./figures.js";
 import { bake, breeze, makeBits, makeSky, outlines, toon, windy } from "./look.js";
-import { ACTS, axes, bend, bendTo, grade, ground, HEDGE, LENGTH, mix, place, PAD, PLANET, random, ROAD, signal, STEP, SEAT, seatHigh, sunHeight, sunPoint, thingPoint, TRAIN, TUNNEL } from "./rules.js";
+import { ACTS, axes, bend, bendTo, grade, ground, HEDGE, LENGTH, mix, place, PAD, PLANET, random, RIDE, ROAD, signal, STEP, SEAT, seatHigh, sunHeight, sunPoint, thingPoint, TRAIN, TUNNEL } from "./rules.js";
 
 const V = (a) => new THREE.Vector3(...a), clamp = (v, low, high) => Math.min(high, Math.max(low, v)), UP = new THREE.Vector3(0, 1, 0);
 const LAMPS = { near: 24, off: HEDGE - 0.75 }, PARTS = 16, SEEN = 80; // the planet in sixteen slices; only those in reach are drawn, the rest is behind the edge of the world
@@ -223,7 +223,8 @@ export function makeWorld({ light: easy = false } = {}) {
 
   /** between: how far the picture is ahead of the last whole step. */
   function draw(ride, seconds, between, now) {
-    const s = ride.s + (ride.crash || ride.over ? 0 : ride.v * STEP * between), x = ride.x, { ahead, right, up } = axes(s, x), turn = Math.atan(bendTo(s)) + 0.9 * ride.lean, h = sunHeight(s); shake = Math.max(0, shake - 1.6 * seconds); breeze.now.value = now;
+    const s = ride.s + (ride.crash || ride.over ? 0 : ride.v * STEP * between), x = ride.x, { ahead, right, up } = axes(s, x), turn = Math.atan(RIDE.follows * bendTo(s)) + RIDE.leanTurns * ride.lean, h = sunHeight(s); // where it really goes, not where the road does
+    shake = Math.max(0, shake - 1.6 * seconds); breeze.now.value = now;
     if (ride.crash && !fallen) { fallen = ride.crash; scatter(ride); shake = 0.7; }
     if (!ride.crash) fallen = null;
     const t = ride.crash ? ride.crash.at / ride.crash.seconds : 0, fly = 4 * t * (1 - t);
@@ -280,7 +281,7 @@ export function makeWorld({ light: easy = false } = {}) {
       if (lastMark && lastMark[0].distanceTo(here[0]) > 0.12) { [...lastMark, ...here].forEach((p, i) => p.toArray(markPoints, mark * 12 + 3 * i)); mark = (mark + 1) % MARKS; marks.geometry.attributes.position.needsUpdate = true; lastMark = here; } else lastMark ??= here;
     } else lastMark = null;
     const pours = ride.act?.what === "rain" && ride.act.at < 0.6 * ACTS.rain; wetSky += ((pours ? 1 : 0) - wetSky) * Math.min(1, 2.5 * seconds);
-    if (pours) for (let i = 0; i < Math.round(420 * seconds); i++) drops.add({ at: spot(s + 6 + any(13), x + any(9), 9), speed: way(s, x, 0, 0, -17), size: 0.4, life: 0.52 });
+    if (pours) for (let i = 0; i < Math.round((easy ? 210 : 420) * seconds); i++) { const at = s + 6 + any(13); if (at < TUNNEL.from - 1 || at > TUNNEL.to + 1) drops.add({ at: spot(at, x + any(9), 9), speed: way(at, x, -1.5, 0, -17), size: 0.4, life: 0.52, along: true }); } // never under a roof
     const blows = ride.act?.what === "wind" ? ride.act : null; breeze.strong.value += ((blows ? 0.75 : 0.16) - breeze.strong.value) * Math.min(1, 2 * seconds); if (blows) breeze.side.value = blows.side;
     if (blows && often("leaves", seconds, 0.03)) cubes.add({ at: spot(s + any(12) + 4, x - blows.side * 9, 0.4 + 3 * dice()), speed: way(s, x, any(1), blows.side * (9 + 5 * dice()), any(1)), color: [0x7ecb4f, 0xffffff, 0xd9a441, 0xbfe9ff][Math.floor(4 * dice())], size: 0.14, life: 1.9, spin: 12 });
     for (const house of grown.houses) { const d = house.s - s; if (d > -30 && d < 55 && often(`chimney${house.s}`, seconds, 0.7)) smoke(house.s + 0.4, house.x, 4.6 * house.size + house.up, 0xffffff, 0.22, { life: 2.4, thin: 0.3, grow: 0.3 }); }

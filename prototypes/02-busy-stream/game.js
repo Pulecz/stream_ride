@@ -27,7 +27,7 @@ let ride = newRide(1), run = null, state = "start", rides = 0, paused = false, l
 
 const touch = () => (hands.now.device ? hands.now.device === "touch" : device() === "touch");
 const means = () => hands.now.device ?? (device() === "touch" ? "touch" : "keys"); // before anybody did anything: what this device is made for
-const quality = { sharp: 1, shadows: true, outlines: true, half: ask.has("half"), frames: 0, slow: 0 };
+const quality = { level: 0, sharp: 1, shadows: true, outlines: true, half: ask.has("half") || device() === "touch", frames: 0, slow: 0, late: 0, calm: 0, lost: [] };
 function size() {
   const w = innerWidth, h = innerHeight, thumbs = touch(), small = low();
   page.dataset.device = means(); page.dataset.kind = thumbs ? "touch" : "desktop";
@@ -39,15 +39,30 @@ function size() {
   Object.assign($("act").style, thumbs ? { left: `${chatEnds}px`, width: `${frame.x - edge - 6 - chatEnds}px` } : { left: "", width: "" });
   Object.assign($("phone").style, { left: `${frame.x - edge}px`, top: `${frame.y - edge}px`, width: `${frame.w + 2 * edge}px`, height: `${frame.h + 2 * edge}px` });
 }
-/** Slow frames: first less sharp, then no shadows, then no outlines and no grass, then the picture of the phone only every second time (D-028). */
+/** Every frame of a ride goes into its log: all of them, those of the event that runs, and those with a wet lens (C8). */
+function count(seconds) {
+  const slow = seconds > 0.02 ? 1 : 0; log.frames += 1; log.slow += slow; log.worst = Math.max(log.worst, Math.round(seconds * 1000));
+  for (const what of [ride.act?.what ?? "road", ...(ride.wet > 0.2 ? ["wet lens"] : [])]) { const here = (log.by[what] ??= [0, 0]); here[0] += 1; here[1] += slow; }
+  if (!bot || ask.has("watch")) watch(seconds);
+}
+/** Slow frames: a third of them at once, or a few in four rounds of 90 one after the other, and the game leaves something out (D-028, drawAt). */
 function watch(seconds) {
   quality.frames += 1; if (seconds > 0.022) quality.slow += 1; if (quality.frames < 90) return;
-  if (quality.slow > 30) lose();
+  quality.late = quality.slow > 2 ? quality.late + 1 : 0;
+  if (quality.slow > 30 || quality.late > 3) lose(); else if (quality.slow > 0) quality.calm = 0; else if ((quality.calm += 1) >= 8) win();
   quality.frames = quality.slow = 0;
 }
-function lose() {
-  if (quality.sharp > 0.65) { quality.sharp *= 0.82; size(); } else if (quality.shadows) world.setShadows(quality.shadows = false); else if (quality.outlines) { world.setOutlines(quality.outlines = false); world.setDetail(false); } else quality.half = true;
+/** 0: everything. A computer gives up sharpness first (1 to 3), then shadows (4), outlines and grass (5), and every second picture of the phone (6). A phone
+ * has that last one from the start and gives up shadows (1), outlines and grass (2) and only then sharpness (3 to 5): measured on a warm one, fewer points gained nothing. */
+function drawAt(level) {
+  const hand = device() === "touch", less = hand ? level + 3 : level;
+  Object.assign(quality, { level, late: 0, calm: 0, sharp: 0.82 ** (hand ? Math.max(0, level - 2) : Math.min(level, 3)), shadows: less < 4, outlines: less < 5, half: hand || level > 5 || ask.has("half") });
+  world.setShadows(quality.shadows, device() === "touch" ? 1024 : 2048); world.setOutlines(quality.outlines); world.setDetail(quality.outlines); size();
 }
+const LEAST = device() === "touch" ? 5 : 6;
+function lose() { if (quality.level >= LEAST) return; quality.lost[quality.level] = (quality.lost[quality.level] ?? 0) + 1; drawAt(quality.level + 1); }
+/** After some calm seconds one step back up. Where it was too slow twice it stays down, or it would go up and down for ever. */
+function win() { if (quality.level > 0 && quality.lost[quality.level - 1] < 2) drawAt(quality.level - 1); }
 const gpu = () => { const gl = renderer.getContext(), more = gl.getExtension("WEBGL_debug_renderer_info"); return String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 120); };
 
 // ---- words
@@ -76,7 +91,7 @@ function showStart() {
 
 function begin(seed, how) {
   ride = newRide(seed, ask.has("seed") ? [] : lastRide()); saveLastRide(ride.drawn); rides += 1; world.reset(ride); chat.clear(); album.clear(); hands.take(); hands.shouted(); hands.lock(true); state = page.dataset.state = "ride"; paused = false; wasLive = true; shown = {}; page.classList.remove("paused"); $("act").hidden = $("bubble").hidden = true; size();
-  log = { ride: rides, seed, started: how, device: bot ? `bot ${bot}` : hands.now.device, kind: device(), language: words.code, pad: hands.now.padName, screen: [innerWidth, innerHeight, devicePixelRatio], renderer: gpu(), frames: 0, slow: 0, worst: 0, voices: 0, brakes: 0, drawn: ride.drawn, pushes: [], aim: [] };
+  log = { ride: rides, seed, started: how, device: bot ? `bot ${bot}` : hands.now.device, kind: device(), language: words.code, pad: hands.now.padName, screen: [innerWidth, innerHeight, devicePixelRatio], renderer: gpu(), frames: 0, slow: 0, worst: 0, by: {}, voices: 0, brakes: 0, drawn: ride.drawn, pushes: [], aim: [] };
   const each = robot ? robot(ride, seed) : null;
   let given = { pushes: [], voice: false };
   run = clock(ride, (i) => {
@@ -189,14 +204,16 @@ function draw(seconds, now) {
   const p = phone(ride); lens.position.copy(V(p.eye)); const m = new THREE.Matrix4().makeBasis(V(p.right), V(p.up), V(p.look).negate()); lens.quaternion.setFromRotationMatrix(m); lens.updateMatrixWorld();
   if (!$("bubble").hidden) { const [x, y] = at(2.5); $("bubble").style.translate = `calc(${x.toFixed(0)}px - 50%) calc(${y.toFixed(0)}px - 100%)`; }
   const w = innerWidth, h = innerHeight, films = state === "ride" && !$("phone").classList.contains("dark"); if (films && quality.half) drawSlate();
-  renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); renderer.clear(); renderer.shadowMap.needsUpdate = quality.shadows; renderer.info.autoReset = false; renderer.info.reset(); renderer.render(world.scene, eyes);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); renderer.clear(); renderer.shadowMap.needsUpdate = quality.shadows && !(films && quality.half && odd); /* in the picture between two of the phone's */ renderer.info.autoReset = false; renderer.info.reset(); renderer.render(world.scene, eyes);
   if (!films) return;
   const y = h - frame.y - frame.h, wants = album.wants(ride, now) && !(ride.inPicture === "sunset" && world.sunHidden(ride, lens.position)); renderer.setScissorTest(true); renderer.setScissor(frame.x, y, frame.w, frame.h); renderer.setViewport(frame.x, y, frame.w, frame.h); renderer.clear(); if (quality.half) renderer.render(slate.scene, slate.camera); else renderer.render(world.scene, lens); renderer.setScissorTest(false);
   if (wants) { const k = renderer.getPixelRatio(); album.take(ride, canvas, frame.x * k, frame.y * k, frame.w * k, frame.h * k, now); }
 }
 
+const SHORTEST = 10.5; // milliseconds between two pictures on a phone: every second one of 120, all of 60 and 90
 function tick(ms) {
   requestAnimationFrame(tick);
+  if (ms - last * 1000 < SHORTEST && device() === "touch") return; // a phone with 120 pictures a second is hot after five minutes, and then every third one is late
   const now = ms / 1000, seconds = last ? Math.max(0, now - last) : 0; last = now; hands.poll();
   if (state === "start") {
     const was = $("ready").dataset.ready === "yes", pushed = hands.take().length > 0; hands.shouted(); showStart();
@@ -206,7 +223,7 @@ function tick(ms) {
     if (globalThis.streamRide.hold) return draw(0, now); // the page test holds the ride still for a picture
     if (paused) { if (pushes.length) { paused = false; page.classList.remove("paused"); sound.start(); } } else {
       run.give(pushes, voice); for (let n = 0; n < speed; n++) between = run(seconds);
-      if (seconds) { log.frames += 1; if (seconds > 0.02) log.slow += 1; log.worst = Math.max(log.worst, Math.round(seconds * 1000)); if (!bot) watch(seconds); }
+      if (seconds) count(seconds);
       show(now); if (ride.over) finish();
     }
   } else { hands.shouted(); if (hands.take().length && hands.now.device === "gamepad") again("pedal"); }
@@ -217,6 +234,6 @@ function tick(ms) {
 let robot = null; const speed = Math.min(12, Math.max(1, Math.round(Number(ask.get("speed")) || 1)));
 if (LOGS && ["both", "calm", "wild", "loud", "road", "phone"].includes(ask.get("bot"))) { bot = ask.get("bot"); const { person } = await import("./bots.js"); robot = (r, seed) => person(r, seed, bot); }
 world.reset(ride); speak(); size(); showStart(); readScores();
-globalThis.streamRide = { hold: false, quality, lose, hands, world, renderer, eyes, lens, get drawn() { return renderer.info.render; }, paint: () => draw(0, performance.now() / 1000), get ride() { return ride; }, get state() { return state; }, get paused() { return paused; }, get log() { return log; }, get frame() { return frame; }, get bike() { return at(0.9); }, get pictures() { return ended?.pictures; } };
+globalThis.streamRide = { hold: false, quality, drawAt, hands, world, renderer, eyes, lens, get drawn() { return renderer.info.render; }, paint: () => draw(0, performance.now() / 1000), get ride() { return ride; }, get state() { return state; }, get paused() { return paused; }, get log() { return log; }, get frame() { return frame; }, get bike() { return at(0.9); }, get pictures() { return ended?.pictures; } };
 requestAnimationFrame(tick);
 

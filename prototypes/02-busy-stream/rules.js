@@ -18,7 +18,7 @@ export const RIDE = {
   drag: 0.11, slope: 0.3, grass: 0.28,
   soft: 2, kick: 0.52, more: 0.22, // how much a push leans the bicycle to its side, and how much more each further one on that side
   damping: 2.8, fallsBelow: 1.8, fallsBy: 1, rightsBy: 2, rightsMost: 3.6,
-  leanTurns: 0.9, // the bicycle goes where it leans
+  leanTurns: 0.9, follows: 0.3, // the bicycle goes where it leans; so much of a bend it takes by itself, the rest is yours
   falls: 0.75, // radians
   walking: 2.7, // slower than this, whatever is in the way only stops you; a foot is on the ground below footDown
   footDown: 1.1,
@@ -246,10 +246,11 @@ function push(ride, side) {
     if (ride.crash.at > 0.3) ride.crash.seconds = Math.max(CRASH.least, ride.crash.seconds - CRASH.pushSaves);
     return;
   }
-  const same = ride.lastSide === side, force = clamp(ride.sincePush / RIDE.whole, RIDE.least, 1);
+  const same = ride.lastSide === side, strong = (seconds) => clamp(seconds / RIDE.whole, RIDE.least, 1), force = strong(ride.sincePush);
+  const leans = same ? force : strong(ride.sinceSide[i] / 2); // half a turn of the crank: in an uneven left-right both sides lean alike, or it would drift (D-035)
   ride.run = same ? ride.run + force : 0;
   ride.v += force * RIDE.push * (same ? RIDE.sameSide : 1) * Math.max(0, 1 - ride.v / RIDE.topSpeed);
-  ride.leanTo += side * force ** RIDE.soft * RIDE.kick * (1 + RIDE.more * ride.run);
+  ride.leanTo += side * leans ** RIDE.soft * RIDE.kick * (1 + RIDE.more * ride.run);
   if (ride.act?.what === "coast" && ride.act.at > VOICE.grace) end(ride, false);
   ride.lastSide = side; ride.sincePush = 0; ride.sinceSide[i] = 0; ride.pushes += 1;
   ride.events.push({ type: "push", side });
@@ -411,7 +412,7 @@ function roll(ride) {
   }
   const before = ride.s; ride.s += ride.v * STEP;
   if (held(ride, before)) { if (ride.v > r.walking) { fall(ride, "barrier"); return; } ride.v = 0; }
-  ride.x += ride.v * Math.sin(r.leanTurns * ride.lean) * STEP;
+  ride.x += ride.v * (Math.sin(r.leanTurns * ride.lean) + r.follows * bendTo(ride.s)) * STEP;
   if (Math.abs(ride.lean) > r.falls) fall(ride, "balance");
   else if (off > HEDGE) {
     if (ride.v > r.walking) fall(ride, "hedge");

@@ -47,6 +47,7 @@ need an invitation to the repository there; ask pulec with your GitHub name. How
 | `prototypes/02-busy-stream/` | the game as it is today, plain JavaScript and three.js, no build step |
 | `prototypes/01-one-hill/` | the first try, kept for comparison |
 | `DESIGN.md` | what the game is, why, and every decision with its reason |
+| `CHANGELOG.md` | what is new, for people who play |
 | `TASKS.md` | what comes next |
 | `docs/journal/` | how it came about, in plain English |
 

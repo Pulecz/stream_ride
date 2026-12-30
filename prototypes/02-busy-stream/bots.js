@@ -14,6 +14,16 @@ export function metronome(seed, seconds = 0.33, off = 0.15) {
   };
 }
 
+/** Left, right, left, right, but in a gallop: quickly after the one, late after the other. People do that and do not know it (D-035). */
+export function gallop(quick = 0.12, slow = 0.28, first = -1) {
+  let next = 0.2, side = -first, t = 0;
+  return () => {
+    t += STEP; const pushes = [];
+    if (t >= next) { side = -side; pushes.push(side); next = t + (side === first ? quick : slow); }
+    return { pushes, yaw: 0, pitch: 0 };
+  };
+}
+
 /** Hammers like the owner did in the log of the first prototype: a push every 0.2 seconds, 41 percent on the same side. */
 export function hammer(seed, seconds = 0.2, same = 0.41) {
   const chance = random(seed ^ 0x3c6ef372); let next = 0.2, side = -1, t = 0;
@@ -73,7 +83,7 @@ export function person(ride, seed, eyes = "both") {
         if (pass.get(first) * (to - by) < 0 || first.s < far) to = pass.get(first) < 0 ? Math.min(to, by) : Math.max(to, by);
       }
       if (pool && !first) to = pool.x;
-      plan = clamp((to - was.x) / Math.max(2.5, 0.9 * was.v) / 0.9, -0.34, 0.34);
+      plan = clamp(((to - was.x) / Math.max(2.5, 0.9 * was.v) - RIDE.follows * bendTo(was.s)) / 0.9, -0.34, 0.34);
     } else plan *= 1 - 0.5 * STEP;
     if (t >= next && !waits && !brake && !(ride.act?.what === "coast" && ride.act.at > 0.3 && talks && ride.v > 3.2)) {
       const soon = was.lean + 0.42 * was.leanTo, slow = was.v < 3.2;

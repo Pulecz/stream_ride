@@ -102,18 +102,18 @@ export function windy(material) {
 // ---- small bits: dust, smoke, confetti, drops, fireworks
 
 export function makeBits(geometry, material, most) {
-  const mesh = new THREE.InstancedMesh(geometry, material, most), live = [], dummy = new THREE.Object3D(), down = new THREE.Vector3(), tint = new THREE.Color();
+  const mesh = new THREE.InstancedMesh(geometry, material, most), live = [], dummy = new THREE.Object3D(), down = new THREE.Vector3(), tint = new THREE.Color(), upright = new THREE.Vector3(0, 1, 0); let made = 0;
   mesh.setColorAt(0, tint); mesh.frustumCulled = false; mesh.count = 0; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   return {
     mesh, clear() { live.length = mesh.count = 0; }, get count() { return live.length; },
-    /** at, speed: vectors; pull: how much it falls; grow: size a second; thin: how much air stops it. */
-    add(bit) { if (live.length >= most) live.shift(); live.push({ size: 0.2, grow: 0, life: 1, color: 0xffffff, pull: 0, thin: 0, spin: 0, age: 0, ...bit }); },
+    /** at, speed: vectors; pull: how much it falls; grow: size a second; thin: how much air stops it; along: it points where it flies, as rain does. */
+    add(bit) { if (live.length >= most) live.shift(); live.push({ size: 0.2, grow: 0, life: 1, color: 0xffffff, pull: 0, thin: 0, spin: 0, age: 0, turn: made++ % 100, ...bit }); },
     step(seconds) {
       for (let i = live.length - 1; i >= 0; i--) if ((live[i].age += seconds) > live[i].life) live.splice(i, 1);
       live.forEach((b, i) => {
         if (b.pull) b.speed.addScaledVector(down.copy(b.at).normalize(), -b.pull * seconds);
         if (b.thin) b.speed.multiplyScalar(Math.max(0, 1 - b.thin * seconds));
-        b.at.addScaledVector(b.speed, seconds); dummy.position.copy(b.at); dummy.rotation.set(b.spin * b.age + i, b.spin * 0.7 * b.age, i);
+        b.at.addScaledVector(b.speed, seconds); dummy.position.copy(b.at); if (b.along) dummy.quaternion.setFromUnitVectors(upright, down.copy(b.speed).normalize()); else dummy.rotation.set(b.spin * b.age + b.turn, b.spin * 0.7 * b.age, b.turn);
         const left = 1 - b.age / b.life; dummy.scale.setScalar(Math.max(0.001, (b.size + b.grow * b.age) * Math.min(1, 3 * left, 0.3 + 9 * b.age))); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); mesh.setColorAt(i, tint.setHex(b.color));
       });
       mesh.count = live.length; if (live.length) mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;

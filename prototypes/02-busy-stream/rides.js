@@ -9,6 +9,7 @@ if (!rides.length) console.log("No ride of a person is written down yet.");
 for (const r of rides) {
   const why = r.falls.map((fall) => fall.cause).join(" ");
   console.log(`${r.name.slice(0, 15)}  ride ${r.ride}  ${String(r.device).padEnd(8)} ${r.screen.slice(0, 2).join("x")}  ${r.over.padEnd(8)} ${r.seconds} s  ${r.metres} m  best ${r.most}  pushes ${r.pushes.length}  voice ${r.voices}  score ${r.score}  falls ${r.falls.length} ${why}  slow frames ${(100 * r.slow / Math.max(1, r.frames)).toFixed(2)} %, worst ${r.worst} ms`);
+  const by = Object.entries(r.by ?? {}).filter(([, [all, slow]]) => slow > 0.01 * all).map(([what, [all, slow]]) => `${what} ${(100 * slow / all).toFixed(1)} %`); if (by.length) console.log(`  slow in: ${by.join(", ")}`);
 }
 for (const [kind, name] of [["desktop", "PC"], ["touch", "phone or tablet"]]) {
   const here = rides.filter((r) => r.kind === kind), sum = (key) => here.reduce((all, r) => all + r[key], 0);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { availableParallelism } from "node:os";
 import { test } from "node:test";
 import { Worker } from "node:worker_threads";
-import { aimAt, hammer, metronome, person } from "./bots.js";
+import { aimAt, gallop, hammer, metronome, person } from "./bots.js";
 import { ACTS, AIM, bend, bendTo, clock, CRASH, EASY, EVENTS, ground, inFrame, isLive, LENGTH, look, newRide, phone, place, PLANET, RIDE, riderThing, ROAD, score, step, STEP, thingPoint, time, TRAIN, VOICE } from "./rules.js";
 
 const state = (ride) => JSON.stringify({ ...ride, events: [] });
@@ -40,6 +40,20 @@ test("C1 every push does something, and who hammers like the owner did stays up"
     const other = structuredClone(ride); step(ride, { ...none, pushes: [side] }); step(other, none);
     assert.ok(ride.v > other.v && side * (ride.leanTo - other.leanTo) > 0 && ride.pushes === 2, `${side} after ${wait} steps`);
   }
+});
+
+test("G10 left, right, left, right goes straight in any rhythm", (t) => {
+  /** Metres aside after five seconds of flat, straight road, on average over twenty winds; and how often it fell. */
+  const drift = (quick, slow, first) => {
+    let sum = 0, fell = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const ride = quiet(seed), hands = gallop(quick, slow, first); ride.v = 4.5; ride.s = 20;
+      for (let i = 0; i < 5 / STEP; i++) { const x = (ride.x = bend(20)); ride.s = 20; ride.viewers = 100; step(ride, hands()); if (ride.crash) { fell += 1; break; } sum += (ride.x - x - RIDE.follows * bendTo(20) * ride.v * STEP) / 20; }
+    }
+    return { aside: Math.abs(sum), fell };
+  };
+  const seen = [[0.3, 0.3], [0.2, 0.3], [0.15, 0.3], [0.12, 0.28], [0.1, 0.3]].flatMap(([quick, slow]) => [drift(quick, slow, -1), drift(quick, slow, 1)]), most = Math.max(...seen.map((d) => d.aside));
+  t.diagnostic(`at most ${most.toFixed(2)} m aside in 5 s, falls ${seen.reduce((sum, d) => sum + d.fell, 0)} of 200`); assert.ok(most < 1); assert.ok(seen.every((d) => d.fell === 0));
 });
 
 test("E2 who never films loses the stream, on 300 of 300, also when it shouts, eats and brakes", (t) => {
@@ -166,9 +180,9 @@ test("the score is the best moment, and on arrival those who still watch", () =>
 
 test("two pushes on one side make a curve to that side", () => {
   for (const side of [-1, 1]) {
-    const ride = newRide(4); ride.things = []; ride.acts = []; ride.v = 5; ride.wind = 0;
-    for (let i = 0; i < 150; i++) step(ride, { ...none, pushes: i === 0 || i === 40 ? [side] : [] });
-    assert.ok(side * (ride.x - bend(0)) > 0.6 && !ride.crash, `${side}: ${ride.x - bend(0)}`);
+    const [ride, idle] = [0, 0].map(() => Object.assign(quiet(4), { v: 5, wind: 0 })); // the same road and wind, once without a push
+    for (let i = 0; i < 150; i++) { step(ride, { ...none, pushes: i === 0 || i === 40 ? [side] : [] }); step(idle, none); }
+    assert.ok(side * (ride.x - idle.x) > 0.6 && !ride.crash, `${side}: ${ride.x - idle.x}`);
   }
 });
 

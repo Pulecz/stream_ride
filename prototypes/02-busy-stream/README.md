@@ -32,7 +32,7 @@ Ladder row: DESIGN.md `## Prototype ladder`. It starts as a copy of `../01-one-h
 | C5 variety (headless) | each surprise and each dare turns up in at least 100 of 300 rides; never two of dare, donation and surprise at once | gift 300, film 296, rain 253, coast 210, puddle 206, goat on the bags 133 of 300; never two at once | PASS |
 | C6 device (headless) | 667 x 375 and 844 x 390 phones, a 1024 x 768 tablet, a laptop with a touch screen and a PC get the right start screen; nothing is covered, nothing scrolls | right on all five, in both languages, with cards, gifts and surprises called up one by one; pictures looked at | PASS |
 | C7 site (headless) | the folder of `make site` plays under the address path and the security rules of the site; it asks no other server and sends nothing | 19 files, 2.3 MB; two rides, no request during them, no blocked file, no bot | PASS |
-| C8 smooth (owner's ride logs) | under 1 percent of the frames take longer than 20 ms, on the PC and on a phone | not ridden yet | - |
+| C8 smooth (owner's ride logs) | under 1 percent of the frames take longer than 20 ms, on the PC and on a phone | PC, one ride: 1.28 percent of 14 272 frames. A Pixel 8a: see G11 | FAIL on the PC, one ride |
 | D1 laugh (owner) | at least one new thing made the owner laugh | - | - |
 | D2 team (owner asks them) | at least half of the team members who try it ride three times; their own score table counts the rides | - | - |
 
@@ -72,6 +72,19 @@ force, and so does the bar of E3.
 
 The album gives a reason of its own to ride again. So D2, three rides, says less about whether it is funny; its bar stays, and
 whoever asks the team asks this as well: did you ride again because it was funny, or to fill a frame?
+
+## Fourth round (from D-035 on)
+
+G10 and G11 are repairs that came before the rest of the bar; G10 was written after the fault was found, with its limit before
+the repair was measured.
+
+The first player who did not make the game got past the start screen without reading it and did not know what to do. The owner
+found that the bicycle goes aside although left and right take turns. E and F stay in force, on the new road.
+
+| Check | Target | Measured | Verdict |
+|---|---|---|---|
+| G10 steering (headless) | left and right in turn, the pause after one foot up to three times the other: under 1 m aside in 5 s on straight road, no fall, 20 winds | at most 0.57 m, 0 falls of 200; before 4.5 m and 14 falls of 20 | PASS |
+| G11 a warm phone (Pixel 8a at the cable) | after four minutes of riding, dry and in rain: under 1 percent of the frames over 20 ms (C8) | cool: 0 to 0.7 percent. Hot, 39 degrees on the skin, slowed down by Android: 0.8 to 2.3 percent in four scenes of 32 s; before 16 to 54 percent | **FAIL** when hot, PASS when cool |
 
 ## Fallback plan (pre-written)
 

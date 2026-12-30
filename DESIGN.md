@@ -91,6 +91,10 @@ A push turns the pedal by half a turn: it adds speed, and it leans the bicycle t
 Above walking speed it rights itself slowly, below it falls over by itself, so a hill is hard and a descent is easy. The same
 side twice gives half the speed, since the pedal has to come round. The load sways and adds its own wobble.
 
+**Left and right in turn go straight, in any rhythm (D-035).** A push that changes sides leans by half a turn of the crank,
+which is the same for both feet however much the rhythm limps. The bicycle takes a third of a bend by itself, and it is drawn
+where it goes, not where the road goes.
+
 ### 7.2 The stream (D-012, D-017)
 
 Viewers leak away all the time. A thing in the picture pays by its size, by how near it is to the middle and by how new it is;
@@ -154,8 +158,9 @@ Not built, each with its cost. New ideas go in here first:
   and the road. Filming it counts once it is above the hedge (7.10). Soup can be eaten from anywhere on the road.
 - **Length:** once round is about 650 m, about three minutes.
 - **Look:** comic. Dark outlines round everything that lives or moves, shadows from the sun, a sky that turns to evening with
-  stars, windows and lamps that light up, grass in the wind. All of it shapes and colours in code (D-018). A slow device gives
-  up sharpness first, then shadows, then outlines, then every second picture of the phone.
+  stars, windows and lamps that light up, grass in the wind. All of it shapes and colours in code (D-018). A slow computer
+  gives up sharpness first, then shadows, then outlines, then every second picture of the phone. A phone draws 60 pictures a
+  second and that small one every second time from the start, and gives up shadows, then outlines, then sharpness (D-036).
 
 ### 7.9 A bicycle with real physics (D-032; UNDECIDED -> S1)
 
@@ -295,6 +300,8 @@ RESOLVED <date> by <P<n> PASS|FAIL|KILLED | owner | R<n>> -> D-nnn, journal NNNN
 ### Resolved
 
 - **Q-1** RESOLVED 2026-12-28 by P1 PASS -> D-020, journal 0000. The pedals steer well enough; the road does not have to help.
+- **Q-1** RESOLVED anew 2026-12-31 by owner -> D-035, journal 0005. They did not: an uneven rhythm drifted. The road now
+  helps a little.
 
 ## Decisions ledger (LIVING, append only)
 
@@ -336,6 +343,9 @@ One row per ruling; ids never reused. Superseded rows stay, marked `superseded b
 | D-032 | 2026-12-28 | A bicycle with real physics is tried first, as spike S1 in Godot, before anything of the game moves there. If it passes, it becomes a part under the MIT licence for any game. Ruled out for now: the whole game in Godot, which would load slowly and gain no physics by itself | 7.9 | the owner, 2026-12-28 |
 | D-033 | 2026-12-30 | P2 gets a third round before the team rides: best moments that show what they name, places that move, a fall that is seen, and an album that stays on the device. Its bar is F1 to F6, written before the code. Against it: an album is a reason of its own to ride again, so D2 says less about whether it is funny. Ruled out for now: a crowd that is seen, a start by riding, a faster chat (7.7) | 7.10, Prototype ladder | the owner, 2026-12-30, from journal 0002 |
 | D-034 | 2026-12-30 | The viewer on the scooter pushes nobody, and to scream them away is right. It keeps D-015: comic, never frightening. Against it: whoever does nothing loses nothing, which no other event allows | 7.10, 7.8 | the owner, 2026-12-30, from journal 0002 |
+| D-035 | 2026-12-31 | Left and right in turn go straight in any rhythm: a push that changes sides leans by half a turn of the crank and not by the last pause. The bicycle takes 0.3 of a bend by itself and is drawn where it goes. Changes D-009 and the answer to Q-1. Ruled out: 0.6 of a bend, with which whoever never looks at the road gets round in 222 of 300 rides. Against it: with 0.3 it is still 176, before it was 99 | 7.1 | the owner, 2026-12-31, after riding; POSTMORTEM 2026-12-31 |
+| D-036 | 2026-12-31 | On phones: 60 pictures a second, the picture in the picture every second time, and shadows, outlines, sharpness go in this order; what went comes back after calm seconds. Changes the order of D-028 for phones. Ruled out: fewer points first, which gained nothing on a hot Pixel 8a (45 instead of 47 percent late). Against it: the small picture is less smooth, on cool phones too, and one phone was measured | 7.8 | the session, from G11 |
+| D-037 | 2026-12-31 | A changelog for players, `CHANGELOG.md`, in plain words and newest first, beside the game and not in it. Ruled out: a page in the game, which nobody opens between two rides. Against it: one more file to keep; `CLAUDE.md` names it | - | the owner, 2026-12-31 |
 
 ## Parity verdicts (from RESEARCH)
 
@@ -351,3 +361,6 @@ D-nnn; Makefile default target = help.
 
 Dated list of decisions undone and why (the record of where an earlier phase was wrong):
 `- <date>: <decision> reversed by <P<n> | owner | M<n>>; was <old>, now <new>; see journal <NNNN>`.
+
+- 2026-12-31: the answer to Q-1 (the road does not have to help) reversed by owner; was a lean that goes by the last pause
+  and no help in bends, now D-035; see journal 0005 and POSTMORTEM 2026-12-31.

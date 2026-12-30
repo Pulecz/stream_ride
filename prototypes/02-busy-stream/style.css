@@ -16,7 +16,7 @@ body[data-state="ride"][data-device="keys"] { cursor: none; }
 #battery { width: 36px; height: 17px; border: 2px solid #fff; border-radius: 4px; padding: 2px; } #battery i { display: block; height: 100%; background: #fff; } #battery.low i { background: #ff5b4a; }
 #nothing { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.3em; text-align: center; }
 #nothing:empty { display: none; }
-#drops { position: absolute; inset: 0; opacity: 0; backdrop-filter: blur(3px); background: radial-gradient(circle at 20% 30%, #cfeaffb0 0 4%, #0000 5%), radial-gradient(circle at 62% 22%, #cfeaffa0 0 6%, #0000 7%), radial-gradient(circle at 80% 66%, #cfeaffa0 0 5%, #0000 6%), radial-gradient(circle at 38% 74%, #cfeaff90 0 7%, #0000 8%); }
+#drops { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 20% 30%, #cfeaffb0 0 4%, #0000 5%), radial-gradient(circle at 62% 22%, #cfeaffa0 0 6%, #0000 7%), radial-gradient(circle at 80% 66%, #cfeaffa0 0 5%, #0000 6%), radial-gradient(circle at 38% 74%, #cfeaff90 0 7%, #0000 8%), #cfe4f238; }
 #cracks { position: absolute; inset: 0; width: 100%; height: 100%; } #cracks path { fill: none; stroke: #eef6ffd8; stroke-width: 0.8; vector-effect: non-scaling-stroke; stroke-width: 2px; display: none; } #cracks path.on { display: block; }
 #pedals { position: fixed; display: flex; gap: 14px; left: 42%; bottom: 20px; translate: -50% 0; pointer-events: none; }
 #pedals span { width: 3em; height: 3em; border-radius: 12px; display: grid; place-items: center; background: #10151f8c; border: 2px solid #fff9; transition: background 0.12s, scale 0.12s; } #pedals span.down { background: #f2b134; color: #201703; scale: 0.9; }

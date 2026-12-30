@@ -59,3 +59,56 @@ Short, concrete takeaways, including any prototype that should have run first.
 - Cause: node catches the signal of a plain `timeout` and never gets to act on it while a test loops.
 - Fix: `make test` of P2 ends with `timeout -k` after 120 seconds; tried on a test that never ends.
 - Lesson: a limit is `timeout -k`, and a session looks for its own programs before it closes.
+
+---
+
+## 2026-12-31 - the bicycle went aside although left and right took turns
+
+### Trigger / symptom
+The owner, after riding on a phone and on the PC: they push left and right in turn, and the bicycle keeps going too far to one
+side. The first player who did not make the game had ridden this version as well.
+
+### Timeline
+- 2026-12-28, P1: a push within 0.3 s of the last one does nothing. The owner's first ride: 191 of 526 pushes were ignored.
+- 2026-12-28, P2 (D-020, `a84d515`): every push does something. Its lean goes by the square of the time since the last push.
+  **Here the fault came in.** C1 tested it with a bot that hammers at random times, and passed.
+- 2026-12-28 and 30: two more rounds, 300 rides of each bot before every commit, all of them in an even rhythm.
+- 2026-12-30: the owner's ride on the PC, 599 pushes. The log had it: in stretches of perfect alternation one side was up to
+  79 percent of a push stronger than the other. Nobody looked.
+- 2026-12-31: the owner says it. A gallop of 0.12 and 0.28 s goes 4.5 m aside in 5 s and falls in 14 of 20 tries.
+
+### Root cause
+Two feet that share one clock. The time since the last push is short for one foot and long for the other whenever a rhythm
+limps, and squaring makes a small limp a large one. A second fault hid the first: in curves the bicycle was drawn along the
+road while it slid straight on, so what one saw never told where one was going.
+
+### Which assumptions broke
+Journal 0000: "bots ride like people". They pushed evenly, off by at most 15 percent, and that number stood in the bar of P1
+(A5) without a reason. P1 settled Q-1, "the pedals steer well enough", on one ride by the person who had the idea. C1 of P2
+should have caught it: it asked whether each push does something, and not whether left and right together do nothing.
+
+### Blast radius / recovery
+- No tag. Three rounds were balanced on it: every score, 1.4 falls a ride, the bends themselves.
+- Kept: every push does something. Gone: the square of the last pause as the measure for a change of sides.
+
+### DESIGN updates
+7.1 and D-035; Q-1 gets a note; `## Reversals`. G10 in the README of P2 with a bot that gallops.
+
+### Lessons
+- A repair for one complaint gets a test for what it could break, not only for the complaint.
+- A rhythm made by a program is no rhythm made by a hand. The logs of real rides were there; read them for patterns, not only
+  for counts.
+- What is drawn has to be where the rules say it is going. Otherwise the player learns the wrong thing and blames the hands.
+
+---
+
+## 2026-12-31 - rain in the tunnel, and a hot phone (short)
+- What failed: on a phone the game got slow after some minutes, and it seemed to be the rain. The rain also fell inside the
+  tunnel, with drops that pointed everywhere.
+- Caught by: the owner, on their phone.
+- Cause: 120 pictures a second heat a phone until Android slows it down; no test had run on a real phone in three rounds, and
+  the rain had only been looked at on open road.
+- Fix: this commit (D-036): 60 pictures a second on phones, the small picture every second time, shadows go first; no rain
+  under a roof, drops point where they fall, no blur over the lens. Hot, 0.8 to 2.3 percent of the pictures are still late
+  (bar: 1).
+- Lesson: speed on a phone is measured after minutes and with its temperature: `make phone-speed`.

@@ -1,7 +1,7 @@
 # P2. Bare `make` prints help. Everything here also runs from the root: make proto-run|proto-check|proto-test P=02-busy-stream
 SHELL := bash
 .DEFAULT_GOAL := help
-.PHONY: help run phone rides site pictures bot-rides test headless-check
+.PHONY: help run phone phone-speed rides site pictures bot-rides test headless-check
 PORT ?=
 ADDRESS ?=
 # seconds; the tests take about 15. -k kills for good: node catches the first signal, and a test that loops may never act on it
@@ -27,6 +27,9 @@ pictures: ## the picture for a card on the site: docs/pictures/card.jpg, about 3
 
 bot-rides: ## twelve whole rides of the bots with pictures, chat and numbers: build/panel/, about 3 minutes
 	@uv run --quiet --script pictures.py rides
+
+phone-speed: ## how smooth it is on a phone at the USB cable (C8), about a minute: make phone-speed ASK="--serial NAME"
+	@uv run --quiet --script phone.py $(ASK)
 
 test: ## the rules, the bots, the page without a browser, the server and the folder for the site
 	@timeout -k 5 $(LIMIT) node --test --test-reporter=spec rules.test.js page.test.js || { s=$$?; [ $$s -lt 124 ] || echo "stopped after $(LIMIT) s: a test never ends"; exit $$s; }
