@@ -229,8 +229,9 @@ In a browser Godot needs 39.5 MB for the engine alone, 10.1 MB compressed (templ
 - **Four checkpoints,** at 100, 235, 366 and 512 metres: behind the lesson, on the hill, behind the tunnel and before the
   crossing, behind the crossing. A flag stands there. When the stream dies, a new one starts at the last flag, at once.
 - **A new stream** begins with what somebody had at the flag, but with at least 100 viewers, one full bank and a phone that
-  works. It is a copy of the ride as it was, so dying gains nothing. The pictures stay in the album. The end screen says how
-  many new streams a ride took.
+  works. It is a copy of the ride as it was, so dying gains nothing. Nobody leaves in its first second, and somebody may help
+  once more, but only whoever has filmed something since the flag. The pictures, the falls and the best number stay. The end
+  screen, the list and the text for a friend say how many new streams a ride took.
 - **Nothing waits for the toilet.** Where it cannot stand, the growling belly waits, and everything else goes on.
 - **The tape is filmed by itself:** while somebody winds, the phone turns to it, and then back to where the hand points.
 - **The dish** needs half as much power, and nobody leaves faster in the tunnel than elsewhere. Boredom drives away more of them

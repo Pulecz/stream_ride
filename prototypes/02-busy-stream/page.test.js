@@ -26,6 +26,11 @@ test("the ten best rides are kept in order, all rides are counted", () => {
   assert.ok(![...store.all.values()].some((text) => text.includes("nobody")), "only the numbers are kept");
 });
 
+test("K4 a new stream is the same ride: one line in the list, no new try", () => {
+  const store = shelf(), first = addScore({ ...ride(50, 1), road: 9 }, store); assert.equal(first.at, 1); const next = addScore({ ...ride(80, 2), road: 9, again: 1 }, store, first);
+  assert.deepEqual([next.tries, next.before, next.rides, next.place], [1, 0, 1, 0]); assert.deepEqual(next.best.map((r) => [r.score, r.again]), [[80, 1]]); const other = addScore({ ...ride(60, 3), road: 9 }, store); assert.deepEqual([other.tries, other.before, other.rides], [2, 80, 2]);
+});
+
 test("G7 today's road is the same everywhere until midnight at Greenwich, and each road counts its own tries", () => {
   const noon = Date.UTC(2026, 11, 31, 12), midnight = Date.UTC(2027, 0, 1); assert.equal(today(noon), today(midnight - 1)); assert.equal(today(midnight), today(noon) + 1);
   assert.equal(new Date(dayOf(today(noon))).toISOString().slice(0, 10), "2026-12-31"); assert.equal(dayOf(DRAWN), null); assert.equal(dayOf(7), null); assert.ok(today(Date.UTC(2200, 0, 1)) < DRAWN);

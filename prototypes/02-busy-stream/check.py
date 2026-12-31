@@ -57,6 +57,12 @@ FULL = """() => { const canvas = Object.assign(document.createElement("canvas"),
   localStorage.setItem("stream-ride.album.1", JSON.stringify(album)); localStorage.setItem("stream-ride.scores.3", JSON.stringify({ rides: 1234, best: Array.from({ length: 10 }, (_, i) => ({ score: 1000 - i, viewers: 100, metres: 653, falls: 10, at: 1.79e12 })) })); }"""
 ALBUM = "() => ({ large: document.querySelectorAll('#album figure').length, full: [...document.querySelectorAll('#frames li.full img')].filter((i) => i.complete && i.naturalWidth === 320).length, fresh: document.querySelectorAll('#frames li.fresh').length, all: document.querySelectorAll('#frames li').length, size: (localStorage.getItem('stream-ride.album.1') ?? '').length, pictures: [...document.querySelectorAll('#frames img')].map((i) => i.src) })"
 EMPTY = "() => { const r = streamRide.ride; r.s = Math.max(r.s, 101); r.lessons = []; r.lesson = null; r.things = []; r.acts = []; r.act = null; r.cheek = r.owed = 0; r.nextCheek = 1e9; r.viewers = 0.001; }"  # nothing left to film, so nobody comes back; behind the first 100 metres, where they may leave
+# K4: shortly before flag n with little left; what there is after the new stream; and how long the press took to get there.
+TO_FLAG = """async ([n, flag]) => { const { bend } = await import("./rules.js"), r = streamRide.ride; r.lessons = []; r.lesson = null; r.things = r.things.filter((o) => o.s > flag + 9); r.acts = r.acts.filter((a) => a.s > flag + 9); r.act = r.crash = r.tape = null;
+  r.flag = n - 1; r.s = flag - 2; r.way = r.took = 0; r.x = bend(r.s); r.v = 5; r.lean = r.leanTo = r.sway = r.swayTo = 0; r.viewers = 60; r.battery = 0.4; r.most = 432; }"""
+BACK = "() => { const r = streamRide.ride; return { seed: r.seed, s: r.s, viewers: r.viewers, battery: r.battery, again: r.again, flag: r.flag, most: r.most, things: r.things.length, from: streamRide.log.flag }; }"
+PRESSED = "for (const type of ['keydown', 'touchstart']) addEventListener(type, () => { window.pressedAt = performance.now(); }, true);"
+RIDES_AGAIN = "streamRide.state === 'ride' && streamRide.log.ride === n && streamRide.ride.saved && streamRide.ride.steps > streamRide.ride.saved.steps && performance.now() - window.pressedAt"
 # What lies where on some roads, as text: the same in every browser and in Node, or two people would not ride the same one (G7).
 ROADS = "(R) => JSON.stringify([1, 7, 20818, 20819, 123456, 999999].map((seed) => { const r = R.newRide(seed); return [r.drawn, r.acts.map((a) => [a.what, a.s.toFixed(6)]), r.things.map((t) => [t.kind, t.s.toFixed(6), t.x.toFixed(6)])]; }))"
 LIES = "() => JSON.stringify(streamRide.ride.things.filter((t) => ['hole', 'puddle', 'soup', 'crossing'].includes(t.kind)).map((t) => [t.kind, t.s.toFixed(3), t.x.toFixed(3)]))"  # what never walks away
@@ -110,6 +116,13 @@ def looks_right(now: dict, where: str) -> None:
             must(x + near <= left or x - near >= right or y <= top or y >= bottom, f"{where}: the bicycle at {x} {y} is under the {name} {boxes[name]}")
     for (one, a), (other, b) in itertools.combinations(boxes.items(), 2):
         must(a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1], f"{where}: {one} {a} lies on {other} {b}")
+
+
+def came_back(now: dict, took: float, where: str, n: int, flag: float, road: int) -> None:
+    """K4: on the same road, at the flag, within a second, and with enough to go on."""
+    must(took < 1000, f"{where}: rides only {took:.0f} ms after the press")
+    must(now["seed"] == road and flag <= now["s"] < flag + 6 and now["viewers"] >= 95 and now["battery"] > 0.95 and now["again"] == now["flag"] == now["from"] == n and now["most"] >= 432 and now["things"] > 0, f"{where}: came back as {now}")
+    print(f"  {where}: rides after {took:.0f} ms", flush=True)
 
 
 class Chromium:
@@ -497,7 +510,12 @@ class Chromium:
             looks_right(await page.evaluate(STATE), f"{where} at {size}")
             await self.shot(page, f"chromium-{size[0]}")
         await self.end_and_again(page, where, lambda: page.keyboard.press("Space"))
-        must((await page.evaluate(STATE))["lessons"] == 5, f"{where}: whoever did not learn it is not taught again")
+        await page.evaluate(EMPTY)
+        await page.wait_for_function("() => streamRide.state === \"end\"")
+        await page.evaluate(WAIT)
+        await page.keyboard.press("KeyR")
+        await page.wait_for_function("() => streamRide.state === \"ride\" && streamRide.log.ride === 3")
+        must((await page.evaluate(STATE))["lessons"] == 5, f"{where}: whoever did not learn it is not taught again from the start")
         await page.context.close()
 
     async def lessons(self, device: str) -> None:
@@ -566,6 +584,57 @@ class Chromium:
         await (touch(width * 0.6, height * 0.4) if thumbs else page.mouse.click(width / 2, 90))
         await page.wait_for_function("() => streamRide.state === \"ride\"")
         must((await page.evaluate(STATE))["lessons"] == 0, f"{where}: teaches twice")
+        await page.context.close()
+
+    async def flags(self, means: str) -> None:
+        """K4: from each of the four flags a new stream, and from the start if one wants."""
+        width, height, thumbs, language = DEVICES["phone-small" if means == "thumbs" else "pc"]
+        where = f"flags {means}"
+        page = await self.page(where, width, height, phone=thumbs, before=PAD if means == "pad" else "", language=language)
+        wire = await page.context.new_cdp_session(page)
+
+        async def tap(name: str) -> None:
+            left, top, right, bottom = await page.evaluate("(id) => { const b = document.getElementById(id).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }", name)
+            await wire.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": (left + right) / 2, "y": (top + bottom) / 2, "id": 7}]})
+            await wire.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+        async def button(number: int) -> None:
+            await page.evaluate("(n) => { testPad.buttons[n] = { pressed: true, value: 1 }; window.pressedAt = performance.now(); }", number)
+            await page.evaluate(FRAMES)
+            await page.evaluate("(n) => { testPad.buttons[n] = { pressed: false, value: 0 }; }", number)
+
+        await page.evaluate(f"() => {{ {PRESSED} }}")
+        await {"keys": lambda: page.keyboard.press("KeyA"), "thumbs": lambda: tap("start"), "pad": lambda: button(6)}[means]()
+        await page.wait_for_function("() => streamRide.state === \"ride\"")
+        road = await page.evaluate("() => streamRide.ride.seed")
+        flags = await page.evaluate("async () => (await import('./rules.js')).FLAGS")
+        for n, flag in enumerate(flags, 1):
+            await page.evaluate(TO_FLAG, [n, flag])
+            await page.wait_for_function("(n) => streamRide.ride.flag === n && streamRide.ride.saved && !document.getElementById('act').hidden", arg=n)
+            looks_right(await page.evaluate(STATE), f"{where} {n}")
+            if n == 2:
+                await self.shot(page, f"flag-{means}")
+            await page.evaluate(EMPTY)
+            await page.wait_for_function("() => streamRide.state === \"end\"")
+            looks_right(await page.evaluate(STATE), f"{where} {n} at the end")
+            ready = await page.evaluate("() => { const b = document.getElementById('goOn'); return [document.activeElement === b, b.hidden, b.textContent]; }")
+            must(ready[:2] == [True, False] and str(flag) in ready[2], f"{where} {n}: the button for a new stream is {ready}")
+            await page.evaluate(WAIT)
+            await {"keys": lambda: page.keyboard.press("Space"), "thumbs": lambda: tap("goOn"), "pad": lambda: button(0)}[means]()
+            took = await (await page.wait_for_function(f"(n) => {RIDES_AGAIN}", arg=n + 1)).json_value()
+            came_back(await page.evaluate(BACK), took, f"{where} {n}", n, flag, road)
+        await page.evaluate(EMPTY)
+        await page.wait_for_function("() => streamRide.state === \"end\"")
+        await self.both_languages(page, f"flag-{means}-end")
+        told = await page.evaluate("() => ['table', 'rides', 'numbers'].map((id) => document.getElementById(id).textContent)")
+        lines = await page.locator("#table li").count()
+        must(await page.evaluate("() => [...document.querySelectorAll('#table span')].every((e) => e.scrollWidth <= e.clientWidth)"), f"{where}: a number in the list runs into the next one")
+        must(lines == 1 and "(+4)" in told[0] and "1" in told[1] and "4" in told[2], f"{where}: one ride with four new streams is told as {lines} {told}")
+        await page.evaluate(WAIT)
+        await {"keys": lambda: page.keyboard.press("KeyR"), "thumbs": lambda: tap("again"), "pad": lambda: page.locator("#again").click()}[means]()
+        await page.wait_for_function("(n) => streamRide.state === 'ride' && streamRide.log.ride === n", arg=len(flags) + 2)
+        now = await page.evaluate("() => { const r = streamRide.ride; return [r.seed, r.again, r.flag, r.s < 5, r.saved, r.falls.length]; }")
+        must(now == [road, 0, 0, True, None, 0], f"{where}: from the start is {now}")
         await page.context.close()
 
     async def end_and_again(self, page, where: str, press) -> None:
@@ -938,6 +1007,7 @@ CHROMIUM = {
     "acts": lambda c: [c.acts("pc"), c.acts("phone-small")],
     "card": lambda c: [c.card()],
     "ends": lambda c: [c.first_end(device) for device in DEVICES],
+    "flags": lambda c: [c.flags(means) for means in ("keys", "thumbs", "pad")],
 } | {"moments": lambda c: [c.moments(seed) for seed in SEEDS]} | {device: lambda c, device=device: [c.bot(device)] for device in DEVICES} | {f"news-{device}": lambda c, device=device: [c.news(device, "train sheep scooter eat toilet"), c.news(device, "ufo rocket wind still fast")] for device in DEVICES}
 # On a PC with a graphics card the pictures come from there; without one Chromium draws on the processor.
 DRAWS = ["--use-angle=vulkan", "--enable-features=Vulkan", "--ignore-gpu-blocklist"] if Path("/dev/dri/renderD128").exists() else ["--enable-unsafe-swiftshader"]
@@ -1035,6 +1105,21 @@ def firefox_part(driver, what: str, link: str) -> None:
         must(now["heard"] == 8 and now["s"] > 3 and now["yaw"] < -0.2, f"{where}: did not ride {now}")
         looks_right(now, where)
         driver.save_screenshot(str(BUILD / f"firefox-{what}.png"))
+        driver.execute_script(PRESSED)
+        road, flags = driver.execute_async_script("const done = arguments[0]; import('./rules.js').then(({ FLAGS }) => done([streamRide.ride.seed, FLAGS]));")
+        for n, flag in enumerate(flags, 1):
+            driver.execute_async_script(f"const done = arguments[1]; ({TO_FLAG})(arguments[0]).then(done);", [n, flag])
+            until("streamRide.ride.flag === arguments[0] && streamRide.ride.saved !== null", n)
+            driver.execute_script(f"({EMPTY})()")
+            until("streamRide.state === \"end\"")
+            driver.execute_async_script(f"const done = arguments[0]; ({WAIT})().then(done);")
+            if what == "keys":
+                key(" ")
+            else:
+                left, top, right, bottom = driver.execute_script("const b = document.getElementById('goOn').getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom];")
+                finger(((left + right) / 2 / width, (top + bottom) / 2 / height))
+            took = wait.until(lambda d: d.execute_script(f"const n = arguments[0]; return {RIDES_AGAIN}", n + 1))  # noqa: B023
+            came_back(driver.execute_script(f"return ({BACK})()"), took, f"{where} {n}", n, flag, road)
     looks_right(state(), where)
     print(f"  {where}: ok, drawn by {state()['renderer']}" if not any(f.startswith(where) for f in found) else f"  {where}: see above", flush=True)
 
@@ -1064,7 +1149,9 @@ async def main(only: list[str]) -> None:
         rides = [json.loads(file.read_text("utf-8")) for file in Path(logs).glob("*.json")]
         if only:
             sys.exit(f"only {only}: {found or 'nothing found'}")
-        must(len(rides) == 27, f"27 rides ended, {len(rides)} were written")
+        must(len(rides) == 51, f"51 streams ended, {len(rides)} were written")
+        onward = [ride for ride in rides if ride["again"]]
+        must(len(onward) == 20 and all(ride["flag"] in (1, 2, 3, 4) and ride["from"] > 0 for ride in onward), f"20 of them began at a flag, {len(onward)} say so")
         must({ride["device"] for ride in rides} == {"keys", "gamepad", "touch", "bot both", "bot road"}, "a device is missing in the logs")
     print(f"{time.monotonic() - began:.0f} s\nRESULT: {'PASS' if not found else 'FAIL'}")
     sys.exit(1 if found else 0)

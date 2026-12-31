@@ -2,7 +2,7 @@
 import * as THREE from "./vendor/three/three.module.js";
 import { bicycle, figure, GROWS, LEG, neutral, train } from "./figures.js";
 import { bake, breeze, makeBits, makeSky, outlines, toon, windy } from "./look.js";
-import { ACTS, alongTo, axes, bend, bendTo, FORK, grade, ground, HEDGE, LENGTH, middle, mix, PARTED, place, PAD, PLANET, random, RIDE, ROAD, second, signal, STEP, SEAT, seatHigh, sunHeight, sunPoint, thingPoint, TRAIN, TUNNEL } from "./rules.js";
+import { ACTS, alongTo, axes, bend, bendTo, FLAGS, FORK, grade, ground, HEDGE, LENGTH, middle, mix, PARTED, place, PAD, PLANET, random, RIDE, ROAD, second, signal, STEP, SEAT, seatHigh, sunHeight, sunPoint, thingPoint, TRAIN, TUNNEL } from "./rules.js";
 
 const V = (a) => new THREE.Vector3(...a), clamp = (v, low, high) => Math.min(high, Math.max(low, v)), UP = new THREE.Vector3(0, 1, 0);
 const LAMPS = { near: 24, off: HEDGE - 0.75 }, PARTS = 16, SEEN = 80; // the planet in sixteen slices; only those in reach are drawn, the rest is behind the edge of the world
@@ -156,9 +156,11 @@ export function makeWorld({ light: easy = false } = {}) {
   const remove = (p) => { scene.remove(p.object); if (p.track) { scene.remove(p.track); p.track.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); } };
 
   const room = (ride) => { const pads = ride.acts.filter((act) => act.pad).map((act) => act.pad); grown.clear(ride.things.filter((o) => o.kind === "rails").map((o) => o.s), pads); for (const m of mills) m.away = pads.some((pad) => pad.side === m.side && Math.abs(m.s - pad.s + 12) < 32); };
+  const posts = FLAGS.flatMap((s, i) => [-1, 1].map((side) => { const object = figure("flag"), x = bend(s) + side * (ROAD + 0.8); stand(object, s, x, soil(s, x)); scene.add(object); let cloth; object.traverse((o) => { if (o.name === "cloth") cloth = o; }); return { object, cloth, s, n: i + 1, up: 0 }; }));
   const reset = (ride) => {
+    for (const post of posts) post.up = ride.flag >= post.n ? 1 : 0;
     for (const p of props) remove(p); for (const q of loose) scene.remove(q.object); props = []; ride.things.forEach(add); room(ride);
-    loose = []; fallen = null; crankAt = 0; wetSky = dim = shake = volley = 0; lastMark = null; markPoints.fill(0); marks.geometry.attributes.position.needsUpdate = true; puffs.clear(); cubes.clear(); drops.clear(); passenger.visible = false; for (const bag of bike.bags) bag.visible = true;
+    loose = []; fallen = null; crankAt = 0; wetSky = dim = shake = volley = 0; lastMark = null; markPoints.fill(0); marks.geometry.attributes.position.needsUpdate = true; puffs.clear(); cubes.clear(); drops.clear(); passenger.visible = false; bike.bags.forEach((bag, i) => { bag.visible = i < Math.max(1, bike.bags.length - ride.lost); }); // a new stream from a flag has lost some already
   };
 
   function scatter(ride) { // the bags leave
@@ -275,7 +277,7 @@ export function makeWorld({ light: easy = false } = {}) {
       if (low < floor && bag.speed.dot(down) < 0) { bag.speed.addScaledVector(down, -1.45 * bag.speed.dot(down)).multiplyScalar(0.6); bag.spin.multiplyScalar(0.5); if (bag.speed.length() < 0.7) bag.still = true; }
     }
     if (seconds) happens(ride, s, x, seconds);
-    weather(ride, s, x, h, seconds, now); far(s, now);
+    weather(ride, s, x, h, seconds, now); far(ride, s, seconds, now);
   }
   const flat = ({ thing, object }) => stand(object, thing.s, thing.x);
 
@@ -316,7 +318,8 @@ export function makeWorld({ light: easy = false } = {}) {
     light.color.copy(now0.sun); light.intensity = between("power") * (1 - 0.45 * wetSky) * (1 - 0.8 * dim); air.color.copy(now0.air); air.groundColor.copy(now0.floor); air.intensity = between("fill") * (1 - 0.35 * dim);
     const evening = clamp((0.42 - h) / 0.3, 0, 1); grown.glass.color.setHex(0x8fc4e6).lerp(tint.setHex(0xffd35c), evening); grown.bulbs.color.setHex(0xcfd6e0).lerp(tint.setHex(0xfff0a8), evening); grown.pools.opacity = 0.7 * evening; white.color.copy(now0.low).lerp(tint.setHex(0xffffff), 0.62 + 0.3 * clamp(h, 0, 1));
   }
-  function far(s, now) {
+  function far(ride, s, seconds, now) {
+    for (const post of posts) { post.object.visible = Math.abs(post.s - s) < SEEN; if (!post.object.visible) continue; post.up += ((ride.flag >= post.n ? 1 : 0) - post.up) * (1 - Math.exp(-seconds * 6)); post.cloth.position.y = 0.75 + 2.2 * post.up; post.cloth.rotation.y = 0.35 * Math.sin(now * 3.1 + post.s); }
     grown.show(s, detail); for (const { mill, s: where, away } of mills) { mill.visible = !away && Math.abs(where - s) < SEEN; mill.traverse((o) => { if (o.name === "sails") o.rotation.z = now * 0.7; }); }
     for (const { ship, s: where, x, i } of ships) { ship.visible = Math.abs(where - s) < SEEN + 20; stand(ship, where, x + 3 * Math.sin(now * 0.1 + i), 19 + 1.2 * Math.sin(now * 0.5 + i), now * 0.05); }
     crowd.visible = s > LENGTH - 80; if (crowd.visible) { guests.forEach((g, i) => { const at0 = LENGTH + g.s; stand(dummy, at0, bend(at0) + g.x, 0.45 * Math.abs(Math.sin(now * 6 + g.hop)), g.x > 0 ? -1.2 : 1.2); dummy.scale.setScalar(g.size); dummy.updateMatrix(); crowd.setMatrixAt(i, dummy.matrix); }); crowd.instanceMatrix.needsUpdate = true; }

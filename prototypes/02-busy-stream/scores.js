@@ -19,12 +19,12 @@ export function readScores(from = store()) {
   } catch { return { rides: 0, best: [], roads: [] }; } // nothing yet, or somebody wrote something else there
 }
 
-/** Adds a ride. place: 0 for the best ever, -1 when it is not among the ten. tries, before: how often this device rode this road, and its best there until now. */
-export function addScore(ride, into = store()) {
-  const { rides, best, roads } = readScores(into), [, times = 0, before = 0] = roads.find(([road]) => road === ride.road) ?? [], tries = times + 1, kept = Object.fromEntries(NUMBERS.map((key) => [key, ride[key]]));
-  const list = [...best, kept].sort((a, b) => b.score - a.score || a.at - b.at).slice(0, MOST), all = { rides: rides + 1, best: list, roads: [...roads.filter(([road]) => road !== ride.road), [ride.road, tries, Math.max(before, ride.score)]].slice(-ROADS) };
+/** Adds a ride. place: 0 for the best ever, -1 when it is not among the ten. tries, before: how often this device rode this road, and its best there until now. last: what this gave back for the same ride before its new stream; that entry goes, and it is no new try. */
+export function addScore(ride, into = store(), last = null) {
+  const { rides, best, roads } = readScores(into), [, times = 0, top = 0] = roads.find(([road]) => road === ride.road) ?? [], tries = last ? last.tries : times + 1, before = last ? last.before : top, kept = { ...Object.fromEntries(NUMBERS.map((key) => [key, ride[key]])), again: ride.again ?? 0 };
+  const list = [...best.filter((r) => r.at !== last?.at), kept].sort((a, b) => b.score - a.score || a.at - b.at).slice(0, MOST), all = { rides: rides + (last ? 0 : 1), best: list, roads: [...roads.filter(([road]) => road !== ride.road), [ride.road, tries, Math.max(top, ride.score)]].slice(-ROADS) };
   let saved = true; try { into.setItem(KEY, JSON.stringify(all)); } catch { saved = false; }
-  return { ...all, place: list.indexOf(kept), tries, before, saved };
+  return { ...all, place: list.indexOf(kept), at: ride.at, tries, before, saved };
 }
 /** The best picture of each kind that this device has seen (D-033): { kind: { brought, picture } }, the picture a small JPEG as text. */
 export function readAlbum(kinds, from = store()) {

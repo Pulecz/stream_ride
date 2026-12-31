@@ -97,7 +97,7 @@ One line per rule; the text that binds is in `docs/rules.md`, read before the wo
 - Every prototype verdict and spike result gets a journal entry too, in plain teaching English, with its assumptions + risks.
 
 ## Tests
-- `make test`: the readers' check, the rules with 300 rides of each bot, the page without a browser, the servers; about 35 s.
+- `make test`: the readers' check, the rules with 300 rides of each bot, the page without a browser, the servers; about 80 s.
   `make check`: whole rides in Chromium and Firefox, about 60 s. Both before a commit of game code; docs-only commits run
   `make docs-check readers-check`.
 - They leave pictures in `prototypes/*/build/` (ignored by git, about 150 MB after a whole `make check`, 13 MB more

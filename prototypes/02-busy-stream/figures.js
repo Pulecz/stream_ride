@@ -172,7 +172,10 @@ const sign = () => {
     board(1.5, 0.62, 0x5cc46a, 0.95, 2.2, -0.05), point(0x5cc46a, 1.85, 2.15, -0.05), at(box(0.36, 0.08, 0.04, C.dark, 0), 0.95, 2.1, 0.21), at(box(0.14, 0.08, 0.04, C.dark, 0), 0.74, 2.14, 0.21, 0, 0, -0.7), at(box(0.14, 0.08, 0.04, C.dark, 0), 1.16, 2.14, 0.21, 0, 0, 0.7), at(ball(0.05, C.dark, 1, 1, 0.4, 0), 0.83, 2.32, 0.21), at(ball(0.05, C.dark, 1, 1, 0.4, 0), 1.07, 2.32, 0.21)); // a smile
 };
 
-const BUILD = { yeti, sign, goat, sheep, scooter, soup, puddle, hole, crossing, beyond, engine, wagon0: wagon(0xf2a03d), wagon1: wagon(0x4a90d9), wagon2: wagon(0xd8588f), ufo, rocket, hut, arch, mill, airship0: airship(0xff6f61, 0xfff1c9), airship1: airship(0x49b6ff, 0xffe066), fan0: () => fan(0), fan1: () => fan(1), fan2: () => fan(2), fan3: () => fan(3) };
+/** A checkpoint: the cloth is down until somebody has been here. */
+const flag = () => { const cloth = named("cloth", {}, at(box(0.95, 0.6, 0.05, 0x5cc46a, 0.03), 0.52, 0, 0), at(box(0.4, 0.09, 0.02, C.white, 0), 0.62, 0.03, 0.04, 0, 0, 0.8), at(box(0.2, 0.09, 0.02, C.white, 0), 0.4, -0.04, 0.04, 0, 0, -0.8), at(box(0.4, 0.09, 0.02, C.white, 0), 0.62, 0.03, -0.04, 0, 0, 0.8), at(box(0.2, 0.09, 0.02, C.white, 0), 0.4, -0.04, -0.04, 0, 0, -0.8)); return group(at(stick(0.06, 3.3, C.wood), 0, 1.65, 0), at(ball(0.11, C.yellow), 0, 3.34, 0), cloth); };
+
+const BUILD = { yeti, sign, flag, goat, sheep, scooter, soup, puddle, hole, crossing, beyond, engine, wagon0: wagon(0xf2a03d), wagon1: wagon(0x4a90d9), wagon2: wagon(0xd8588f), ufo, rocket, hut, arch, mill, airship0: airship(0xff6f61, 0xfff1c9), airship1: airship(0x49b6ff, 0xffe066), fan0: () => fan(0), fan1: () => fan(1), fan2: () => fan(2), fan3: () => fan(3) };
 const made = new Map();
 /** A figure by its name. Melted once, then only copied; parts with a material of their own get their own. */
 export function figure(kind) {

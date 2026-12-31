@@ -34,7 +34,7 @@ export const FORK = { from: 392, to: 512, wide: 13, sign: 12, holes: 7 }; // met
 export const FLAGS = [100, 235, 366, 512];
 export const DISH = { upright: 0.2, finds: 1.1, loses: 0.45, drain: 1 / 14 }; // radians; seconds to find the satellite and to lose it; banks a second, a lot more than the phone
 export const TAPE = { turns: 8, metre: 0.6, fresh: 0.7, holds: 30, each: 6, kick: 0.5, laugh: 14, old: 0.25 }; // changes of the side for a whole repair; metres of tape for each; seconds a turn is worth looking at; "good enough" holds so many metres and more for each turn (D-041)
-export const STREAM = { start: 100, leak: 3.0, bored: 1.8, shown: 0.17, leakPer: 0.006, tires: 0.9, wearsOut: 4.0, freshAgain: 0.012, again: 0.55 };
+export const STREAM = { start: 100, leak: 3.0, bored: 1.8, shown: 0.17, leakPer: 0.006, tires: 0.9, wearsOut: 4.0, freshAgain: 0.012, again: 0.55, stay: 1 };
 export const BATTERY = { banks: 3, drain: 1 / 50, charge: 0.009, chargesAbove: 4.5, wakes: 0.1 }; // banks a second; an empty one wakes the phone only when it has a little
 export const VALUE = { goat: 66, fan: 34, soup: 70, puddle: 58, sunset: 50, rider: 60, sheep: 20, scooter: 70, train: 90, ufo: 150, rocket: 230, yeti: 330, tape: 74, party: 70 }; // what is not in here cannot be filmed
 export const EASY = 100; // metres at the start without holes, without fans in the way, without falling by balance; nobody leaves the stream and no phone breaks (D-045)
@@ -187,7 +187,7 @@ export function newRide(seed, taught = true) {
     earned: { thanks: 0, scream: 0, dare: 0 },
     seed, steps: 0, s: 0, x: bend(0), v: 0, lean: 0, leanTo: 0, sway: 0, swayTo: 0, wind: 0,
     lastSide: 0, run: 0, sinceSide: [9, 9], sincePush: 9,
-    yaw: 0, pitch: 0, viewers: STREAM.start, most: STREAM.start, battery: BATTERY.banks, flat: false, cracks: 0, swap: 0, lost: 0, rescued: null, tape: null, loose: null, repairs: [], way: 0, took: 0, turns: 0, asked: false, dish: 0, wet: 0, safe: 0,
+    yaw: 0, pitch: 0, viewers: STREAM.start, most: STREAM.start, battery: BATTERY.banks, flat: false, cracks: 0, swap: 0, lost: 0, rescued: null, showed: 0, stays: 0, flag: 0, saved: null, again: 0, tape: null, loose: null, repairs: [], way: 0, took: 0, turns: 0, asked: false, dish: 0, wet: 0, safe: 0,
     crash: null, crashFresh: 1, fresh: each(1), inPicture: null, spot: null, gain: 0, shows: 0,
     pushes: 0, falls: [], filmed: { ...each(0), crash: 0 },
     things: list, over: null, noise: Math.floor(chance() * 4294967296), events: [],
@@ -470,8 +470,9 @@ const RUN = {
 
 /** Once in a ride, when it is nearly over: a viewer throws a full bank, and brings some friends. */
 function rescue(ride) {
-  if (ride.rescued !== null || ride.s < EASY || ride.crash || Object.entries(ride.filmed).reduce((sum, [kind, n]) => sum + (["crash", "tape"].includes(kind) ? 0 : n), 0) < RESCUE.shown) return;
-  const why = ride.viewers < RESCUE.below ? "viewers" : ride.battery < RESCUE.power ? "power" : ride.cracks >= NO_MORE - 1 ? "phone" : null; if (!why) return;
+  if (ride.rescued !== null || ride.s < EASY || ride.crash) return;
+  const why = ride.viewers < RESCUE.below ? "viewers" : ride.battery < RESCUE.power ? "power" : ride.cracks >= NO_MORE - 1 ? "phone" : null;
+  if (!why || filmed(ride) - ride.showed < RESCUE.shown) return;
   ride.rescued = Math.round(ride.s); ride.battery = Math.min(BATTERY.banks, ride.battery + 1); ride.flat = false; ride.owed += RESCUE.viewers; ride.events.push({ type: "rescue", why, from: Math.floor(ride.steps / 7) });
 }
 
@@ -606,13 +607,29 @@ function stream(ride) {
   ride.shows = gain; // what the picture alone brings
   const paid = ride.owed * Math.min(1, 3 * STEP); ride.owed -= paid; gain += paid / STEP;
   ride.gain = gain;
-  ride.viewers += (gain - (STREAM.leak + STREAM.leakPer * ride.viewers) * (ride.s < EASY ? 0 : 1) * (1 + STREAM.bored * (0.5 - ride.interest)) * (1 + STREAM.tires * (ride.s / LENGTH))) * STEP; // nobody leaves while you learn; tired by the road and not by the clock, so that a slow rider is not punished twice
+  ride.viewers += (gain - (STREAM.leak + STREAM.leakPer * ride.viewers) * (ride.s < EASY || ride.steps < ride.stays ? 0 : 1) * (1 + STREAM.bored * (0.5 - ride.interest)) * (1 + STREAM.tires * (ride.s / LENGTH))) * STEP; // nobody leaves while you learn, nor in the first seconds of a new stream; tired by the road and not by the clock, so that a slow rider is not punished twice
   ride.most = Math.max(ride.most, ride.viewers);
 }
 
 export const score = (ride) => Math.round(ride.most + (ride.over === "arrived" ? ride.viewers : 0));
 
 /** One step. hands: { pushes: [-1 left | 1 right, ...], yaw, pitch, voice }, the aim in radians from straight ahead. */
+/** What the phone has brought in by being pointed at something; a fall and its repair film themselves. */
+const filmed = (ride) => Object.entries(ride.filmed).reduce((sum, [kind, n]) => sum + (["crash", "tape"].includes(kind) ? 0 : n), 0);
+/** At a flag the ride is copied as it is, for a new stream from here (D-047); after a fall not before the bicycle rolls again. */
+function checks(ride) {
+  if (!(ride.s >= FLAGS[ride.flag]) || ride.crash || ride.tape) return;
+  ride.flag += 1; ride.saved = null; ride.saved = structuredClone({ ...ride, events: [] }); ride.events.push({ type: "flag", n: ride.flag });
+}
+/** A new stream from the last flag: what somebody had there, but enough of it to go on. Falls and the best moment were seen, so they stay. Who comes to a new stream is not bored yet, and may help once more, but only whoever films something from here on. */
+export function goOn({ saved, again, falls, most }) {
+  const ride = structuredClone(saved), middleOf = middle(ride, ride.s);
+  return Object.assign(ride, {
+    saved, again: again + 1, falls: structuredClone(falls), most, viewers: Math.max(STREAM.start, ride.viewers), battery: Math.max(1, ride.battery), flat: false, cracks: Math.min(ride.cracks, NO_MORE - CRASH.each), swap: 0, interest: Math.max(0.5, ride.interest), rescued: null, showed: filmed(ride), stays: ride.steps + STREAM.stay / STEP,
+    x: middleOf + clamp(ride.x - middleOf, -1.5, 1.5), v: Math.max(2.2, ride.v), lean: 0, leanTo: 0, sway: 0, swayTo: 0, wet: 0, safe: 2 * CRASH.safe,
+  });
+}
+
 export function step(ride, hands) {
   if (ride.over) return;
   ride.sincePush += STEP; ride.sinceSide[0] += STEP; ride.sinceSide[1] += STEP;
@@ -642,7 +659,7 @@ export function step(ride, hands) {
   }
   teach(ride, hands); happen(ride);
   stream(ride);
-  ride.steps += 1;
+  ride.steps += 1; checks(ride);
   if (ride.viewers <= 0) { ride.viewers = 0; ride.over = "bored"; }
   if (ride.s >= LENGTH) ride.over = "arrived";
   if (ride.over) ride.events.push({ type: "over", why: ride.over });

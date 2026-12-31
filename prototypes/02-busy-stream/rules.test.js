@@ -4,7 +4,7 @@ import { availableParallelism } from "node:os";
 import { test } from "node:test";
 import { Worker } from "node:worker_threads";
 import { gallop, hammer, metronome, monkey, person } from "./bots.js";
-import { ACTS, AIM, aimAt, another, bend, BATTERY, bendTo, clock, CRASH, DISH, FORK, HEDGE, inFork, middle, PARTED, reach, second, EASY, EVENTS, ground, inFrame, isLive, LENGTH, LESSONS, look, newRide, phone, phoneOf, PHONES, place, PLANET, RESCUE, RIDE, riderThing, ROAD, score, step, STEP, TAPE, thingPoint, time, TRAIN, VOICE } from "./rules.js";
+import { ACTS, AIM, aimAt, another, bend, BATTERY, bendTo, clock, CRASH, DISH, FLAGS, FORK, goOn, HEDGE, inFork, middle, PARTED, reach, second, EASY, EVENTS, ground, inFrame, isLive, LENGTH, LESSONS, look, newRide, phone, phoneOf, PHONES, place, PLANET, RESCUE, RIDE, riderThing, ROAD, score, step, STEP, TAPE, thingPoint, time, TRAIN, VOICE } from "./rules.js";
 
 const state = (ride) => JSON.stringify({ ...ride, events: [] });
 const none = { pushes: [], yaw: 0, pitch: 0 };
@@ -23,7 +23,8 @@ async function playAll(kinds) {
   await Promise.all(Array.from({ length: Math.max(2, Math.min(14, availableParallelism() >> 1)) }, work));
   return played;
 }
-const played = await playAll(["road", "loud", "both", "phone", "wild", "danger", "lost", "eats", "hand", "hand left"]);
+const played = await playAll(["road", "loud", "both", "phone", "wild", "danger", "lost", "eats", "hand", "hand left", "hand again", "road again", "loud again", "lost again"]);
+const alone = Object.entries(played).filter(([kind]) => !kind.endsWith(" again")).flatMap(([, rides]) => rides); // without a new stream
 const flat = (seed, hands) => { const ride = newRide(seed); ride.things = []; ride.acts = []; let worst = 0; for (let i = 0; i < 7200; i++) { ride.s = 120; ride.x = bend(120); ride.viewers = 100; step(ride, hands()); worst = Math.max(worst, Math.abs(ride.lean)); } return { ride, worst }; };
 const quiet = (seed) => Object.assign(newRide(seed), { things: [], acts: [], nextCheek: 1e9 });
 
@@ -54,7 +55,7 @@ test("G1 no lesson goes before its action was done, also for who presses anythin
     assert.deepEqual(done, LESSONS, `${kind} ${seed}`); long = Math.max(long, kind === "both" ? time(ride) : 0); all += kind === "both" ? ride.s / 60 : 0;
   }
   t.diagnostic(`a person has learnt everything after ${all.toFixed(0)} m, at the latest after ${long.toFixed(0)} s; most viewers lost before ${EASY} m in ${Object.values(played).flat().length} rides: ${Math.max(...Object.values(played).flat().map((ride) => ride.early)).toFixed(3)}`);
-  assert.ok(Object.values(played).flat().every((ride) => ride.early <= 1e-9));
+  assert.ok(alone.every((ride) => ride.early <= 1e-9));
   const nobody = newRide(1, false); for (let i = 0; i < 60 / STEP; i++) step(nobody, none); assert.equal(nobody.lesson.what, "pedal"); assert.equal(nobody.viewers, 100);
   const road = (taught) => JSON.stringify([newRide(5, taught).things, newRide(5, taught).acts.filter((act) => act.s >= EASY)]); assert.equal(road(true), road(false), "the same road for whoever learns");
 });
@@ -238,6 +239,26 @@ test("K1 whoever rides like the owner gets round in 210 to 250 of 300, on both w
   }
 });
 
+test("K2 with twelve new streams a rider like the owner gets round on nearly every road, and fewer than 90 of 300 that never film", (t) => {
+  const hand = played["hand again"], never = ["road", "loud", "lost"].map((kind) => [kind, count(played[`${kind} again`], "arrived")]), most = Math.max(...hand.filter((ride) => ride.over === "arrived").map((ride) => ride.again));
+  t.diagnostic(`hand: ${count(hand, "arrived")} of ${RIDES}, ${hand.filter((ride) => ride.again === 0).length} at the first try, ${hand.filter((ride) => ride.over === "arrived" && ride.again > 3).length} after more than three new streams, ${most} at most; never films: ${never.map(([kind, n]) => `${kind} ${n}`).join(", ")} of ${RIDES}`);
+  assert.ok(count(hand, "arrived") >= 0.98 * RIDES); for (const [kind, n] of never) assert.ok(n < 90, `${kind}: ${n}`);
+});
+
+test("K4 a new stream starts at the last flag, with enough to go on, on the same road, and dying brings nothing", () => {
+  for (const [n, flag] of FLAGS.entries()) for (const way of [1, 2]) {
+    const ride = Object.assign(newRide(30 + n), { s: flag - 1, v: 5, flag: n, viewers: 40, battery: 0.1, cracks: 5, rescued: 1, act: null, acts: [] }); ride.things = ride.things.filter((o) => o.s > flag + 9); ride.x = bend(ride.s); while (ride.flag === n) step(ride, none);
+    assert.deepEqual(ride.events.filter((e) => e.type === "flag"), [{ type: "flag", n: n + 1 }]); assert.ok(ride.saved.s >= flag && ride.saved.s < flag + 0.2 && ride.saved.saved === null);
+    const things = JSON.stringify(ride.saved.things), kept = JSON.stringify(ride.saved); ride.most = 321; ride.falls.push({ cause: "hole", s: flag + 3, t: 1 }); if (inFork(flag + 60)) ride.way = way; ride.things.length = 0; ride.over = "bored";
+    const next = goOn(ride); assert.equal(JSON.stringify(ride.saved), kept, "the copy was used up"); assert.equal(JSON.stringify(next.things), things); assert.equal(next.seed, ride.seed); assert.equal(next.over, null); if (flag < FORK.from) assert.deepEqual([next.way, next.took], [0, 0]); // the other way can be chosen again
+    assert.ok(next.viewers >= 100 && next.battery >= 1 && isLive(next) && next.cracks <= 4 && next.s === ride.saved.s && next.most === 321 && next.falls.length === ride.falls.length && next.again === 1);
+    const last = goOn(Object.assign(next, { over: "cracked" })); assert.equal(last.again, 2); assert.ok(last.viewers <= 100.01, "dying brought viewers");
+    const twin = goOn(ride), a = metronome(3), b = metronome(3), one = goOn(ride); for (let i = 0; i < 900; i++) { step(one, a()); step(twin, b()); } assert.equal(state(one), state(twin), "the same hands, the same ride");
+  }
+  for (const hole of Object.values(Array.from({ length: 200 }, (_, seed) => newRide(seed + 1).things.filter((o) => o.kind === "hole")).flat())) assert.ok(FLAGS.every((flag) => hole.s < flag || hole.s >= flag + 15), `a hole at ${hole.s}`);
+  const fell = Object.assign(quiet(5), { s: 234, x: bend(234), flag: 1, lean: 2, v: 5, rescued: 1 }); do step(fell, none); while (fell.crash || fell.tape === null); fell.s = 236; step(fell, none); assert.equal(fell.flag, 1, "no copy while something is broken");
+});
+
 test("K5 the phone films the tape by itself, wherever the hand points", (t) => {
   let least = Infinity, most = 0;
   for (const yaw of [-AIM.yaw, -1, 0, 1, AIM.yaw]) for (const pitch of [-AIM.down, 0, AIM.up]) for (const side of [-1, 1]) {
@@ -274,7 +295,7 @@ test("G6 the dish: upright and with power there is signal, else none; and rocks 
 });
 
 test("G4 three phones with two falls each, dark only for a reason, and one rescue for whoever is nearly lost", (t) => {
-  const all = Object.values(played).flat(), broken = all.filter((ride) => ride.over === "cracked");
+  const all = alone, broken = all.filter((ride) => ride.over === "cracked");
   assert.ok(broken.every((ride) => ride.falls.filter((fall) => fall.s >= EASY).length === PHONES.length * CRASH.each)); assert.ok(all.every((ride) => ride.rescued === null || ride.rescued >= EASY)); assert.ok(all.every((ride) => ride.rescues <= 1 && ride.dark === 0));
   const phones = [0, 1, 2].map((n) => played.both.filter((ride) => ride.phone === n).length);
   t.diagnostic(`who does everything ends with phone 1, 2, 3: ${phones.join(", ")}; a rescue in ${played.both.filter((ride) => ride.rescued !== null).length} of ${RIDES}, with eyes on the phone only ${played.phone.filter((ride) => ride.rescued !== null).length}; seconds without power ${(played.both.reduce((sum, ride) => sum + ride.without, 0) / RIDES).toFixed(1)}, banks left ${(played.both.reduce((sum, ride) => sum + ride.battery, 0) / RIDES).toFixed(2)} of ${BATTERY.banks}`);

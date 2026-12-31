@@ -5,6 +5,9 @@ For people who play. Newest day first. How and why each thing was done stands in
 
 ## 2026-12-31
 
+- **Four checkpoints.** When the stream dies, a new one starts at the last flag: Space, the lower button of a gamepad, or the
+  large button on a phone. You come back with at least 100 viewers, a full battery bank and a phone that works. R starts the
+  road from the beginning. The end says how many new streams you needed.
 - **It is easier to get round.** Viewers have more patience as long as you show them something, the dish needs half the power,
   and no hole waits right behind the tunnel any more. A second fall is less funny than the first.
 - **The phone films the duct tape by itself.** You only wind.

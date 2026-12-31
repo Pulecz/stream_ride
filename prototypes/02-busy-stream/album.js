@@ -15,6 +15,8 @@ export function makeAlbum(wide = 320, high = 201) {
   const close = () => { if (shot?.canvas && shot.brought > (kept.get(shot.kind)?.brought ?? 1)) kept.set(shot.kind, shot); shot = null; };
   return {
     clear() { kept = new Map(); shot = null; last = -1; was = 0; },
+    /** A new stream from a flag: the clock of the ride goes back, the pictures stay. */
+    goOn(ride) { close(); last = -1; was = time(ride); },
     /** Every frame, before drawing: is this a picture worth keeping? */
     wants(ride, now) {
       const at = time(ride), seconds = at - was; was = at; // the time of the ride, not of the screen

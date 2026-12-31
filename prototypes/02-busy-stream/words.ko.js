@@ -26,12 +26,13 @@ export const words = {
   done: "성공!", missed: "늦었어요.", lost: { toilet: "늦었어요. 이런.", scooter: "손을 흔들며 지나가요.", train: "차단기에 부딪혔어요." },
   paused: "잠시 멈췄어요. 페달을 밟으면 계속해요.", sideways: "폰을 가로로 돌려 주세요.",
   ends: { bored: "이제 아무도 안 봐요", cracked: "폰 세 개가 모두 깨졌어요", arrived: "행성 한 바퀴 완주!" },
-  score: "점수", newBest: "신기록!", roadBest: "이 길의 내 최고 기록!", road: { today: "오늘의 길", day: (day) => `${day}의 길`, other: (n) => `${n}번 길` }, tries: (n, best) => (n === 1 ? "첫 도전" : `${n}번째 도전, 이전 최고: ${best}`), numbers: (ride) => `최고 ${ride.most}명, 마지막 ${ride.viewers}명 시청. ${ride.length}m 중 ${ride.metres}m, 넘어진 횟수: ${ride.falls}${ride.tape ? `, 덕트 테이프 ${ride.tape}m` : ""}.`,
+  score: "점수", newBest: "신기록!", roadBest: "이 길의 내 최고 기록!", road: { today: "오늘의 길", day: (day) => `${day}의 길`, other: (n) => `${n}번 길` }, tries: (n, best) => (n === 1 ? "첫 도전" : `${n}번째 도전, 이전 최고: ${best}`), numbers: (ride) => `최고 ${ride.most}명, 마지막 ${ride.viewers}명 시청. ${ride.length}m 중 ${ride.metres}m, 넘어진 횟수: ${ride.falls}${ride.tape ? `, 덕트 테이프 ${ride.tape}m` : ""}${ride.again ? `, 새 방송 ${ride.again}번` : ""}.`,
   pictures: "최고의 순간", kinds: { goat: "염소", fan: "팬", soup: "수프", puddle: "물웅덩이", sunset: "노을", rider: "승객", crash: "꽈당", sheep: "양", scooter: "스쿠터", train: "기차", ufo: "UFO", rocket: "로켓", yeti: "예티", tape: "덕트 테이프", party: "결승선" },
   album: (n, all) => `앨범: ${all}장 중 ${n}장`, fresh: "새 사진", noRoom: "앨범을 저장할 공간이 없어요.",
   best: "이 기기의 최고 기록", rides: (n) => `지금까지 ${n}번 탔어요`, falls: "꽈당", noStore: "이 브라우저는 점수를 저장하지 않아요.",
   again: "같은 길 다시", another: "다른 길", today: "오늘의 길", againHow: { keys: "스페이스: 같은 길. N: 다른 길. M: 소리.", gamepad: "아래 버튼: 같은 길. 위 버튼: 다른 길.", touch: "" },
+  flag: "체크포인트!", goOn: (metres) => `${metres}m부터 새 방송`, fromStart: "처음부터", goOnHow: { keys: "스페이스: 마지막 깃발부터 새 방송. R: 처음부터. N: 다른 길. M: 소리.", gamepad: "아래 버튼: 마지막 깃발부터 새 방송. 위 버튼: 다른 길.", touch: "" },
   share: "친구에게 복사하기", copied: "복사했어요. 이제 붙여 넣으세요.", copyIt: "이 글을 복사하세요:", news: "새 소식", made: "어떻게 만들었나", wiki: "직접 만들기: 위키", source: "소스 코드", feedback: "피드백",
-  letter: { asks: "잘못된 점, 부족한 점, 마음에 드는 점을 알려 주세요", who: "팀이 이 페이지의 주소와 함께 읽습니다. 이름 없이 답변과 함께 \"새 소식\" 페이지에 실릴 수 있어요.", send: "보내기", leave: "그만두기", empty: "먼저 내용을 적어 주세요.", moment: "잠시만요.", sent: "보냈어요. 고마워요.", many: "한꺼번에 너무 많아요. 잠시 후 다시 해 주세요.", later: "지금은 응답이 없어요. 나중에 다시 해 주세요." }, text: (ride) => `Stream Ride. ${ride.road}: ${ride.score}점, ${ride.length}m 중 ${ride.metres}m, 넘어진 횟수: ${ride.falls}, 도전: ${ride.tries}번. 더 잘할 수 있어요?`, unwritten: "이 기록은 저장되지 않았어요. 서버가 답하지 않아요.",
+  letter: { asks: "잘못된 점, 부족한 점, 마음에 드는 점을 알려 주세요", who: "팀이 이 페이지의 주소와 함께 읽습니다. 이름 없이 답변과 함께 \"새 소식\" 페이지에 실릴 수 있어요.", send: "보내기", leave: "그만두기", empty: "먼저 내용을 적어 주세요.", moment: "잠시만요.", sent: "보냈어요. 고마워요.", many: "한꺼번에 너무 많아요. 잠시 후 다시 해 주세요.", later: "지금은 응답이 없어요. 나중에 다시 해 주세요." }, text: (ride) => `Stream Ride. ${ride.road}: ${ride.score}점, ${ride.length}m 중 ${ride.metres}m, 넘어진 횟수: ${ride.falls}, 도전: ${ride.tries}번${ride.again ? `, 새 방송: ${ride.again}번` : ""}. 더 잘할 수 있어요?`, unwritten: "이 기록은 저장되지 않았어요. 서버가 답하지 않아요.",
 };
 
