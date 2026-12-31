@@ -10,8 +10,7 @@
 - **Tag:** none
 
 > The first people rode who did not make the game, and the owner rode on a phone. Two questions came back: is the rain too
-> much
-> for a phone, and why does the bicycle keep going left or right? Both had another answer than expected.
+> much for a phone, and why does the bicycle keep going left or right? Both had another answer than expected.
 
 ## What + why
 **The steering drifted.** How far a push leans the bicycle went by the square of the time since the last push. That was the

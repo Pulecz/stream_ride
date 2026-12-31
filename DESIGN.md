@@ -338,7 +338,6 @@ RESOLVED <date> by <P<n> PASS|FAIL|KILLED | owner | R<n>> -> D-nnn, journal NNNN
   P2, the owner and the team play both. Refs - P1.
 - **Q-3** OPEN, owner - Who writes the chat? A chat that repeats itself is dead after two minutes. Lean - somebody who watches
   such streams. Evidence - -> owner, after P2. Refs - R3.
-- **Q-5** OPEN, owner - The name. Lean - after P2. Evidence - -> owner. Refs - D-007.
 - **Q-6** OPEN, owner - Does the whole game move to Godot? Lean - not before P2 has its verdict and S1 its answer; the team
   plays in a browser and on phones. Evidence - S1, P2. Refs - D-003, D-032.
 
@@ -347,6 +346,8 @@ RESOLVED <date> by <P<n> PASS|FAIL|KILLED | owner | R<n>> -> D-nnn, journal NNNN
 - **Q-1** RESOLVED 2026-12-28 by P1 PASS -> D-020, journal 0000. The pedals steer well enough; the road does not have to help.
 - **Q-1** RESOLVED anew 2026-12-31 by owner -> D-035, journal 0005. They did not: an uneven rhythm drifted. The road now
   helps a little.
+- **Q-5** RESOLVED 2026-12-31 by owner -> D-038, journal 0017. The name stays Stream Ride. No game with that title was found
+  (R9); the registers of trade marks were not searched.
 
 ## Decisions ledger (LIVING, append only)
 
@@ -360,7 +361,7 @@ One row per ruling; ids never reused. Superseded rows stay, marked `superseded b
 | D-004 | 2026-12-28 | Dependency: three.js 0.188.0 (MIT), its two files `three.module.js` and `three.core.js` copied unchanged into the prototype with the licence, the archive checked against npm's sha512. Tests only: playwright 1.63.0 and selenium 4.55.0 through `uv run --script`, with the system's Chromium and Firefox. The server is Python's standard library | 6 | the plan of 2026-12-28, approved by the owner |
 | D-005 | 2026-12-28 | Licence: code GPL-3.0-or-later (`LICENSE`); documents, data and assets made for the game CC-BY-SA-4.0 (`LICENSE-CONTENT`) | 3 | the plan of 2026-12-28, approved by the owner |
 | D-006 | 2026-12-28 | An original game that follows no other one. Never used: names, looks, sounds and texts of the games in section 1 | 1, 2 | the plan of 2026-12-28, approved by the owner; R1, R2 |
-| D-007 | 2026-12-28 | "Stream Ride" is a codename, never a public title | 1 | the plan of 2026-12-28, approved by the owner |
+| D-007 | 2026-12-28 | superseded by D-038: "Stream Ride" is a codename, never a public title | 1 | the plan of 2026-12-28, approved by the owner |
 | D-008 | 2026-12-28 | One hand pedals, the other aims the phone, both all the time. The signal to stream is always a must | 1, 7.1 | the owner, 2026-12-28 |
 | D-009 | 2026-12-28 | The pedals steer: every push on A leans the bicycle left, every push on D leans it right; an even rhythm goes straight, two on one side make a curve, too many make a fall | 7.1 | the owner, 2026-12-28 |
 | D-010 | 2026-12-28 | Playable on a phone from the first prototype: held sideways, left thumb pedals, right thumb aims. A gamepad too, with the shoulder buttons and the right stick | 3, 7.1 | the owner, 2026-12-28 |
@@ -403,7 +404,6 @@ One row per ruling; ids never reused. Superseded rows stay, marked `superseded b
 | D-047 | 2026-12-31 | Four checkpoints; after the end of a stream a new one starts at the last flag, from a copy of the ride. Ruled out: a number of tries, since the ride is short; going on where one died, since that is where it was lost. Against it: dying gets cheap, and that a boring stream dies is the point of the game. If nobody minds it any more, the flags go further apart | 7.12 | the owner, 2026-12-31 |
 | D-048 | 2026-12-31 | The phone films the duct tape by itself while somebody winds. Changes D-041, by which the other hand films it. Ruled out: an arrow to the edge of the screen, one more thing to read right after a fall. Against it: the second hand has nothing to do for two seconds | 7.12 | the owner, 2026-12-31 |
 | D-049 | 2026-12-31 | On a computer the page draws everything again when drawing less has not made a frame at least 8 percent faster, and what went after a real load comes back, each time after a longer wait. Changes D-028 for computers; phones stay with D-036, since less drawing cools them. Ruled out: never drawing less on a computer, since a weak one needs it. Against it: a weak computer whose frames are late for two reasons may get the full picture and stay jerky | 7.8 | the session, from the owner's logs of 2026-12-31 (C8) |
-
 | D-050 | 2026-12-31 | GitHub Pages shows the game to everybody, with the wiki beside it, from the branch `gh-pages`; `make pages` fills it from committed files and pushes nothing. There the end leads to the change log and the code on GitHub, and there is no feedback button, since GitHub runs no program that takes a text. Ruled out: an action of GitHub that builds it, since the wiki is built elsewhere and nothing should appear before the owner pushes. Against it: two places to keep up to date, the site and this one, and the branch grows by up to 2 MB each time | 2 | the plan of 2026-12-31, approved by the owner |
 
 ## Parity verdicts (from RESEARCH)
@@ -421,5 +421,6 @@ D-nnn; Makefile default target = help.
 Dated list of decisions undone and why (the record of where an earlier phase was wrong):
 `- <date>: <decision> reversed by <P<n> | owner | M<n>>; was <old>, now <new>; see journal <NNNN>`.
 
+- 2026-12-31: D-007 reversed by owner; was a codename that is never public, now the name (D-038); see journal 0017.
 - 2026-12-31: the answer to Q-1 (the road does not have to help) reversed by owner; was a lean that goes by the last pause
   and no help in bends, now D-035; see journal 0005 and POSTMORTEM 2026-12-31.

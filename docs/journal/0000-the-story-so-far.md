@@ -9,8 +9,7 @@
 - **Tag:** none
 
 > The game was made in one day in a repository that only the owner reads. This entry carries over what matters of it, because
-the
-> older entries stay there (D-030).
+> the older entries stay there (D-030).
 
 ## What + why
 **The idea** was a comic bicycle trip that is streamed live. Before any code four games were read about. The useful one is

@@ -3,7 +3,7 @@
 - **Date:** 2026-12-31
 - **Commits:** `this commit`
 - **Tier:** 2
-- **IDs:** P2, C8, K6, R6 to R9, T-004, T-021
+- **IDs:** P2, C8, K6, R6 to R9, Q-5, T-004, T-021
 - **Decisions:** D-038, D-050
 - **Done when:** README, CONTRIBUTING and SECURITY speak to strangers, and a search for patents and for the name is written down
 - **Tag:** none
@@ -21,6 +21,8 @@ belong to someone. Seven searches on 2026-12-31, four about patents and three ab
 patents were then read at Google Patents. R6 to R9 in `RESEARCH.md` say what was found: numbers, holders, whether the page calls
 them alive, and what the claims are about. **No conclusion is drawn from it**, since that is a lawyer's work. The registers of
 trade marks and the patent offices' own searches were not used.
+
+**The name** was only a codename until now (D-007). The owner keeps it, so Q-5 is answered.
 
 **The ride.** One, on a computer: 653 metres in 158 seconds, two falls, at best 795 viewers, 1222 points, no new stream. 2.8
 percent of the frames were late. The game drew less, saw that this gained nothing and gave everything back, once, as D-049 says.

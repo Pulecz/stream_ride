@@ -12,8 +12,8 @@ nothing else holds. Then read `CLAUDE.local.md` if it is there (the owner's copy
 
 ## Project
 You ride an overloaded bicycle once round a small planet, one hand on the pedals, one on the phone, live the whole time. When
-the stream is boring it dies (D-008, D-012). The pedals steer (D-009). PC and phone (D-010). Codename Stream Ride (D-007), an
-original game (D-006). **Everything in this repository is written for strangers and read by everybody (D-038).**
+the stream is boring it dies (D-008, D-012). The pedals steer (D-009). PC and phone (D-010). The name stays Stream Ride
+(D-038), an original game (D-006). **Everything in this repository is written for strangers and read by everybody (D-038).**
 
 **Status (2026-12-31):** the second prototype has its fifth round (D-046 to D-049). The owner got round at the first try; people
 who did not make it have not ridden yet (T-006, H-2). The repository is ready to be public, the switch is the owner's (T-021,
@@ -115,10 +115,10 @@ re-read a file before acting on it, a `*_handoff.md` above all.
 
 ## Layout
 - `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `AGENTS.md`, `.github/`, `repo.toml`: for readers. `.release-check`: what the
-  scan before a release accepts, a reason each; the branch `gh-pages` is only ever made by `make pages` (D-050). `docs/pictures/`: pictures of the game,
-  both by `make -C prototypes/02-busy-stream pictures`.
+  scan before a release accepts, a reason each; the branch `gh-pages` is only ever made by `make pages` (D-050).
+  `docs/pictures/`: pictures of the game, both by `make -C prototypes/02-busy-stream pictures`.
 - `CHANGELOG.md`: a line for whatever players notice, in the same commit (D-037).
 - `DESIGN.md` (ledgers), `RESEARCH.md` (claims `R<n>`), `POSTMORTEM.md`, `JOURNAL.md` + `docs/journal/`, `TASKS.md`,
   `TODO_human.md`, `spikes/`, `prototypes/NN-slug/`.
-- `standard.toml` (settings, `make settings`), `standard.mk`, `release.mk`, `scripts/check-standard.sh`, `scripts/commit-msg.sh`,
-  `docs/rules.md`: the standard's own files, never edited here. `scripts/readers_check.py`: ours.
+- `standard.toml` (settings, `make settings`), `standard.mk`, `release.mk`, `scripts/check-standard.sh`,
+  `scripts/commit-msg.sh`, `docs/rules.md`: the standard's own files, never edited here. `scripts/readers_check.py`: ours.
