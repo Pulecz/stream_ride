@@ -80,7 +80,8 @@ PIXELS = """() => { let T = null, to = null; const wide = 120, high = 75, old = 
   const part = (g, kind) => { if (kind === "crash") return "-"; to ??= new T.WebGLRenderTarget(wide, high);
     if (kind === "sunset") { const { u, w } = g.ride.spot, at = 4 * (wide * Math.floor(high * (w + 1) / 2) + Math.floor(wide * (u + 1) / 2)), whole = small(g), hides = g.world.scene.children.filter((o, i) => i && o.visible && !o.isLight); for (const o of hides) o.visible = false; const sky = small(g); for (const o of hides) o.visible = true; return Math.abs(whole[at] - sky[at]) + Math.abs(whole[at + 1] - sky[at + 1]) < 24 ? "-" : 0; } // nothing but sky where the sun is
     const things = g.world.shown(kind), whole = small(g); for (const o of things) o.visible = false; const rest = small(g); for (const o of things) o.visible = true;
-    let n = 0; for (let i = 0; i < whole.length; i += 4) if (Math.abs(whole[i] - rest[i]) + Math.abs(whole[i + 1] - rest[i + 1]) + Math.abs(whole[i + 2] - rest[i + 2]) > 24) n++; return Math.round(1000 * n / (wide * high)) / 10; };
+    let n = 0; for (let i = 0; i < whole.length; i += 4) if (Math.abs(whole[i] - rest[i]) + Math.abs(whole[i + 1] - rest[i + 1]) + Math.abs(whole[i + 2] - rest[i + 2]) > 24) n++; if (!n) (globalThis.unseen ??= {})[kind] = { things: things.length, empty: whole.every((v) => v === 0), lost: g.renderer.getContext().isContextLost(), level: g.quality.level, tape: g.ride.tape && { ...g.ride.tape }, spot: g.ride.spot, yaw: g.ride.yaw, pitch: g.ride.pitch, s: g.ride.s, lens: g.lens.position.toArray(), picture: Array.from(whole) }; // for whoever has to find out why
+    return Math.round(1000 * n / (wide * high)) / 10; };
   CanvasRenderingContext2D.prototype.drawImage = function (...a) { old.apply(this, a); const g = globalThis.streamRide; if (a.length === 9 && g?.ride.inPicture && T) { const all = part(g, g.ride.inPicture), k = g.renderer.getPixelRatio(), { width, height } = document.getElementById("phone").getBoundingClientRect(); this.canvas.seenPart = all === "-" ? all : Math.round(10 * all * (width * height * k * k) / (a[3] * a[4])) / 10; } }; }"""
 found: list[str] = []
 
@@ -278,6 +279,10 @@ class Chromium:
         await page.wait_for_function("() => streamRide.state === \"end\"", timeout=90_000)
         seen = await page.evaluate("() => streamRide.pictures.map((p) => [`${p.kind} +${Math.round(p.brought)}`, p.canvas.seenPart])")  # all of them, since all go into the album
         must(len(seen) >= 3, f"{where}: too few pictures {seen}")
+        if any(part == 0 for _, part in seen):  # seen once in many runs, only while everything runs at once: keep what is needed to find the reason
+            why = {name: value for name, value in (await page.evaluate("() => globalThis.unseen")).items() if any(part == 0 and shown.split(" +")[0] == name for shown, part in seen)}
+            (BUILD / f"unseen-{seed}-{int(time.time())}.json").write_text(json.dumps(why), "utf-8")
+            print(f"  {where}: {({name: {key: value for key, value in one.items() if key != 'picture'} for name, one in why.items()})}", flush=True)
         for name, part in seen:
             must(part == "-" or (part or 0) >= 1, f"{where}: {name} is not on its picture, {part} percent of it")
         print(f"  {where}: {', '.join(f'{name} {part}' for name, part in seen)} percent of the picture", flush=True)

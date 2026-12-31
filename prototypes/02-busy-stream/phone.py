@@ -34,6 +34,7 @@ SCENES = {
     "rain": "r.act ??= { what: 'rain', at: 0 }; if (r.act.at > 5) r.act.at = 0.5",
     "rain, no drops": "r.act = null; r.wet = 3",
     "fireworks": "r.wet = 0; g.world.hear(r, { type: 'got' })",
+    "crossing": "r.wet = 0; r.dish = 1; if (r.s < 425 || r.s > 480) { Object.assign(r, { s: 430, x: -5, way: 2, took: 2, turns: 1, asked: true }); r.things.push({ kind: 'yeti', s: 452, x: -17.5, high: 0, fresh: 1, seen: 0, passed: false }); }",
 }
 BEGIN = """(async () => {
   await document.documentElement.requestFullscreen(); await screen.orientation.lock("landscape").catch(() => {});

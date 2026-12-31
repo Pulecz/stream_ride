@@ -5,7 +5,7 @@
 # ///
 """Pictures of the game for people to look at. A bot rides, the ride is held still, Chromium takes the picture.
 
-    pictures.py card     docs/pictures/card.jpg, for a small card on the site that leads to the game
+    pictures.py card     docs/pictures/card.jpg, for a small card on the site that leads to the game, and crossing.jpg, for the README
     pictures.py rides    build/panel/: whole rides of every bot in the speed of a person, with pictures of what happened,
                          the chat, and the numbers, for people who judge the game without playing it; about 3 minutes
 
@@ -29,12 +29,17 @@ PICTURES = check.HERE.parents[1] / "docs" / "pictures"
 CARD = (1280, 720)
 MOST = 150_000  # bytes of the card
 WINDOW = (864, 486)  # smaller than the card and drawn finer, so that the chat is still seen as chat on a card 230 wide; lower than 481 it would be the layout of a phone
-MOMENT = {"seed": 21, "metres": 75, "steps": 60}  # of twelve tries the one with the rider on the road and nothing under the chat but sky and a tree
+MOMENT = {"seed": 9, "metres": 75, "steps": 60}  # of eight tries the one with the rider on the road and nothing under the chat but sky and a tree
+CROSSING = {"seed": 30, "metres": 60, "steps": 330}  # the yeti in full height, in the phone too, and both roads
 HIDE = "(ids) => { for (const id of ids) document.getElementById(id).style.visibility = \"hidden\"; }"
 # Sheep have been on the road for so many steps: then they are behind the rider and in the phone, and the ride stands still.
 FLOCK = """(steps) => { const r = streamRide.ride, a = r.act; if (r.crash) throw new Error("fell"); if (a?.what !== "sheep") return false;
   if (globalThis.since === undefined) { if (!a.flock.some((o) => Math.abs(o.x - r.x) < 2)) return false; globalThis.since = r.steps; }
   if (r.steps < globalThis.since + steps) return false; streamRide.hold = true; return true; }"""
+# On the dangerous way, short before the rocks begin; and then the yeti has been there for so many steps.
+FORK = """async () => { const R = await import("./rules.js"), r = streamRide.ride; Object.assign(r, { act: null, acts: [], rest: 0, viewers: 420, battery: 2.6, rescued: 1, crash: null, lean: 0, leanTo: 0, v: 5, belly: null, wet: 0, cracks: 0, rider: null, s: R.PARTED.from - 6, way: 2, asked: true }); r.x = R.second(r.s) - 0.3;
+  for (const o of r.things) if (o.kind === "hole" && o.s < R.PARTED.from + 24) o.passed = o.gone = true; }"""
+YETI = """(steps) => { const r = streamRide.ride, a = r.act; if (r.crash) throw new Error("fell"); if (a?.what !== "yeti" || a.at * 120 < steps || r.inPicture !== "yeti") return false; streamRide.hold = true; return true; }"""
 
 BOTS = ("both", "calm", "wild", "loud", "phone", "road")
 SEEDS = {"pc": 7, "phone": 21}  # one seed is one ride, whatever it is drawn on: two seeds show more
@@ -77,17 +82,20 @@ def size_of(jpeg: bytes) -> tuple[int, int]:
     raise SystemExit("that is no JPEG")
 
 
-async def card(each: check.Chromium, out: Path, window: tuple[int, int] = WINDOW, *, seed: int, metres: int, steps: int) -> None:
-    """metres: where the sheep are called up. Until then the ride is an ordinary one."""
-    page = await each.page("card", *window, f"?bot=both&seed={seed}", scale=CARD[0] / window[0])
+async def card(each: check.Chromium, out: Path, window: tuple[int, int] = WINDOW, *, seed: int, metres: int, steps: int, what: str = "sheep") -> None:
+    """metres: where the sheep or the yeti are called up. Until then the ride is an ordinary one."""
+    page = await each.page("card", *window, f"?bot={'both' if what == 'sheep' else 'danger'}&seed={seed}", scale=CARD[0] / window[0])
     await page.evaluate(HIDE, ["pedals", "brake", "voice", "bubble"])
     await page.wait_for_function("(m) => { if (streamRide.ride.crash) throw new Error('fell'); return streamRide.ride.s > m; }", arg=metres, timeout=60_000)  # so far the chat has filled by itself
-    await page.evaluate(check.CALL, "sheep")
-    await page.wait_for_function(FLOCK, arg=steps)
+    if what == "sheep":
+        await page.evaluate(check.CALL, "sheep")
+    else:
+        await page.evaluate(FORK)
+    await page.wait_for_function(FLOCK if what == "sheep" else YETI, arg=steps)
     await page.evaluate(check.FRAMES)
     seen = await page.evaluate("""() => ({ live: document.getElementById("live").textContent, chat: document.querySelectorAll("#chat li").length, act: document.getElementById("act").hidden ? "" : document.getElementById("ask").textContent,
       cracks: document.querySelectorAll("#cracks .on").length, inPicture: streamRide.ride.inPicture })""")
-    check.must(seen["live"] == "LIVE" and seen["chat"] >= 3 and seen["act"].startswith("Sheep!") and seen["cracks"] == 0 and seen["inPicture"] == "sheep", f"card: not what was ordered {seen}")
+    check.must(seen["live"] == "LIVE" and seen["chat"] >= 3 and seen["act"].startswith({"sheep": "Sheep!", "yeti": "What is behind"}[what]) and seen["cracks"] == 0 and seen["inPicture"] == what, f"card: not what was ordered {seen}")
     for quality in range(92, 60, -4):
         jpeg = await page.screenshot(type="jpeg", quality=quality)
         if len(jpeg) < MOST:
@@ -135,7 +143,7 @@ async def main(parts: list[str]) -> None:
     if parts == ["card"]:
         with tempfile.TemporaryDirectory(prefix="logs") as logs:
             async with chromium(Path(logs)) as each:
-                await card(each, PICTURES / "card.jpg", **MOMENT)
+                await asyncio.gather(card(each, PICTURES / "card.jpg", **MOMENT), card(each, PICTURES / "crossing.jpg", **CROSSING, what="yeti"))
     elif parts == ["rides"]:
         await rides(check.BUILD / "panel")
     else:

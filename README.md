@@ -3,7 +3,7 @@
 You ride an overloaded bicycle once round a small planet, and you are live the whole time. One hand pedals and steers, the
 other aims the phone. Only what the phone shows brings viewers. When nobody watches any more, the ride is over.
 
-![The rider on the road beside a goat; the phone in the corner shows the goat](docs/pictures/goat.jpg)
+![The rider on the dangerous road, a yeti waving behind the rocks; the phone in the corner films it](docs/pictures/crossing.jpg)
 
 It was vibecoded: pulec had it written by Claude Opus 5.6. No human wrote the code line by line, so treat it as something that
 may hold mistakes. It is an early version. **Shapes, sounds and chat are placeholders** until people make them, and nobody has
@@ -31,8 +31,9 @@ make play-phone    # for a phone in the same home network, prints a QR code
 | brake, hold it | `S` | left stick back | "Brake" |
 | scream, say thank you | space or click | lower button | the big button |
 
-`M` turns the sound off. Nothing you do is sent anywhere. `make play` writes a log of each ride into `prototypes/*/logs/`, on
-your computer only.
+After a fall the two pedals wind the duct tape. `M` turns the sound off. Nothing you do is sent anywhere, except what you write
+into "Feedback" at the end and send off; that button is only there where the site has somebody who reads it. `make play` writes
+a log of each ride into `prototypes/*/logs/`, on your computer only.
 
 ## Tell us
 

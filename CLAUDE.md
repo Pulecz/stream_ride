@@ -15,9 +15,9 @@ You ride an overloaded bicycle once round a small planet, one hand on the pedals
 stream is boring it dies (D-008, D-012). The pedals steer (D-009). PC and phone (D-010). Codename Stream Ride (D-007), an original
 game (D-006). **Everything in this repository is read by a small team, and by everybody one day (D-031).**
 
-**Status (2026-12-30):** the second prototype has its third round (best moments that show what they name, places that move, an album
-that stays on the device; D-033) and waits for the first rides of the owner and the team (T-006, H-2). Then a bicycle with real
-physics as spike S1 (T-008).
+**Status (2026-12-31):** the second prototype has its fourth round (it teaches while one rides, three phones and battery banks, duct
+tape, a crossing with a dish, today's road, an end screen that leads on; D-038 to D-045) and waits for rides of the owner and the
+team (T-006, H-2). Then the repository becomes public (T-021), then a bicycle with real physics as spike S1 (T-008).
 
 ## Self-test (before the first edit of a session)
 Answer from the docs, not from memory; a miss means re-read, not edit.
@@ -97,10 +97,10 @@ One line per rule; the text that binds is in `docs/rules.md`, read before the wo
 - Every prototype verdict and spike result gets a journal entry too, in plain teaching English, with its assumptions + risks.
 
 ## Tests
-- `make test`: the readers' check, the rules with 300 rides of each bot, the page without a browser, the servers; about 20 s.
-  `make check`: whole rides in Chromium and Firefox, about 50 s. Both before a commit of game code; docs-only commits run
+- `make test`: the readers' check, the rules with 300 rides of each bot, the page without a browser, the servers; about 35 s.
+  `make check`: whole rides in Chromium and Firefox, about 60 s. Both before a commit of game code; docs-only commits run
   `make docs-check readers-check`.
-- They leave pictures in `prototypes/*/build/` (ignored by git, about 70 MB after a whole `make check`, 13 MB more
+- They leave pictures in `prototypes/*/build/` (ignored by git, about 150 MB after a whole `make check`, 13 MB more
   after `bot-rides`).
 
 # Compact instructions
@@ -113,7 +113,7 @@ re-read a file before acting on it, a `*_handoff.md` above all.
 
 ## Layout
 - `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `.github/`, `repo.toml`: for readers. `docs/pictures/`: pictures of the game,
-  `card.jpg` by `make -C prototypes/02-busy-stream pictures`.
+  both by `make -C prototypes/02-busy-stream pictures`.
 - `CHANGELOG.md`: a line for whatever players notice, in the same commit (D-037).
 - `DESIGN.md` (ledgers), `RESEARCH.md` (claims `R<n>`), `POSTMORTEM.md`, `JOURNAL.md` + `docs/journal/`, `TASKS.md`,
   `TODO_human.md`, `spikes/`, `prototypes/NN-slug/`.

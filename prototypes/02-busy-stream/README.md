@@ -18,6 +18,8 @@ Ladder row: DESIGN.md `## Prototype ladder`. It starts as a copy of `../01-one-h
   (DESIGN 7.8).
 - Third round: best moments that show what they name, danger places that move, a scooter that pushes nobody, an album that
   fills up from ride to ride (DESIGN 7.10).
+- Fourth round: the first metres teach, three phones and three battery banks, duct tape, a crossing with a dish and a yeti,
+  today's road, an end screen that leads on (DESIGN 7.11).
 - The page finds out whether it is a phone or a desktop; English and Korean; on the site it sends nothing but a text that
   somebody writes into "Feedback" and sends off.
 - Figure, shapes, tones, chat and dares are placeholders. Not in it: gear, days, a real chat, a table for the team.
