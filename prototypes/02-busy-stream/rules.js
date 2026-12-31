@@ -29,24 +29,26 @@ export const RIDE = {
 export const CRASH = { seconds: 2.6, least: 1.5, pushSaves: 0.22, each: 2, safe: 1.2 }; // so many falls break a phone
 export const PHONES = [{ pays: 1 }, { pays: 0.85 }, { pays: 1 }], SWAP = 1.4; // the good one, an old one with a coarse picture, a tablet that hides half the road; and the seconds until the next one is on (D-040)
 export const RESCUE = { viewers: 30, below: 28, power: 0.2, shown: 40 }; // once in a ride, for whoever is nearly lost: a full bank and some friends. Only for whoever has shown them something
+export const FORK = { from: 392, to: 512, wide: 13, sign: 12, holes: 7 }; // metres: the road parts here, the second way swings out to the left so far and comes back (D-042); the sign is announced so far before; and so many holes lie there
+export const DISH = { upright: 0.2, finds: 1.1, loses: 0.45, drain: 1 / 7 }; // radians; seconds to find the satellite and to lose it; banks a second, a lot more than the phone
 export const TAPE = { turns: 8, metre: 0.6, fresh: 0.7, holds: 30, each: 6, kick: 0.5, laugh: 14 }; // changes of the side for a whole repair; metres of tape for each; seconds a turn is worth looking at; "good enough" holds so many metres and more for each turn (D-041)
 export const STREAM = { start: 100, leak: 3.2, bored: 1.6, shown: 0.17, leakPer: 0.006, tires: 0.9, deadAir: 1.6, wearsOut: 3.2, freshAgain: 0.012, again: 0.55 };
 export const BATTERY = { banks: 3, drain: 1 / 50, charge: 0.009, chargesAbove: 4.5, wakes: 0.1 }; // banks a second; an empty one wakes the phone only when it has a little
-export const VALUE = { goat: 66, fan: 34, soup: 70, puddle: 58, sunset: 50, rider: 60, sheep: 20, scooter: 70, train: 90, ufo: 150, rocket: 230, tape: 95, party: 70 }; // what is not in here cannot be filmed
+export const VALUE = { goat: 66, fan: 34, soup: 70, puddle: 58, sunset: 50, rider: 60, sheep: 20, scooter: 70, train: 90, ufo: 150, rocket: 230, yeti: 330, tape: 95, party: 70 }; // what is not in here cannot be filmed
 export const EASY = 100; // metres at the start without holes, without fans in the way, without falling by balance; nobody leaves the stream and no phone breaks (D-045)
 export const LESSONS = ["pedal", "aim", "thanks", "brake", "scream"], LEARN = { turns: 4, aims: 0.25, shows: 0.5, brakes: 0.25, rest: 1.2, ahead: 3.2, beside: 3.4 }; // changes of the side; radians; seconds; and there walks the goat, where a phone held straight does not show it
 export const VOICE = { wait: 0.45, scream: 0.02, cheeky: 5, cheek: 3.5, tires: 0.5, rests: 0.05, wobble: 0.75, far: 9, thanks: 0.2, late: 0.05, grace: 0.8 }; // what pays is a part of those who watch: a voice without pictures keeps nobody
 export const ACTS = {
   rest: 1.5, gift: 5, film: 14, filmFor: 3, coast: 4, puddle: 12, rain: 9, rider: 16, wind: 7, blows: 0.85, still: 9, stillFor: 2, fast: 11, fastFrom: 7,
-  ufo: 10, rocket: 10, ignites: 1.4, skyFor: 1.4, scooter: 13, scooterWaits: 5, scooterFor: 0.9, sheep: 16, eat: 16, eatFor: 1.8, growls: 13, toilet: 16, toiletFor: 2.4, missed: 0.1,
-  pays: { film: 0.2, coast: 0.1, puddle: 0.15, wind: 0.08, still: 0.15, fast: 0.15, ufo: 0.12, rocket: 0.12, scooter: 0.12, sheep: 0.06, train: 0.06, eat: 0.22, toilet: 0.1 },
+  ufo: 10, rocket: 10, yeti: 9.5, ignites: 1.4, skyFor: 1.4, scooter: 13, scooterWaits: 5, scooterFor: 0.9, sheep: 16, eat: 16, eatFor: 1.8, growls: 13, toilet: 16, toiletFor: 2.4, missed: 0.1,
+  pays: { film: 0.2, coast: 0.1, puddle: 0.15, wind: 0.08, still: 0.15, fast: 0.15, ufo: 0.12, rocket: 0.12, yeti: 0.12, scooter: 0.12, sheep: 0.06, train: 0.06, eat: 0.22, toilet: 0.1 },
 }; // seconds; pays: a part of those who watch
 /** What a ride can draw. Each ride gets some of them, where and in what order the seed says. Take a word out, and it never comes. */
 export const EVENTS = ["film", "rain", "rider", "coast", "fast", "puddle", "wind", "still", "train", "sheep", "scooter", "ufo", "rocket", "eat"];
 export const TRAIN = { closes: 1.6, comes: 1.4, speed: 24, cars: 5, long: 7, from: 64, warns: 2.9, stop: 1.15, track: 3.4 }; // the rails lie this far behind the barrier
 export const TUNNEL = { from: SHADOW.from + 4, to: SHADOW.to - 2 }; // the reason for no signal
-const SIZE = { goat: 0.55, fan: 0.85, soup: 0.5, puddle: 0.9, rider: 0.4, sheep: 0.5, scooter: 0.85, train: 2.4, ufo: 2.6, rocket: 5, tape: 0.45, party: 3.5 }; // radius, metres
-const MIDDLE = { goat: 0.6, fan: 1, soup: 0.95, puddle: 0.05, rider: 1.45, sheep: 0.55, scooter: 1.1, train: 1.9, ufo: 0, rocket: 4, tape: 1.2, party: 3.5 }; // height of its middle
+const SIZE = { goat: 0.55, fan: 0.85, soup: 0.5, puddle: 0.9, rider: 0.4, sheep: 0.5, scooter: 0.85, train: 2.4, ufo: 2.6, rocket: 5, yeti: 1.3, tape: 0.45, party: 3.5 }; // radius, metres
+const MIDDLE = { goat: 0.6, fan: 1, soup: 0.95, puddle: 0.05, rider: 1.45, sheep: 0.55, scooter: 1.1, train: 1.9, ufo: 0, rocket: 4, yeti: 2.6, tape: 1.2, party: 3.5 }; // height of its middle
 export const KINDS = Object.keys(VALUE);
 export const LENS = { x: 0.62, y: 0.39 }; // half the picture, as the tangent of its angle
 export const AIM = { yaw: 2.6, up: 0.75, down: 0.75, speed: 9 };
@@ -94,6 +96,33 @@ export function axes(s, x) {
 }
 export const place = (s, x, height) => mix([PLANET + ground(s) + height, axes(s, x).up]);
 
+/** The crossing. bend is the old road, second the dangerous one; apart from here they are the same. */
+const parting = (s) => (s > FORK.from && s < FORK.to ? (2 * Math.PI * (s - FORK.from)) / (FORK.to - FORK.from) : 0);
+export const second = (s) => bend(s) - 0.5 * FORK.wide * (1 - Math.cos(parting(s)));
+const secondTo = (s) => (-(FORK.wide * Math.PI) / (FORK.to - FORK.from)) * Math.sin(parting(s)); // how it leaves the old road
+const PARTS = (Math.acos(1 - 14 / FORK.wide) / (2 * Math.PI)) * (FORK.to - FORK.from); // from here they are 7 metres apart
+export const PARTED = { from: FORK.from + PARTS, to: FORK.to - PARTS }; // rocks and hedge between them: whoever is here has chosen
+export const inFork = (s) => s > PARTED.from && s < PARTED.to;
+/** The middle of the road this ride is on. ride.way: 0 only one road, 1 the safe one, 2 the dangerous one. */
+export const middle = (ride, s) => (ride.way === 2 ? second(s) : bend(s));
+/** The same for the cameras, which do not jump from the one road to the other. */
+export const along = (ride, s) => bend(s) + ride.turns * (second(s) - bend(s));
+export const alongTo = (ride, s) => bendTo(s) + ride.turns * secondTo(s);
+/** So far to the left and to the right may somebody ride: up to the hedge, and up to what stands between the two roads. */
+function edges(ride) {
+  const { s } = ride, near = bend(s), far = second(s); if (!inFork(s)) return [far - HEDGE, near + HEDGE];
+  const between = (near - far) / 2 - 0.5; return ride.way === 2 ? [far - HEDGE, far + between] : [near - between, near + HEDGE];
+}
+/** The side one rides on decides, until something stands between the two roads. */
+function parts(ride) {
+  const { s } = ride;
+  if (!ride.asked && s > FORK.from - FORK.sign && s < FORK.to) { ride.asked = true; ride.events.push({ type: "fork" }); }
+  if (s <= FORK.from || s >= FORK.to) ride.way = 0;
+  else if (!inFork(s) || !ride.way) ride.way = Math.abs(ride.x - second(s)) < Math.abs(ride.x - bend(s)) ? 2 : 1;
+  if (inFork(s) && !ride.took) { ride.took = ride.way; ride.events.push({ type: "way", way: ride.way }); if (ride.way === 2) ride.acts.unshift({ s, what: "yeti" }); }
+  ride.turns += clamp((ride.way === 2 ? 1 : 0) - ride.turns, -1.5 * STEP, 1.5 * STEP);
+}
+
 /** The sun goes down while you ride: high at the start, on the edge of the world near the end. */
 export const sunHeight = (s) => 1.05 * (1 - s / (0.86 * LENGTH));
 export const signal = (s) => 1 - smooth((s - SHADOW.from) / SHADOW.fade) * smooth((SHADOW.to - s) / SHADOW.fade);
@@ -101,16 +130,16 @@ export const signal = (s) => 1 - smooth((s - SHADOW.from) / SHADOW.fade) * smoot
 // ---- a ride
 
 // Where something can happen, and where the road is right for it. Between them lies what is only there to be seen.
-const SPOTS = [106, 156, 206, 274, 364, 412, 460, 510, 562], SHIFT = 15, LOOSE = 5; // each place lies up to so many metres elsewhere in every ride, and what fits there goes by where it comes from; so many holes lie anywhere
+const SPOTS = [106, 156, 206, 274, 364, 510, 562], SHIFT = 15, LOOSE = 5; // each place lies up to so many metres elsewhere in every ride, and what fits there goes by where it comes from; so many holes lie anywhere
 export const PAD = 26; // metres beside the road: where a rocket starts
-const DOWN = [274, 510], FLAT = [106, 156, 364, 412, 562], GIFTS = 2, NEW = 4;
+const DOWN = [274, 510], FLAT = [106, 156, 562], GIFTS = 2, NEW = 4;
 const fits = (what, s) => (what === "coast" || what === "fast" ? DOWN.includes(s) : what === "train" ? FLAT.includes(s) : s !== 274 || !["scooter", "ufo", "rocket"].includes(what)); // no signal in the tunnel
 const shuffled = (chance, list) => { const deck = [...list]; for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(chance() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } return deck; };
 
 /** Draws the road. last: the events of the ride before. At least NEW of the events were not in it; not all, or two sets would take turns. */
 function drawn(chance, last) {
   const deck = shuffled(chance, EVENTS), sure = deck.filter((what) => !last.includes(what)).slice(0, NEW), fresh = [...sure, ...deck.filter((what) => !sure.includes(what))].slice(0, SPOTS.length - GIFTS);
-  const free = shuffled(chance, SPOTS), moved = new Map(SPOTS.map((s, i) => [s, s + SHIFT * (2 * chance() - (i && s !== 364 ? 1 : 0))])), acts = []; // the first one never into the easy start, the one behind the tunnel never into it
+  const free = shuffled(chance, SPOTS), moved = new Map(SPOTS.map((s, i) => [s, s + SHIFT * (s === 364 ? chance() : 2 * chance() - (i ? 1 : 0))])), acts = []; // the first one never into the easy start, the one behind the tunnel never into it
   for (const what of [...fresh.filter((w) => ["coast", "fast"].includes(w)), ...fresh.filter((w) => w === "train"), ...fresh.filter((w) => !["coast", "fast", "train"].includes(w)), "gift", "gift"]) {
     const i = free.findIndex((s) => fits(what, s)); acts.push({ s: moved.get(free.splice(i < 0 ? 0 : i, 1)[0]), what: i < 0 ? "gift" : what });
   }
@@ -131,8 +160,10 @@ function drawn(chance, last) {
     else if (act.what === "sheep") { const from = side(); act.flock = Array.from({ length: 6 + Math.floor(3 * chance()) }, (_, i) => add("sheep", s + 27 + (chance() - 0.5) * 1.6, from * (3.3 + 0.95 * i + (i > 2 ? 2.2 : 0)), { goes: -from })); }
   }
   const seen = shuffled(chance, ["goat", "walker", "fan", "soup", "fan", "walker", "soup", "goat", "puddle"]);
-  [...moved.values()].forEach((s, i) => { see[seen[i]](s + 38 + 5 * chance()); if (i % 3 !== 1 && i % 6 !== 3 && i) add("hole", s + 45 + 3 * chance(), (chance() * 2 - 1) * 1.3); });
-  for (let i = 0; i < LOOSE; i++) { const s = 175 + (445 * (i + chance())) / LOOSE; if (!list.some((o) => ["crossing", "rails", "hole"].includes(o.kind) && Math.abs(o.s - s) < 7)) add("hole", s, (chance() * 2 - 1) * 1.3); }
+  [...moved.values()].forEach((s, i) => { see[seen[i]](s + 38 + 5 * chance()); if (i % 3 !== 1 && i % 6 !== 3 && i && s !== moved.get(364)) add("hole", s + 45 + 3 * chance(), (chance() * 2 - 1) * 1.3); });
+  for (let i = 0; i < LOOSE; i++) { const s = 175 + (445 * (i + chance())) / LOOSE; if (!(s > FORK.from - 5 && s < FORK.to) && !list.some((o) => ["crossing", "rails", "hole"].includes(o.kind) && Math.abs(o.s - s) < 7)) add("hole", s, (chance() * 2 - 1) * 1.3); }
+  add("goat", near(452), 3.1); // all there is to see on the safe way
+  for (let i = 0; i < FORK.holes; i++) { const s = PARTED.from + 4 + ((PARTED.to - PARTED.from - 6) * (i + 0.8 * chance())) / FORK.holes; add("hole", s, second(s) - bend(s) + (chance() * 2 - 1) * 1.4); }
   see[chance() < 0.5 ? "goat" : "soup"](252); add("party", LENGTH - 5, 0);
   return { acts, list: list.filter((o) => o.s < LENGTH - 4) };
 }
@@ -147,7 +178,7 @@ export function newRide(seed, last = [], taught = true) {
     earned: { thanks: 0, scream: 0, dare: 0 },
     seed, steps: 0, s: 0, x: bend(0), v: 0, lean: 0, leanTo: 0, sway: 0, swayTo: 0, wind: 0,
     lastSide: 0, run: 0, sinceSide: [9, 9], sincePush: 9,
-    yaw: 0, pitch: 0, viewers: STREAM.start, most: STREAM.start, battery: BATTERY.banks, flat: false, cracks: 0, swap: 0, lost: 0, rescued: null, tape: null, loose: null, repairs: [], wet: 0, safe: 0,
+    yaw: 0, pitch: 0, viewers: STREAM.start, most: STREAM.start, battery: BATTERY.banks, flat: false, cracks: 0, swap: 0, lost: 0, rescued: null, tape: null, loose: null, repairs: [], way: 0, took: 0, turns: 0, asked: false, dish: 0, wet: 0, safe: 0,
     crash: null, crashFresh: 1, fresh: each(1), inPicture: null, spot: null, gain: 0, shows: 0,
     pushes: 0, falls: [], filmed: { ...each(0), crash: 0 },
     things: list, over: null, noise: Math.floor(chance() * 4294967296), events: [],
@@ -155,15 +186,26 @@ export function newRide(seed, last = [], taught = true) {
 }
 
 export const time = (ride) => ride.steps * STEP;
-export const isLive = (ride) => ride.battery > 0 && !ride.flat && signal(ride.s) > 0.2 && ride.away <= 0 && ride.swap <= 0; // away: "be right back"
+export const isLive = (ride) => ride.battery > 0 && !ride.flat && reach(ride) > 0.2 && ride.away <= 0 && ride.swap <= 0; // away: "be right back"
 /** Which phone films: 0, 1 or 2. The last one stays in the hand when it is broken. */
 export const phoneOf = (ride) => Math.min(PHONES.length - 1, Math.floor(ride.cracks / CRASH.each));
 const NO_MORE = PHONES.length * CRASH.each;
 
+/** What reaches the phone: the masts, and on the dangerous way only the dish. */
+export function reach(ride) {
+  if (ride.way !== 2) return signal(ride.s);
+  const far = smooth((ride.s - PARTED.from) / SHADOW.fade) * smooth((PARTED.to - ride.s) / SHADOW.fade); return signal(ride.s) * (1 - far) + ride.dish * far;
+}
+/** The dish finds its satellite while the bicycle is upright, and it needs a lot of power. */
+function dish(ride) {
+  const finds = ride.way === 2 && ride.battery > 0 && !ride.flat && !ride.crash && Math.abs(ride.lean) < DISH.upright;
+  ride.dish = clamp(ride.dish + STEP * (finds ? 1 / DISH.finds : -1 / DISH.loses), 0, 1); if (ride.way === 2 && inFork(ride.s)) ride.battery = Math.max(0, ride.battery - DISH.drain * STEP);
+}
+
 /** Where the phone is and where it looks. In a fall it flies and turns over. */
 export function phone(ride) {
   const { ahead, right, up } = axes(ride.s, ride.x);
-  let yaw = Math.atan(bendTo(ride.s)) + 0.45 * RIDE.leanTurns * ride.lean + ride.yaw, pitch = ride.pitch, roll = 0.5 * ride.lean, high = 1.55;
+  let yaw = Math.atan(alongTo(ride, ride.s)) + 0.45 * RIDE.leanTurns * ride.lean + ride.yaw, pitch = ride.pitch, roll = 0.5 * ride.lean, high = 1.55;
   if (ride.crash) {
     const t = ride.crash.at / ride.crash.seconds;
     high += 9 * t * (1 - t); yaw += ride.crash.side * 7 * t; pitch = pitch * (1 - t) - 0.55 * Math.sin(Math.PI * t); roll += ride.crash.side * 9 * t * (1 - t);
@@ -355,9 +397,10 @@ const BEGIN = {
   ufo: (ride) => ({ thing: arrives(ride, "ufo", 24, 17 * (ride.steps % 2 ? 1 : -1), { high: 26 }), kind: "ufo", held: 0 }),
   rocket: (ride, { pad = { s: ride.s + 42, side: ride.steps % 2 ? 1 : -1 } }) => ({ thing: arrives(ride, "rocket", pad.s - ride.s, PAD * pad.side, { high: 0 }), kind: "rocket", held: 0 }),
   scooter: (ride) => ({ thing: arrives(ride, "scooter", -15, 0.8, { side: ride.steps % 2 ? 1 : -1, waits: 0 }) }),
-  toilet: (ride) => (ride.s < TUNNEL.from - 45 || (ride.s > TUNNEL.to && ride.s < LENGTH - 60) ? { thing: arrives(ride, "hut", 32, 3.4 * (ride.steps % 2 ? 1 : -1)) } : null),
+  yeti: (ride) => (ride.way === 2 && ride.s < PARTED.to - 28 ? { thing: arrives(ride, "yeti", 20, -HEDGE - 2.6, { high: -4 }), kind: "yeti", held: 0 } : null),
+  toilet: (ride) => (ride.s > FORK.from - 40 && ride.s < FORK.to ? null : ride.s < TUNNEL.from - 45 || (ride.s > TUNNEL.to && ride.s < LENGTH - 60) ? { thing: arrives(ride, "hut", 32, 3.4 * (ride.steps % 2 ? 1 : -1)) } : null),
 };
-function arrives(ride, kind, ahead, beside, more = {}) { const s = ride.s + ahead, thing = { kind, s, x: bend(s) + beside, fresh: 1, seen: 0, passed: false, ...more }; ride.things.push(thing); return thing; }
+function arrives(ride, kind, ahead, beside, more = {}) { const s = ride.s + ahead, thing = { kind, s, x: middle(ride, s) + beside, fresh: 1, seen: 0, passed: false, ...more }; ride.things.push(thing); return thing; }
 
 const standsAt = (ride, thing) => ride.still > 0 && Math.abs(thing.s - ride.s) < 2.6 && Math.abs(thing.x - ride.x) < 3.6 + ROAD; // from the other side of the road too
 const dared = (ride, what) => { pay(ride, ACTS.pays[what] * crowd(ride), "dare"); end(ride, true); };
@@ -377,6 +420,10 @@ const RUN = {
   ufo(ride, act) { // comes down, takes a goat, is gone
     const { thing, at } = act; thing.at = at; thing.s += 3.4 * STEP; thing.x += (bend(thing.s) + 17 * Math.sign(thing.x - bend(thing.s)) - thing.x) * STEP;
     thing.high = at < 2 ? 26 - 9.5 * at : at < 8 ? 7 + 0.5 * Math.sin(2 * at) : 7 + 30 * (at - 8) ** 2; RUN.sky(ride, act);
+  },
+  yeti(ride, act) { // stands up behind the rocks, walks along, and is gone
+    const { thing, at } = act, ahead = ride.s + 10 - thing.s; thing.at = at; thing.s += Math.max(0, ride.v + clamp(ahead, -3, 2)) * STEP; thing.x += clamp(second(thing.s) - HEDGE - 2.6 - thing.x, -1, 1) * 3 * STEP;
+    thing.high = -4 * (1 - smooth(at / 1.2) * smooth((ACTS.yeti - at) / 1.2)); RUN.sky(ride, act);
   },
   rocket(ride, act) { const { thing, at } = act; thing.at = at; thing.high = at < 2.4 ? 0 : 4.6 * (at - 2.4) ** 2; RUN.sky(ride, act); },
   train(ride, act) { // the lights blink first; the barrier waits until you are near, so that nobody slips through and nobody waits for nothing
@@ -425,7 +472,7 @@ function happen(ride) {
   if (act) { act.at += STEP; RUN[act.what](ride, act); return; }
   if ((ride.rest -= STEP) > 0 || ride.lesson || ride.lessons.length || ride.tape) return; // time to breathe, and nothing new while there is something to learn
   const next = ride.belly === 0 ? { what: "toilet", s: ride.s } : ride.acts[0];
-  if (next && ride.s >= next.s && !ride.crash && live) {
+  if (next && ride.s >= next.s && !ride.crash && (live || next.what === "yeti") && (next.what === "yeti" || ride.s < FORK.from - FORK.sign || ride.s > PARTED.to)) { // at the crossing nothing else
     const { what } = next, late = ride.s - next.s, more = BEGIN[what](ride, next);
     if (more) { ride.act = { what, at: 0, ...more }; ride.happened.push({ what, kind: more.kind, s: Math.round(ride.s) }); ride.events.push({ type: "act", what, kind: more.kind }); }
     if (what === "toilet") { if (more) ride.belly = -1; } else if (more || late > 22) ride.acts.shift();
@@ -441,7 +488,7 @@ function chase(ride, o) {
   const behind = ride.s - o.s; o.v ??= ride.v + 2;
   const want = o.drops ? Math.max(0, ride.v - 4) : o.happy ? ride.v + 4.5 : behind > 2.3 ? ride.v + Math.min(3.2, 0.9 * (behind - 2)) : ride.v - 0.6;
   o.v += clamp(want - o.v, -9 * STEP, 9 * STEP); o.v = Math.max(0, o.v); o.s += o.v * STEP;
-  const to = o.happy ? bend(o.s) + 1.9 * o.side : behind > 4 ? bend(o.s) : ride.x + 0.9 * o.side; o.x += clamp(to - o.x, -1, 1) * 2.4 * STEP;
+  const to = o.happy ? middle(ride, o.s) + 1.9 * o.side : behind > 4 ? middle(ride, o.s) : ride.x + 0.9 * o.side; o.x += clamp(to - o.x, -1, 1) * 2.4 * STEP;
   if (o.s < ride.s - 32 || o.s > ride.s + 45) o.gone = o.passed = true;
 }
 
@@ -454,7 +501,7 @@ function gust(ride) { // smooth chance: a new number ten times a second
 }
 
 function roll(ride) {
-  const off = Math.abs(ride.x - bend(ride.s)), grass = off > ROAD, r = RIDE;
+  parts(ride); const grass = Math.abs(ride.x - middle(ride, ride.s)) > ROAD, r = RIDE;
   ride.v += (-r.drag * ride.v - r.slope * 9.8 * grade(ride.s) - (grass ? r.grass * ride.v : 0)) * STEP;
   if (ride.braking) { ride.v = Math.max(0, ride.v - r.brake * STEP); if (ride.v > r.footDown) ride.leanTo += r.brakeLean * ride.lean * STEP; }
   ride.v = clamp(ride.v, 0, 14);
@@ -469,17 +516,16 @@ function roll(ride) {
   }
   const before = ride.s; ride.s += ride.v * STEP;
   if (held(ride, before)) { if (ride.v > r.walking) { fall(ride, "barrier"); return; } ride.v = 0; }
-  ride.x += ride.v * (Math.sin(r.leanTurns * ride.lean) + r.follows * bendTo(ride.s)) * STEP;
+  ride.x += ride.v * (Math.sin(r.leanTurns * ride.lean) + r.follows * alongTo(ride, ride.s)) * STEP; const [left, right] = edges(ride);
   if (Math.abs(ride.lean) > r.falls) fall(ride, "balance");
-  else if (off > HEDGE) {
-    if (ride.v > r.walking) fall(ride, "hedge");
-    else ride.x = bend(ride.s) + Math.sign(ride.x - bend(ride.s)) * HEDGE;
+  else if (ride.x < left || ride.x > right) {
+    if (ride.v > r.walking) fall(ride, "hedge"); else ride.x = clamp(ride.x, left, right);
   }
 }
 
 function meet(ride) {
   for (const thing of ride.things) {
-    if (thing.gone || thing.kind === "scooter" || thing.kind === "ufo" || thing.kind === "rocket" || thing.kind === "train") continue;
+    if (thing.gone || thing.kind === "scooter" || thing.kind === "ufo" || thing.kind === "rocket" || thing.kind === "train" || thing.kind === "yeti") continue;
     const ahead = thing.s - ride.s, beside = thing.x - ride.x;
     if (thing.goes && !thing.runs && (thing.walks ||= ride.act?.what === "sheep" && ahead < Math.max(9, 3.2 * ride.v)) && (thing.x - bend(thing.s)) * thing.goes < HEDGE - 1.2) thing.x += thing.goes * 1.7 * STEP; // sheep go, whatever comes, but never unannounced
     if (ahead > 0 && ahead < 15) {
@@ -509,7 +555,7 @@ function meet(ride) {
 }
 
 function stream(ride) {
-  const live = isLive(ride);
+  const live = isLive(ride); dish(ride);
   ride.battery = clamp(ride.battery + (Math.max(0, ride.v - BATTERY.chargesAbove) * BATTERY.charge - BATTERY.drain) * STEP, 0, BATTERY.banks);
   if (ride.battery <= 0) ride.flat = true; else if (ride.battery >= BATTERY.wakes) ride.flat = false;
   if (live !== isLive(ride)) ride.events.push({ type: "dead air" });
@@ -529,7 +575,7 @@ function stream(ride) {
       if (!good || !live) continue;
       if (thing.kind === "scooter" && good > 0.12) thing.seen += STEP;
       if (ride.act?.kind && good > 0.06 && (ride.act.thing ? ride.act.thing === thing : thing.kind === ride.act.kind)) ride.act.held += STEP;
-      const pays = PHONES[phoneOf(ride)].pays * VALUE[thing.kind] * good * thing.fresh * ride.fresh[thing.kind] * (1 - 0.5 * Math.min(1, ride.wet / 2.5)) * signal(ride.s);
+      const pays = PHONES[phoneOf(ride)].pays * VALUE[thing.kind] * good * thing.fresh * ride.fresh[thing.kind] * (1 - 0.5 * Math.min(1, ride.wet / 2.5)) * reach(ride);
       gain += pays; ride.filmed[thing.kind] += pays * STEP; shown = Math.max(shown, good * thing.fresh * ride.fresh[thing.kind]);
       thing.fresh = Math.max(0, thing.fresh - (good / STREAM.wearsOut) * STEP);
       if (rider && thing === rider) ride.rider.fresh = thing.fresh; if (thing.kind === "tape") ride.tape.fresh = thing.fresh;
@@ -566,7 +612,7 @@ export function step(ride, hands) {
     const before = ride.s; ride.crash.at += STEP; ride.s += ride.crash.v * 0.35 * Math.max(0, 1 - ride.crash.at / 1.5) * STEP; held(ride, before);
     if (ride.crash.at >= ride.crash.seconds) {
       ride.crash = null; ride.v = 2.2; ride.lean = ride.leanTo = ride.sway = ride.swayTo = 0; ride.safe = CRASH.safe;
-      ride.x = bend(ride.s) + clamp(ride.x - bend(ride.s), -1, 1);
+      ride.x = middle(ride, ride.s) + clamp(ride.x - middle(ride, ride.s), -1, 1);
       ride.loose = null; if (ride.s >= EASY && ride.cracks < NO_MORE) { ride.tape = { turns: 0, last: 0, winds: 0, fresh: 1 }; ride.v = 0; ride.events.push({ type: "tape" }); }
       if (ride.cracks >= NO_MORE) ride.over = "cracked"; else if (ride.swap > 0) ride.events.push({ type: "phone", n: phoneOf(ride) });
     }

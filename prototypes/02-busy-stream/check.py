@@ -47,9 +47,9 @@ STATE = """() => { const g = streamRide, r = g.ride, d = document, box = (id) =>
     lesson: r.lesson?.what, lessons: r.lessons.length, chat: d.querySelectorAll("#chat li").length, trouble: d.getElementById("trouble").hidden ? "" : d.getElementById("trouble").textContent, inner: [innerWidth, innerHeight],
     scroll: [scrollX, scrollY, d.documentElement.scrollWidth - d.documentElement.clientWidth, d.documentElement.scrollHeight - d.documentElement.clientHeight], scale: visualViewport.scale, bike: g.bike.map(Math.round), phone: box("phone"), pedals: box("pedals"), stream: box("stream"), voice: box("voice"), squeeze: box("brake"), act: box("act"), bubble: box("bubble"), again: box("again"), told: box("told"), kept: box("kept"),
     words: [...d.querySelectorAll("#start > *")].map((e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); }).filter((b) => b[2] > b[0] && b[3] > b[1]), renderer: g.log?.renderer }; }"""
-# A device that has ridden often: ten scores and a picture in each of the 14 frames, as large as real ones, all of them worse than what comes.
+# A device that has ridden often: ten scores and a picture in each of the 15 frames, as large as real ones, all of them worse than what comes.
 FULL = """() => { const canvas = Object.assign(document.createElement("canvas"), { width: 320, height: 201 }), pen = canvas.getContext("2d"), album = {};
-  for (const [i, kind] of "goat fan soup puddle sunset rider sheep scooter train ufo rocket tape party crash".split(" ").entries()) { for (let n = 0; n < 700; n++) { pen.fillStyle = `hsl(${i * 27 + n % 40} 60% ${30 + n % 50}%)`; pen.fillRect((n * 73) % 320, (n * 41) % 201, 26, 17); } album[kind] = { brought: 1.5, picture: canvas.toDataURL("image/jpeg", 0.7) }; }
+  for (const [i, kind] of "goat fan soup puddle sunset rider sheep scooter train ufo rocket yeti tape party crash".split(" ").entries()) { for (let n = 0; n < 700; n++) { pen.fillStyle = `hsl(${i * 27 + n % 40} 60% ${30 + n % 50}%)`; pen.fillRect((n * 73) % 320, (n * 41) % 201, 26, 17); } album[kind] = { brought: 1.5, picture: canvas.toDataURL("image/jpeg", 0.7) }; }
   localStorage.setItem("stream-ride.album.1", JSON.stringify(album)); localStorage.setItem("stream-ride.scores.2", JSON.stringify({ rides: 1234, best: Array.from({ length: 10 }, (_, i) => ({ score: 1000 - i, viewers: 100, metres: 653, falls: 10, at: 1.79e12 })) })); }"""
 ALBUM = "() => ({ large: document.querySelectorAll('#album figure').length, full: [...document.querySelectorAll('#frames li.full img')].filter((i) => i.complete && i.naturalWidth === 320).length, fresh: document.querySelectorAll('#frames li.fresh').length, all: document.querySelectorAll('#frames li').length, size: (localStorage.getItem('stream-ride.album.1') ?? '').length, pictures: [...document.querySelectorAll('#frames img')].map((i) => i.src) })"
 EMPTY = "() => { const r = streamRide.ride; r.s = Math.max(r.s, 101); r.lessons = []; r.lesson = null; r.things = []; r.acts = []; r.act = null; r.cheek = r.owed = 0; r.nextCheek = 1e9; r.viewers = 0.001; }"  # nothing left to film, so nobody comes back; behind the first 100 metres, where they may leave
@@ -137,7 +137,7 @@ class Chromium:
         must(now["over"] == "arrived" and now["most"] > 150, f"{where}: the bot ended with {now['over']}, best {now['most']}")
         await self.both_languages(page, f"{where}-end")
         album = await page.evaluate(ALBUM)
-        must(album["large"] == 4 and album["full"] == album["all"] == 14 and album["fresh"] == 0, f"{where}: the full album shows {album | {'pictures': 0}}")
+        must(album["large"] == 4 and album["full"] == album["all"] == 15 and album["fresh"] == 0, f"{where}: the full album shows {album | {'pictures': 0}}")
         print(f"  {where}: {now['over']}, {now['falls']} falls, best {now['most']:.0f}, drawn by {now['renderer']}", flush=True)
         await page.context.close()
 
@@ -159,7 +159,7 @@ class Chromium:
         await page.wait_for_function("() => streamRide.state === \"end\"")
         await self.both_languages(page, f"{where}-end")
         album = await page.evaluate(ALBUM)
-        must(album["all"] == 14 and album["full"] == album["large"] == 0, f"{where}: the empty album shows {album}")
+        must(album["all"] == 15 and album["full"] == album["large"] == 0, f"{where}: the empty album shows {album}")
         await page.context.close()
 
     async def start(self, device: str) -> None:
@@ -209,8 +209,8 @@ class Chromium:
         await page.wait_for_function("() => streamRide.ride.s > 12")
         for what in ("gift", "film", "coast", "puddle", "rain", "rider"):
             await page.evaluate("""async (what) => { const { bend } = await import("./rules.js"), r = streamRide.ride, goat = r.things.find((t) => t.kind === "goat"); r.act = null; r.rest = 0; r.viewers = 300; r.battery = 2.5; r.crash = null; r.lean = r.leanTo = 0; r.v = 5; r.belly = null;
-              if (what === "coast") r.s = 284; if (what === "puddle") r.s = r.things.find((t) => t.kind === "puddle").s - 25; r.x = bend(r.s); r.acts = [{ s: r.s, what }];
-              if (what === "film" || what === "rider") { Object.assign(goat, { s: r.s + 9, x: r.x + 1.6, passed: false, runs: 0, fresh: 1 }); r.acts[0].thing = goat; } if (what === "puddle") r.acts[0].thing = r.things.find((t) => t.kind === "puddle"); }""", what)
+              if (what === "coast") r.s = 284; if (what === "puddle") r.s = 200; r.x = bend(r.s); r.acts = [{ s: r.s, what }];
+              if (what === "film" || what === "rider") { Object.assign(goat, { s: r.s + 9, x: r.x + 1.6, passed: false, runs: 0, fresh: 1 }); r.acts[0].thing = goat; } if (what === "puddle") r.things.push(r.acts[0].thing = { kind: "puddle", s: r.s + 25, x: bend(r.s + 25), fresh: 1, seen: 0, passed: false }); }""", what)
             ready = "streamRide.ride.wet > 1.5" if what == "rain" else "streamRide.ride.rider" if what == "rider" else "true"
             await page.wait_for_function(f"(what) => streamRide.ride.act?.what === what && !document.getElementById('act').hidden && {ready}", arg=what)
             await page.evaluate("() => { streamRide.hold = true; }")
@@ -317,6 +317,38 @@ class Chromium:
         await page.wait_for_function("() => !streamRide.ride.crash")
         must((await page.evaluate("() => document.querySelectorAll(\"#cracks .on\").length")) == 3, f"{where}: the screen did not crack")
         await page.context.close()
+
+    async def fork(self, device: str) -> None:
+        """G3 and G6 on the screen: the card before the crossing, both ways, the yeti, and the phone that says why it shows nothing."""
+        width, height, thumbs, language = DEVICES[device]
+        for bot, way in (("danger", 2), ("both", 1)):
+            where = f"fork {device} {way}"
+            page = await self.page(where, width, height, f"?bot={bot}&seed={SEED}", thumbs, language=language)
+            await page.wait_for_function("() => streamRide.ride.s > 1")
+            await page.evaluate("async () => { const { bend } = await import(\"./rules.js\"), r = streamRide.ride; r.acts = []; r.act = null; r.s = 376; r.x = bend(376); r.v = 5; r.lean = r.leanTo = 0; r.viewers = 400; r.battery = 2.5; r.rescued = 1; for (const o of r.things) if (o.kind === \"hole\") o.gone = o.passed = true; }")
+            for name, when in (("asks", "r.s > 396 && r.asked"), ("chosen", "r.took && r.s > 425"), *((("yeti", "r.act?.what === 'yeti' && r.act.at > 2.5 && r.inPicture === 'yeti'"),) if way == 2 else ())):
+                await page.wait_for_function(f"() => {{ const r = streamRide.ride; if (!({when})) return false; streamRide.hold = true; return true; }}")
+                for _ in range(2):
+                    await page.evaluate(FRAMES)
+                    now = await page.evaluate(STATE)
+                    must(now["act"] or name == "yeti", f"{where}: no card at {name}")
+                    looks_right(now, f"{where} {name}")
+                    await page.evaluate("() => document.querySelector('#start .language').click()")
+                await self.shot(page, f"fork-{device}-{way}-{name}")
+                await page.evaluate("() => { streamRide.hold = false; }")
+            must(await page.evaluate("() => streamRide.ride.took") == way, f"{where}: came to the other way")
+            if way == 2:
+                texts = []
+                for state, power in (("r.lean = 0.4; r.dish = 0; r.battery = 2; r.flat = false", True), ("r.lean = 0; r.dish = 0; r.battery = 0", False)):
+                    await page.evaluate("() => { streamRide.hold = false; }")
+                    await page.wait_for_function(f"(before) => {{ const r = streamRide.ride, text = document.getElementById('nothing').textContent; if (r.crash) throw new Error('fell'); if (text && text !== before) return (streamRide.hold = true); r.s = 455; r.viewers = 200; r.leanTo = 0; {state}; return false; }}", arg="" if power else texts[0])
+                    seen = await page.evaluate("() => [document.getElementById('nothing').textContent, document.getElementById('phone').classList.contains('dark'), document.querySelectorAll('#signal .on').length]")
+                    must(seen[0] and seen[1] and seen[2] == 0, f"{where}: the phone does not say why it is dark {seen}")
+                    looks_right(await page.evaluate(STATE), f"{where} dark")
+                    texts.append(seen[0])
+                must(texts[0] != texts[1], f"{where}: the same reason for both {texts}")
+                await self.shot(page, f"fork-{device}-dark")
+            await page.context.close()
 
     async def tape(self, device: str) -> None:
         """G5 with real hands: the card and the pedal that is next, the phone turned back, half a repair that comes off, and a whole one."""
@@ -703,6 +735,7 @@ CHROMIUM = {
     "thumbs": lambda c: [c.thumbs(*size) for size in PHONES],
     "starts": lambda c: [c.start(device) for device in DEVICES],
     "lessons": lambda c: [c.lessons("pc"), c.lessons("phone-small"), c.lessons("phone")],
+    "fork": lambda c: [c.fork(device) for device in ("pc", "phone-small", "tablet")],
     "tape": lambda c: [c.tape(device) for device in ("pc", "phone-small", "tablet")],
     "phones": lambda c: [c.phones(device) for device in ("pc", "laptop", "phone-small", "tablet")],
     "site": lambda c: [c.site(), c.fall(), c.slow()],

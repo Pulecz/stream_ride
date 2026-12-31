@@ -14,7 +14,7 @@ for (let seed = from; seed < to; seed++) {
     if (before && ride.act && before !== ride.act) twice += 1; // one ended and another began in the same step
     if (time(ride) > 600) throw new Error(`seed ${seed}: a ride without an end`);
   }
-  rides.push({ seed, over: ride.over, s: ride.s, viewers: ride.viewers, seconds: time(ride), score: score(ride), falls: ride.falls, happened: ride.happened, twice, early, dark, without, off, slips, mends, repairs: ride.repairs, loose: ride.loose, tape: ride.filmed.tape, rescues, rescued: ride.rescued, phone: phoneOf(ride), battery: ride.battery });
+  rides.push({ seed, over: ride.over, s: ride.s, viewers: ride.viewers, seconds: time(ride), score: score(ride), falls: ride.falls, happened: ride.happened, twice, early, dark, without, off, slips, mends, took: ride.took, repairs: ride.repairs, loose: ride.loose, tape: ride.filmed.tape, rescues, rescued: ride.rescued, phone: phoneOf(ride), battery: ride.battery });
 }
 parentPort.postMessage(rides);
 

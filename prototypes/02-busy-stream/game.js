@@ -5,7 +5,7 @@ import { makeChat, nameOf } from "./chat.js";
 import { device, low, onDevice } from "./device.js";
 import { makeHands } from "./hands.js";
 import { LOGS } from "./place.js";
-import { ACTS, axes, BATTERY, bend, bendTo, clock, dot, guide, isLive, KINDS, LENGTH, LENS, mix, newRide, phone, phoneOf, PHONES, place, riderThing, score, signal, STEP, TAPE, tapeThing, thingPoint, time } from "./rules.js";
+import { ACTS, along, alongTo, axes, BATTERY, clock, dot, guide, isLive, KINDS, LENGTH, LENS, mix, newRide, phone, phoneOf, PHONES, place, reach, riderThing, score, signal, STEP, TAPE, tapeThing, thingPoint, time } from "./rules.js";
 import { addPictures, addScore, lastRide, readScores, savedLanguage, saveLanguage, saveLastRide, saveTaught, wasTaught } from "./scores.js";
 import { makeSound } from "./sound.js";
 import { words as english } from "./words.js";
@@ -168,6 +168,7 @@ function hear(event, now) {
   else if (event.type === "act") announce(ride.act ?? event, now);
   else if (event.type === "act over") { if (["rain", "rider"].includes(event.what)) { $("act").hidden = true; if (ride.tape) announce({}, now); } else card(event.done ? words.done : words.lost[event.what] ?? words.missed, "", now, event.done ? "won" : "lost"); }
   if (event.type === "brake") log.brakes += 1;
+  if (event.type === "fork") { card(words.fork, words.forkHow, now, "lesson"); actEnds = now + 12; } if (event.type === "way") { card(words.ways[event.way], words.waysHow[event.way], now, event.way === 2 ? "lost" : "won"); actEnds = now + 3.2; log.way = event.way; }
   if (event.type === "phone") { size(); card(words.phones[event.n], ride.tape ? words.tapeHow[means()] : "", now, "lost"); actEnds = now + 2.6; }
   if (event.type === "tape") announce({}, now); if (event.type === "mended") card(event.whole ? words.mended : words.enough, "", now, event.whole ? "won" : "lost"); if (event.type === "comes off") card(words.comesOff, "", now, "lost");
   if (event.type === "rescue") { card(words.rescue(nameOf(event.from)), words.rescued, now, "won"); actEnds = now + 2.8; log.rescued = event.why; }
@@ -185,10 +186,10 @@ function show(now) {
   set("voice", act?.what === "gift" ? "thanks" : ride.tape ? "enough" : ride.cheek > 0 ? "cheek" : "", (v) => { $("voice").dataset.asks = v; $("voice").firstElementChild.textContent = words.voice[v] ?? words.voice.scream; });
   set("count", Math.ceil(ride.viewers), (v) => { $("count").textContent = v; }); set("mood", ride.viewers < 40 ? "low" : ride.gain > 4 ? "up" : "", (v) => { $("viewers").className = v; });
   set("live", live, (v) => { $("live").className = v ? "" : "off"; $("live").textContent = v ? words.live : words.off; });
-  set("bars", Math.ceil(signal(ride.s) * 4 - 0.2), (v) => [...$("signal").children].forEach((bar, i) => bar.classList.toggle("on", i < v)));
+  set("bars", Math.ceil(reach(ride) * 4 - 0.2), (v) => [...$("signal").children].forEach((bar, i) => bar.classList.toggle("on", i < v)));
   set("battery", Math.ceil(ride.battery * 20), (v) => { [...$("battery").children].forEach((bank, i) => bank.style.setProperty("--full", `${Math.max(0, Math.min(100, 5 * v - 100 * i))}%`)); $("battery").classList.toggle("low", v < 0.5 * 20); });
   set("spares", PHONES.length - 1 - phoneOf(ride), (v) => [...$("spares").children].forEach((phone, i) => phone.classList.toggle("gone", i < PHONES.length - 1 - v)));
-  set("nothing", ride.away > 0 ? words.away : ride.swap > 0 && !ride.crash ? words.swap : ride.flat ? words.empty : signal(ride.s) <= 0.2 ? words.tunnel : "", (v) => { $("nothing").textContent = v; $("phone").classList.toggle("dark", v !== ""); });
+  set("nothing", ride.away > 0 ? words.away : ride.swap > 0 && !ride.crash ? words.swap : ride.flat || ride.battery <= 0 ? words.empty : signal(ride.s) <= 0.2 ? words.tunnel : reach(ride) <= 0.2 ? words.lean : "", (v) => { $("nothing").textContent = v; $("phone").classList.toggle("dark", v !== ""); });
   set("look", outside(), (v) => { $("look").hidden = v === ""; $("look").dataset.way = v; });
   set("pays", ride.shows > 1.5, (v) => $("phone").classList.toggle("pays", v)); set("wet", Math.round(ride.wet * 4), (v) => { $("drops").style.opacity = Math.min(1, v / 8); });
   set("cracks", ride.crash ? "wait" : ride.cracks - 2 * phoneOf(ride), (v) => { if (v !== "wait") for (const path of $("cracks").children) path.classList.toggle("on", v > 0); });
@@ -208,8 +209,8 @@ function drawSlate(wanted) { // wanted: the album takes this one, so it has to b
 function draw(seconds, now) {
   world.draw(ride, seconds, between, now);
   const s = ride.s + (ride.crash ? 0 : ride.v * STEP * between), { ahead, right, up } = axes(s, ride.x);
-  const want = Math.atan(bendTo(s + 3)) + 0.36 * ride.yaw; turn += (want - turn) * (1 - Math.exp(-seconds * 7)); tilt += (0.12 * ride.lean - tilt) * (1 - Math.exp(-seconds * 6));
-  const forward = mix([Math.cos(turn), ahead], [Math.sin(turn), right]), side = mix([Math.cos(turn), right], [-Math.sin(turn), ahead]), near = low() || touch() ? 0.96 : 0.85, middle = near * ride.x + (1 - near) * bend(s); // less room between thumb and phone, so it follows closer
+  const want = Math.atan(alongTo(ride, s + 3)) + 0.36 * ride.yaw; turn += (want - turn) * (1 - Math.exp(-seconds * 7)); tilt += (0.12 * ride.lean - tilt) * (1 - Math.exp(-seconds * 6));
+  const forward = mix([Math.cos(turn), ahead], [Math.sin(turn), right]), side = mix([Math.cos(turn), right], [-Math.sin(turn), ahead]), near = low() || touch() ? 0.96 : 0.85, middle = near * ride.x + (1 - near) * along(ride, s); // less room between thumb and phone, so it follows closer
   wide += (58 + 1.7 * ride.v - wide) * (1 - Math.exp(-seconds * 3)); if (Math.abs(eyes.fov - wide) > 0.02) { eyes.fov = wide; eyes.updateProjectionMatrix(); } // faster looks faster
   const jolt = 0.13 * world.shake * Math.sin(now * 71), rattle = 0.1 * world.shake * Math.sin(now * 53);
   eyes.position.copy(V(mix([1, place(s, middle, 0)], [-5.6, forward], [3.1 + jolt, up], [rattle, side]))); eyes.up.copy(V(mix([Math.cos(tilt), up], [Math.sin(tilt), side]))); eyes.lookAt(V(mix([1, place(s, middle, 1.35)], [4.5, forward]))); eyes.updateMatrixWorld();
@@ -244,7 +245,7 @@ function tick(ms) {
 
 // ?bot=both|calm|wild|loud|road|phone rides by itself, for the page test and its pictures; ?speed=4 goes faster. The copy for a site has no bots.
 let robot = null; const speed = Math.min(12, Math.max(1, Math.round(Number(ask.get("speed")) || 1)));
-if (LOGS && ["both", "calm", "wild", "loud", "road", "phone"].includes(ask.get("bot"))) { bot = ask.get("bot"); const { person } = await import("./bots.js"); robot = (r, seed) => person(r, seed, bot); }
+if (LOGS && ["both", "calm", "danger", "wild", "loud", "road", "phone"].includes(ask.get("bot"))) { bot = ask.get("bot"); const { person } = await import("./bots.js"); robot = (r, seed) => person(r, seed, bot); }
 world.reset(ride); speak(); size(); showStart(); readScores();
 globalThis.streamRide = { hold: false, quality, drawAt, hands, world, renderer, eyes, lens, get drawn() { return renderer.info.render; }, paint: () => draw(0, performance.now() / 1000), get ride() { return ride; }, get state() { return state; }, get paused() { return paused; }, get log() { return log; }, get frame() { return frame; }, get bike() { return at(0.9); }, get pictures() { return ended?.pictures; } };
 requestAnimationFrame(tick);

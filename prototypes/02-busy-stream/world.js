@@ -2,7 +2,7 @@
 import * as THREE from "./vendor/three/three.module.js";
 import { bicycle, figure, GROWS, LEG, neutral, train } from "./figures.js";
 import { bake, breeze, makeBits, makeSky, outlines, toon, windy } from "./look.js";
-import { ACTS, axes, bend, bendTo, grade, ground, HEDGE, LENGTH, mix, place, PAD, PLANET, random, RIDE, ROAD, signal, STEP, SEAT, seatHigh, sunHeight, sunPoint, thingPoint, TRAIN, TUNNEL } from "./rules.js";
+import { ACTS, alongTo, axes, bend, bendTo, FORK, grade, ground, HEDGE, LENGTH, middle, mix, PARTED, place, PAD, PLANET, random, RIDE, ROAD, second, signal, STEP, SEAT, seatHigh, sunHeight, sunPoint, thingPoint, TRAIN, TUNNEL } from "./rules.js";
 
 const V = (a) => new THREE.Vector3(...a), clamp = (v, low, high) => Math.min(high, Math.max(low, v)), UP = new THREE.Vector3(0, 1, 0);
 const LAMPS = { near: 24, off: HEDGE - 0.75 }, PARTS = 16, SEEN = 80; // the planet in sixteen slices; only those in reach are drawn, the rest is behind the edge of the world
@@ -19,19 +19,22 @@ export function stand(object, s, x, height = 0, turn = 0, slope = 0) {
 
 // ---- the ground, the road, the tunnel
 
-const bumps = (s, x) => { const off = Math.abs(x - bend(s)), wild = clamp((off - HEDGE - 1) / 12, 0, 1); return wild * 1.6 * (Math.sin(s * 0.13 + x * 0.21) + Math.sin(s * 0.07 - x * 0.16 + 2)); };
+const offRoad = (s, x) => Math.min(Math.abs(x - bend(s)), Math.abs(x - second(s))); // from the nearer of the two roads
+const between = (s) => bend(s) - second(s); // how far they are apart
+const bumps = (s, x) => { const off = offRoad(s, x), wild = clamp((off - HEDGE - 1) / 12, 0, 1); return wild * 1.6 * (Math.sin(s * 0.13 + x * 0.21) + Math.sin(s * 0.07 - x * 0.16 + 2)); };
 const field = (s, x) => ground(s) * (1 - clamp((Math.abs(x) - 22) / 40, 0, 1)) + bumps(s, x); // the hills end beside the road
 const soil = (s, x) => field(s, x) - ground(s); // for place(), which counts from the height of the road
 const inTunnel = (s, x, room) => s > TUNNEL.from - 3 && s < TUNNEL.to + 3 && Math.abs(x - bend(s)) < room;
 const surface = (points, index, material) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(points, 3)); g.setIndex(index); g.computeVertexNormals(); const mesh = new THREE.Mesh(g, material); mesh.receiveShadow = true; return mesh; };
 const cloth = (color, more = {}) => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, ...more });
 
-function ribbon(from, to, height, color, dashes = 0) {
-  const points = [], index = [], count = 900;
+/** A strip along a road. Where the other road lies over it, its white lines stop. */
+function ribbon(from, to, height, color, dashes = 0, { road = bend, begins = 0, ends = LENGTH, stops = () => false } = {}) {
+  const points = [], index = [], count = Math.round((900 * (ends - begins)) / LENGTH), wide = to - from > 1 ? 8 : 1; // the ground is round to the sides too, and a flat strip would sink into the road below it
   for (let i = 0; i <= count; i++) {
-    const s = (i / count) * LENGTH;
-    for (const off of [from, to]) points.push(...place(s, bend(s) + off, height));
-    if (i < count && (!dashes || i % dashes < dashes / 2)) index.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
+    const s = begins + (i / count) * (ends - begins);
+    for (let j = 0; j <= wide; j++) points.push(...place(s, road(s) + from + ((to - from) * j) / wide, height));
+    if (i < count && !stops(s) && (!dashes || i % dashes < dashes / 2)) for (let j = 0; j < wide; j++) { const a = i * (wide + 1) + j, b = a + wide + 1; index.push(a, a + 1, b, a + 1, b + 1, b); }
   }
   return surface(points, index, cloth(color));
 }
@@ -53,7 +56,7 @@ function tunnel() {
 function land(chance) {
   const along = 300, across = 92, points = [], colors = [], index = [], c = new THREE.Color(), meadow = [0x79c74f, 0x6bbd49, 0x8bd35b, 0x5fae47].map((color) => new THREE.Color(color)), fields = [0xf0d24a, 0x9adb5e, 0xc98fd8, 0x5fae47, 0xe9b95a, 0x79c74f].map((color) => new THREE.Color(color));
   for (let i = 0; i <= along; i++) for (let j = 0; j <= across; j++) {
-    const s = ((i % along) / along) * LENGTH, x = ((j / across) * 2 - 1) * PLANET * Math.PI * 0.499, off = Math.abs(x - bend(s));
+    const s = ((i % along) / along) * LENGTH, x = ((j / across) * 2 - 1) * PLANET * Math.PI * 0.499, off = offRoad(s, x);
     points.push(...mix([PLANET + field(s, x), axes(s, x).up]));
     const plot = Math.floor(s / 24) * 7 + Math.floor((x + 200) / 19) * 13; c.copy(off > 17 && plot % 5 < 3 ? fields[plot % 6] : meadow[(i * 7 + j * 13) % 4]); if (off > 17 && plot % 5 < 3) c.lerp(meadow[0], j % 2 ? 0.25 : 0); colors.push(c.r, c.g, c.b);
     if (i < along && j < across) { const a = i * (across + 1) + j, b = a + across + 1; index.push(a, a + 1, b, a + 1, b + 1, b); }
@@ -80,15 +83,17 @@ function growth(chance, light) {
       slices[k].add(mesh);
     });
   };
-  const free = (s, x, room) => !inTunnel(s, x, room), side = () => (chance() < 0.5 ? -1 : 1), far = (from, wide) => from + wide * chance() ** 1.5;
-  const bushes = [], tall = [], round = [], houses = [], posts = [], tufts = [], flowers = [];
-  for (let s = 0; s < LENGTH; s += 1.75) for (const way of [-1, 1]) if (free(s, bend(s), 1)) { const x = bend(s) + way * (HEDGE + 0.9 + 0.35 * chance()); bushes.push({ s: s + chance(), x, up: soil(s, x), size: 0.72 + 0.4 * chance(), turn: 6 * chance() }); }
+  const free = (s, x, room) => !inTunnel(s, x, room) && !(between(s) > 0.5 && room !== 1 && x < bend(s) && offRoad(s, x) < (room === HEDGE + 3 ? ROAD + 0.2 : HEDGE + 4)), side = () => (chance() < 0.5 ? -1 : 1), far = (from, wide) => from + wide * chance() ** 1.5;
+  const rocks = [], bushes = [], tall = [], round = [], houses = [], posts = [], tufts = [], flowers = [];
+  const stone = (s, x) => rocks.push({ s: s + 0.6 * chance(), x, up: soil(s, x) - 0.1, size: 0.8 + 0.5 * chance(), turn: 6 * chance() });
+  for (let s = PARTED.from; s < PARTED.to; s += 1.5) stone(s, bend(s) - between(s) / 2); // what stands between the two roads
+  for (let s = 0; s < LENGTH; s += 1.75) for (const way of [-1, 1]) if (free(s, bend(s), 1)) { const x = bend(s) + way * (HEDGE + 0.9 + 0.35 * chance()) - (way < 0 ? between(s) : 0); if (way < 0 && between(s) > 3) stone(s, x); else bushes.push({ s: s + chance(), x, up: soil(s, x), size: 0.72 + 0.4 * chance(), turn: 6 * chance() }); }
   for (let i = 0; i < 30; i++) { const s = (i + 0.2 + 0.6 * chance()) * (LENGTH / 30), x = bend(s) + side() * (HEDGE + 6 + 9 * chance()); if (free(s, x, 15)) houses.push({ s, x, up: soil(s, x) - 0.1, turn: x > bend(s) ? -1.57 + 0.5 * (chance() - 0.5) : 1.57 + 0.5 * (chance() - 0.5), size: 1 + 0.25 * chance(), color: [0xfff0c9, 0xffd0b5, 0xcfe8ff, 0xf6c6dd, 0xd9f0c4][i % 5] }); }
   for (let i = 0; i < 430; i++) { const s = chance() * LENGTH, x = bend(s) + side() * far(HEDGE + 3, 36), size = 0.75 + 0.75 * chance(); if (!free(s, x, 13) || houses.some((h) => Math.abs(h.s - s) < 5 && Math.abs(h.x - x) < 5)) continue; (chance() < 0.45 ? tall : round).push({ s, x, up: soil(s, x) - 0.1, size, turn: 6 * chance(), color: [0xffffff, 0xf2ffd9, 0xdfffe6, 0xfff2c4][i % 4] }); }
-  for (let s = 8, i = 0; s < LENGTH - 6; s += LAMPS.near, i++) if (free(s, bend(s), 1)) { const way = i % 2 ? 1 : -1; posts.push({ s, x: bend(s) + way * LAMPS.off, turn: way > 0 ? -1.57 : 1.57 }); }
+  for (let s = 8, i = 0; s < LENGTH - 6; s += LAMPS.near, i++) if (free(s, bend(s), 1) && !(i % 2 === 0 && between(s) > 0.5)) { const way = i % 2 ? 1 : -1; posts.push({ s, x: bend(s) + way * LAMPS.off, turn: way > 0 ? -1.57 : 1.57 }); }
   for (let i = 0; i < (light ? 2600 : 6400); i++) { const s = chance() * LENGTH, near = i % 8 < 5, x = bend(s) + side() * (near ? ROAD + 0.15 + (HEDGE - ROAD - 0.4) * chance() : far(HEDGE + 1.6, 20)); if (free(s, x, HEDGE + 3)) tufts.push({ s, x, up: soil(s, x), size: 0.7 + 0.75 * chance(), turn: 6 * chance() }); }
   for (let i = 0; i < 900; i++) { const c = Math.floor(chance() * 5), s = (Math.floor(i / 9) + chance() * 0.35) * (LENGTH / 100), x = bend(s) + (Math.floor(i / 9) % 2 ? 1 : -1) * (i % 3 ? ROAD + 0.5 + 2.6 * chance() : HEDGE + 2.4 + 6 * chance()); if (free(s, x, HEDGE + 3)) flowers.push({ s, x, up: soil(s, x), size: 0.8 + 0.7 * chance(), turn: 6 * chance(), color: [0xff6b8a, 0xffffff, 0xffc93d, 0xa884f3, 0xff8a4c][c] }); }
-  sow("bush", bushes, toon, !light); sow("tall", tall, toon, true); sow("round", round, toon, true); sow("house", houses, toon, true); sow("panes", houses.map(({ color, ...h }) => h), glass); sow("post", posts, toon, true); sow("bulb", posts, bulbs); sow("pool", posts, pools); sow("tuft", tufts, grass, false, true); sow("flower", flowers, toon, false, true);
+  sow("rock", rocks, toon, !light); sow("bush", bushes, toon, !light); sow("tall", tall, toon, true); sow("round", round, toon, true); sow("house", houses, toon, true); sow("panes", houses.map(({ color, ...h }) => h), glass); sow("post", posts, toon, true); sow("bulb", posts, bulbs); sow("pool", posts, pools); sow("tuft", tufts, grass, false, true); sow("flower", flowers, toon, false, true);
   let hidden = []; const nothing = new THREE.Matrix4().makeScale(0, 0, 0), put = (p, matrix) => { p.mesh.setMatrixAt(p.i, matrix); p.mesh.instanceMatrix.needsUpdate = true; };
   return {
     slices, houses, glass, bulbs, pools,
@@ -110,7 +115,10 @@ const HUES = ["high", "low", "shine", "disc", "sun", "air", "floor"], PARTY = [0
 /** light: for a phone, which gets less grass, a smaller crowd and no shadows from the hedge. */
 export function makeWorld({ light: easy = false } = {}) {
   const scene = new THREE.Scene(), chance = random(20261228), dice = random(7), tint = new THREE.Color(), dummy = new THREE.Object3D(), light = new THREE.DirectionalLight(0xffffff, 2), air = new THREE.HemisphereLight(0xffffff, 0xffffff, 1.3), sky = makeSky(), grown = growth(chance, easy);
-  scene.add(sky.mesh, light, light.target, air, land(chance), ...grown.slices, ...tunnel(), ribbon(-ROAD - 0.09, ROAD + 0.09, 0.04, 0x4a3a42), ribbon(-ROAD, ROAD, 0.052, 0xe3cfa4), ribbon(-ROAD + 0.14, -ROAD + 0.3, 0.06, 0xfff6dc), ribbon(ROAD - 0.3, ROAD - 0.14, 0.06, 0xfff6dc), ribbon(-0.07, 0.07, 0.065, 0xfff6dc, 4));
+  scene.add(sky.mesh, light, light.target, air, land(chance), ...grown.slices, ...tunnel(), ribbon(-ROAD - 0.09, ROAD + 0.09, 0.04, 0x4a3a42), ribbon(-ROAD, ROAD, 0.052, 0xe3cfa4), ribbon(-ROAD + 0.14, -ROAD + 0.3, 0.06, 0xfff6dc, 0, { stops: (s) => between(s) > 0.3 && between(s) < 2 * ROAD - 0.2 }), ribbon(ROAD - 0.3, ROAD - 0.14, 0.06, 0xfff6dc), ribbon(-0.07, 0.07, 0.065, 0xfff6dc, 4));
+  const other = { road: second, begins: FORK.from, ends: FORK.to }, apart = { ...other, stops: (s) => between(s) < 2 * ROAD - 0.2 }; // the dangerous way: darker, and its line in the middle is half gone
+  scene.add(ribbon(-ROAD - 0.09, ROAD + 0.09, 0.034, 0x4a3a42, 0, other), ribbon(-ROAD, ROAD, 0.046, 0xc7ab8b, 0, other), ribbon(-ROAD + 0.14, -ROAD + 0.3, 0.059, 0xefe2c6, 0, other), ribbon(ROAD - 0.3, ROAD - 0.14, 0.059, 0xefe2c6, 0, apart), ribbon(-0.07, 0.07, 0.064, 0xefe2c6, 9, apart));
+  const post = figure("sign"), signAt = PARTED.from + 2; post.scale.setScalar(0.85); stand(post, signAt, bend(signAt) - between(signAt) / 2); scene.add(post);
   light.castShadow = true; Object.assign(light.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 150 }); light.shadow.normalBias = 0.06; light.shadow.bias = -0.0006; light.shadow.mapSize.set(2048, 2048);
   const palette = MOODS.map((m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, HUES.includes(k) ? new THREE.Color(v) : v]))), now0 = Object.fromEntries(HUES.map((k) => [k, new THREE.Color()]));
 
@@ -220,13 +228,14 @@ export function makeWorld({ light: easy = false } = {}) {
       if (on && often("blast", 1 / 60, 0.03)) smoke(thing.s + any(1), thing.x + any(1), Math.max(0.4, thing.high - 0.5) + soil(thing.s, thing.x), dice() < 0.3 ? 0xffd9a0 : 0xf4f0ea, 0.7, { grow: 1.6, life: 1.8, speed: way(thing.s, thing.x, any(4), any(4), thing.high < 2 ? 0.4 : -2) }); if (on) shake = Math.max(shake, 0.25 * clamp(1 - thing.high / 40, 0, 1));
     },
     hut({ thing, object }, ride, now) { stand(object, thing.s, thing.x, 0, thing.x > bend(thing.s) ? -1.35 : 1.35); if (thing.busy) { object.rotateZ(0.06 * Math.sin(now * 26)); if (often("hut", 1 / 60, 0.25)) smoke(thing.s, thing.x, 2.8, 0xb7e26a, 0.16); } },
+    yeti({ thing, object, parts }, ride, now) { stand(object, thing.s, thing.x, thing.high + soil(thing.s, thing.x) + 0.12 * Math.abs(Math.sin(now * 5)), Math.PI + Math.atan2(thing.x - ride.x, thing.s - ride.s) + 0.15 * Math.sin(now * 2.5)); wave({ parts }, true, now); parts.head[0].rotation.z = 0.15 * Math.sin(now * 3); },
     party({ thing, object }) { stand(object, thing.s, bend(thing.s), 0, 0); },
   };
   function gate(parts, thing, now) { for (const pole of parts.pole) pole.rotation.z = pole.userData.side * -1.42 * (1 - (thing.down ?? 0)); for (const lamp of parts.lamp) lamp.material.color.setHex(thing.blinks && (Math.floor(now * 3.5) + lamp.userData.i) % 2 ? 0xff3b30 : 0x5a1a1a); }
 
   /** between: how far the picture is ahead of the last whole step. */
   function draw(ride, seconds, between, now) {
-    const s = ride.s + (ride.crash || ride.over ? 0 : ride.v * STEP * between), x = ride.x, { ahead, right, up } = axes(s, x), turn = Math.atan(RIDE.follows * bendTo(s)) + RIDE.leanTurns * ride.lean, h = sunHeight(s); // where it really goes, not where the road does
+    const s = ride.s + (ride.crash || ride.over ? 0 : ride.v * STEP * between), x = ride.x, { ahead, right, up } = axes(s, x), turn = Math.atan(RIDE.follows * alongTo(ride, s)) + RIDE.leanTurns * ride.lean, h = sunHeight(s); // where it really goes, not where the road does
     shake = Math.max(0, shake - 1.6 * seconds); breeze.now.value = now;
     if (ride.crash && !fallen) { fallen = ride.crash; scatter(ride); shake = 0.7; }
     if (!ride.crash) fallen = null;
@@ -240,6 +249,7 @@ export function makeWorld({ light: easy = false } = {}) {
     if (shownBehind !== (ride.tape !== null)) { shownBehind = ride.tape !== null; wound = 0; bike.body.traverse((o) => { if (!bike.tapes.includes(o) && o !== bike.roll && !bike.tapes.includes(o.parent) && o.parent !== bike.roll) { if (shownBehind) o.layers.enable(0); else o.layers.disable(0); } }); } // who mends it films it
     bike.tapes.forEach((tape, i) => { const repair = ride.repairs[i + bike.tapes.length * Math.floor((ride.repairs.length - 1 - i) / bike.tapes.length)] ?? ride.repairs[i]; tape.visible = Boolean(repair && !repair.off && repair.turns) || (ride.tape?.turns > 0 && i === ride.repairs.length % bike.tapes.length); tape.scale.y = bike.bags[3].visible ? 1.8 : 1; }); // round everything that is still there
     bike.roll.visible = ride.tape !== null; if (ride.tape) { wound += (ride.tape.turns * Math.PI - wound) * Math.min(1, seconds * 12); const a = wound - 0.6; bike.roll.position.set(0.6 * Math.cos(a), 0.3 + 0.52 * Math.sin(a), 0.05); bike.roll.rotation.set(0, 0.3, a); }
+    bike.bowl.rotation.y = ride.dish >= 1 ? 0 : (1 - ride.dish) * 0.9 * Math.sin(now * 6); bike.found.material.color.setHex(ride.way !== 2 ? 0x2c3a2e : ride.dish > 0.2 ? 0x7dff8a : Math.floor(now * 6) % 2 ? 0xff3b30 : 0x5a1a1a); // it searches, and it has it
     bike.load.rotation.z = (ride.tape ? 0.05 * Math.sin(wound) : 0) - ride.sway * 1.3; bike.flag.rotation.y = 1.57 + 0.5 * Math.sin(now * (4 + ride.v)); // the wind of the ride
     if (ride.crash) {
       const side = ride.crash.side;
@@ -280,7 +290,7 @@ export function makeWorld({ light: easy = false } = {}) {
 
   /** Dust, a black line behind the brake, rain, wind, smoke, fireworks. */
   function happens(ride, s, x, seconds) {
-    const beside = Math.abs(x - bend(s)) > ROAD, live = !ride.crash && !ride.over;
+    const beside = Math.abs(x - middle(ride, s)) > ROAD, live = !ride.crash && !ride.over;
     if (live && ride.v > 1.5 && ride.braking && !beside && often("dust", seconds, 0.045)) smoke(s - 0.6, x + any(0.15), 0.08, 0xf3e2bd, 0.09, { life: 0.45, grow: 0.25 });
     if (live && ride.v > 1.5 && beside && often("dust", seconds, 0.03)) cubes.add({ at: spot(s - 0.6, x + any(0.15), 0.1), speed: way(s, x, any(1), any(1.4), 1.6 + 1.6 * dice()), color: [0x7ecb4f, 0x5aa83c, 0x8a5a35][Math.floor(3 * dice())], size: 0.09, life: 0.6, pull: 8, spin: 10 }); // blades and earth
     if (live && ride.braking && ride.v > 0.8) {

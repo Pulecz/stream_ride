@@ -4,7 +4,7 @@ import { availableParallelism } from "node:os";
 import { test } from "node:test";
 import { Worker } from "node:worker_threads";
 import { aimAt, gallop, hammer, metronome, monkey, person } from "./bots.js";
-import { ACTS, AIM, bend, BATTERY, bendTo, clock, CRASH, EASY, EVENTS, ground, inFrame, isLive, LENGTH, LESSONS, look, newRide, phone, phoneOf, PHONES, place, PLANET, RESCUE, RIDE, riderThing, ROAD, score, step, STEP, TAPE, thingPoint, time, TRAIN, VOICE } from "./rules.js";
+import { ACTS, AIM, bend, BATTERY, bendTo, clock, CRASH, DISH, FORK, HEDGE, inFork, middle, PARTED, reach, second, EASY, EVENTS, ground, inFrame, isLive, LENGTH, LESSONS, look, newRide, phone, phoneOf, PHONES, place, PLANET, RESCUE, RIDE, riderThing, ROAD, score, step, STEP, TAPE, thingPoint, time, TRAIN, VOICE } from "./rules.js";
 
 const state = (ride) => JSON.stringify({ ...ride, events: [] });
 const none = { pushes: [], yaw: 0, pitch: 0 };
@@ -23,7 +23,7 @@ async function playAll(kinds) {
   await Promise.all(Array.from({ length: Math.max(2, Math.min(14, availableParallelism() >> 1)) }, work));
   return played;
 }
-const played = await playAll(["road", "loud", "both", "phone", "wild"]);
+const played = await playAll(["road", "loud", "both", "phone", "wild", "danger", "lost"]);
 const flat = (seed, hands) => { const ride = newRide(seed); ride.things = []; ride.acts = []; let worst = 0; for (let i = 0; i < 7200; i++) { ride.s = 120; ride.x = bend(120); ride.viewers = 100; step(ride, hands()); worst = Math.max(worst, Math.abs(ride.lean)); } return { ride, worst }; };
 const quiet = (seed) => Object.assign(newRide(seed), { things: [], acts: [], nextCheek: 1e9 });
 
@@ -60,21 +60,21 @@ test("G1 no lesson goes before its action was done, also for who presses anythin
 });
 
 test("G10 left, right, left, right goes straight in any rhythm", (t) => {
-  /** Metres aside after five seconds of flat, straight road, on average over twenty winds; and how often it fell. */
+  /** Metres aside after five seconds of flat, straight road, on average over 200 winds; and how often it fell. */
   const drift = (quick, slow, first) => {
     let sum = 0, fell = 0;
-    for (let seed = 1; seed <= 20; seed++) {
+    for (let seed = 1; seed <= 200; seed++) {
       const ride = quiet(seed), hands = gallop(quick, slow, first); ride.v = 4.5; ride.s = 20;
-      for (let i = 0; i < 5 / STEP; i++) { const x = (ride.x = bend(20)); ride.s = 20; ride.viewers = 100; step(ride, hands()); if (ride.crash) { fell += 1; break; } sum += (ride.x - x - RIDE.follows * bendTo(20) * ride.v * STEP) / 20; }
+      for (let i = 0; i < 5 / STEP; i++) { const x = (ride.x = bend(20)); ride.s = 20; ride.viewers = 100; step(ride, hands()); if (ride.crash) { fell += 1; break; } sum += (ride.x - x - RIDE.follows * bendTo(20) * ride.v * STEP) / 200; }
     }
     return { aside: Math.abs(sum), fell };
   };
   const seen = [[0.3, 0.3], [0.2, 0.3], [0.15, 0.3], [0.12, 0.28], [0.1, 0.3]].flatMap(([quick, slow]) => [drift(quick, slow, -1), drift(quick, slow, 1)]), most = Math.max(...seen.map((d) => d.aside));
-  t.diagnostic(`at most ${most.toFixed(2)} m aside in 5 s, falls ${seen.reduce((sum, d) => sum + d.fell, 0)} of 200`); assert.ok(most < 1); assert.ok(seen.every((d) => d.fell === 0));
+  t.diagnostic(`at most ${most.toFixed(2)} m aside in 5 s, falls ${seen.reduce((sum, d) => sum + d.fell, 0)} of 2000`); assert.ok(most < 1); assert.ok(seen.every((d) => d.fell === 0));
 });
 
 test("E2 who never films loses the stream, on 300 of 300, also when it shouts, eats and brakes", (t) => {
-  for (const eyes of ["road", "loud"]) { t.diagnostic(`${eyes}: arrived ${count(played[eyes], "arrived")} of ${RIDES}, the longest came ${Math.round(Math.max(...played[eyes].map((ride) => ride.s)))} of ${Math.round(LENGTH)} m`); assert.equal(count(played[eyes], "arrived"), 0, eyes); }
+  for (const eyes of ["road", "loud", "lost"]) { t.diagnostic(`${eyes}: arrived ${count(played[eyes], "arrived")} of ${RIDES}, the longest came ${Math.round(Math.max(...played[eyes].map((ride) => ride.s)))} of ${Math.round(LENGTH)} m`); assert.equal(count(played[eyes], "arrived"), 0, eyes); }
 });
 
 test("E3 who films, steers, brakes, thanks and takes dares gets round on 270 of 300", (t) => {
@@ -231,6 +231,24 @@ test("a fan who has been filmed steps aside, and one who has not stands in the w
   assert.equal(run(0).things[0].happy, true); assert.ok(!run(AIM.yaw).things[0].happy);
 });
 
+test("G3 the choice is real: the safe way arrives, the dangerous one costs rides and pays more", (t) => {
+  const all = [...played.both, ...played.danger], ways = [1, 2].map((way) => all.filter((ride) => ride.took === way)), share = (rides) => rides.filter((ride) => ride.over === "arrived").length / rides.length;
+  const middleOf = (rides) => rides.filter((ride) => ride.over === "arrived").map((ride) => ride.score).sort((a, b) => a - b).at(rides.filter((ride) => ride.over === "arrived").length >> 1), [safe, danger] = ways;
+  t.diagnostic(`safe: ${safe.length} rides, ${Math.round(300 * share(safe))} of 300 arrive, middle score ${middleOf(safe)}; dangerous: ${danger.length} rides, ${Math.round(300 * share(danger))} of 300 arrive, middle score ${middleOf(danger)}; a yeti in ${danger.filter((ride) => ride.happened.some((act) => act.what === "yeti")).length} of them`);
+  assert.ok(safe.length > 200 && danger.length > 200); assert.ok(share(safe) >= 0.9); assert.ok(share(danger) >= 200 / 300 && share(danger) <= 255 / 300, `${share(danger)}`); assert.ok(middleOf(danger) > middleOf(safe));
+  assert.ok(played.lost.every((ride) => ride.over !== "arrived")); assert.ok(Object.values(played).flat().every((ride) => ride.took === 2 || ride.happened.every((act) => act.what !== "yeti")), "a yeti on the safe way");
+});
+
+test("G6 the dish: upright and with power there is signal, else none; and rocks between the two roads", () => {
+  const there = (more) => Object.assign(quiet(4), { s: 450, x: second(450), way: 2, took: 2, turns: 1, asked: true, v: 5, rescued: 1 }, more), after = (ride, seconds, lean) => { for (let i = 0; i < seconds / STEP; i++) { ride.s = 450; ride.x = second(450); ride.lean = lean; ride.leanTo = 0; ride.v = 5; ride.viewers = 100; step(ride, none); } return ride; };
+  const up = after(there({}), DISH.finds + 0.2, 0); assert.ok(isLive(up) && reach(up) > 0.9); assert.ok(up.battery < 3 - 0.9 * DISH.drain * (DISH.finds + 0.2), "it needs power");
+  assert.ok(!isLive(after(up, DISH.loses + 0.1, DISH.upright + 0.1)), "leaning"); assert.ok(isLive(after(up, DISH.finds, -0.1))); const flat = after(there({ battery: 0 }), 2, 0); assert.ok(!isLive(flat) && flat.dish === 0);
+  assert.ok(isLive(Object.assign(quiet(4), { s: 450, x: bend(450), way: 1 })), "the safe way has masts");
+  assert.ok(bend(450) - second(450) > 2 * HEDGE - 1); assert.equal(second(FORK.from), bend(FORK.from)); assert.ok(!inFork(PARTED.from - 0.1) && inFork(PARTED.from + 0.1));
+  for (const [way, side] of [[1, -1], [2, 1]]) { const ride = there({ way, took: way, turns: way - 1, v: 2 }); for (let i = 0; i < 3 / STEP; i++) { ride.s = 450; ride.v = 2; ride.lean = 0.5 * side; ride.leanTo = 0; ride.viewers = 100; step(ride, none); } assert.ok(Math.abs(ride.x - middle(ride, 450)) <= HEDGE && ride.way === way, "nobody rides through the rocks"); }
+  for (const [off, way] of [[-1.5, 2], [1.5, 1]]) { const ride = Object.assign(quiet(4), { s: PARTED.from - 6, v: 5 }); ride.x = (bend(ride.s) + second(ride.s)) / 2 + off; while (!ride.took) { ride.lean = 0; ride.viewers = 100; step(ride, none); } assert.equal(ride.took, way); }
+});
+
 test("G4 three phones with two falls each, dark only for a reason, and one rescue for whoever is nearly lost", (t) => {
   const all = Object.values(played).flat(), broken = all.filter((ride) => ride.over === "cracked");
   assert.ok(broken.every((ride) => ride.falls.filter((fall) => fall.s >= EASY).length === PHONES.length * CRASH.each)); assert.ok(all.every((ride) => ride.rescued === null || ride.rescued >= EASY)); assert.ok(all.every((ride) => ride.rescues <= 1 && ride.dark === 0));
@@ -250,7 +268,7 @@ test("G5 a whole repair holds to the end, good enough comes off within 100 m, an
   const same = broken(), at = same.s; for (let i = 0; i < 20; i++) press(same, 1); assert.equal(same.tape.turns, 1, "the same side again winds nothing"); assert.equal(same.s, at, "it rolled away"); for (let i = 0; i < 7; i++) press(same, i % 2 ? 1 : -1); assert.equal(same.tape, null); assert.equal(same.loose, null);
   for (const turns of [0, 3, 7]) {
     const ride = broken(); for (let i = 0; i < turns; i++) press(ride, i % 2 ? 1 : -1); step(ride, { ...none, voice: true }); assert.equal(ride.tape, null, "good enough"); assert.equal(ride.repairs[0].whole, false);
-    const from = ride.s, even = metronome(5); let off = null; while (off === null && ride.s < from + 110) { ride.viewers = 100; ride.lean = Math.max(-0.3, Math.min(0.3, ride.lean)); step(ride, even()); if (ride.events.splice(0).some((e) => e.type === "comes off")) off = ride.s - from; } assert.ok(off > 25 && off < 100, `${turns} turns came off after ${off} m`);
+    const from = ride.s, even = metronome(5); let off = null; while (off === null && ride.s < from + 110) { ride.viewers = 100; ride.lean = Math.max(-0.3, Math.min(0.3, ride.lean)); ride.x = bend(ride.s); step(ride, even()); if (ride.events.splice(0).some((e) => e.type === "comes off")) off = ride.s - from; } assert.ok(off > 25 && off < 100, `${turns} turns came off after ${off} m`);
   }
   const thanks = broken(); thanks.act = { what: "gift", at: 0, from: 1 }; step(thanks, { ...none, voice: true }); assert.ok(thanks.tape, "a thank-you is no good enough"); assert.equal(thanks.act, null);
 });

@@ -34,8 +34,8 @@ A heading DESIGN puts after everything else ends `(outside the total, D-nnn)`: i
 | T-016 | done 0006 | S | The game teaches while one rides | D-045; DESIGN 7.11 | done when: G1 has its numbers in `prototypes/02-busy-stream/README.md` |
 | T-017 | done 0007 | S | Three phones, three battery banks, a rescue | D-040; DESIGN 7.11 | done when: G4 has its numbers there, and G2 holds |
 | T-018 | done 0008 | S | Duct tape after a fall | D-041; DESIGN 7.11 | done when: G5 has its numbers there |
-| T-019 | next | M | A crossing, a dish, and who lives there | D-042; DESIGN 7.11 | done when: G3 and G6 have their numbers there |
-| T-020 | open | S | Today's road, and an end screen that leads on | D-043; DESIGN 7.11 | same road again or another, a text to copy, links to the code and to how it was made. Done when: G7 and G8 have their numbers there |
+| T-019 | done 0009 | M | A crossing, a dish, and who lives there | D-042; DESIGN 7.11 | done when: G3 and G6 have their numbers there |
+| T-020 | next | S | Today's road, and an end screen that leads on | D-043; DESIGN 7.11 | same road again or another, a text to copy, links to the code and to how it was made. Done when: G7 and G8 have their numbers there |
 | T-015 | open | S | A button "Feedback" at the end | D-044, by handoff 2026-12-30 | done when: a made-up program in the test gets the text once and without a name, no key of the game reaches the box, and without the program there is no button |
 | T-021 | open | M | The repository is ready for everybody | D-038 | done when: README, CONTRIBUTING and SECURITY speak to strangers, the scan and the read-through leave nothing open, and H-4 asks the owner for the switch |
 | T-006 | waits on H-2 | S | The owner and the team play P2, second round | D-021, D-025 | done when: C8, D1, D2 and D3 have an answer in the README |

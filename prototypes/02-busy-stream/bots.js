@@ -1,6 +1,6 @@
 
 // Players without eyes, for the bar (README, C1 to C5) and for the pictures of the page test.
-import { axes, bend, bendTo, dot, guide, mix, phone, random, RIDE, riderThing, STEP, sunHeight, sunPoint, tapeThing, thingPoint, TRAIN, VALUE } from "./rules.js";
+import { alongTo, axes, bend, dot, FORK, guide, middle, mix, phone, second, random, RIDE, riderThing, STEP, sunHeight, sunPoint, tapeThing, thingPoint, TRAIN, VALUE } from "./rules.js";
 
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 
@@ -47,7 +47,7 @@ export function monkey(seed) {
 /** The aim that brings a point into the middle of the picture. */
 export function aimAt(ride, point) {
   const { ahead, right, up } = axes(ride.s, ride.x), to = mix([1, point], [-1, phone(ride).eye]);
-  const yaw = Math.atan2(dot(to, right), dot(to, ahead)) - Math.atan(bendTo(ride.s)) - 0.4 * ride.lean;
+  const yaw = Math.atan2(dot(to, right), dot(to, ahead)) - Math.atan(alongTo(ride, ride.s)) - 0.4 * ride.lean;
   return { yaw: Math.atan2(Math.sin(yaw), Math.cos(yaw)), pitch: Math.atan2(dot(to, up), Math.hypot(dot(to, right), dot(to, ahead))) };
 }
 
@@ -55,9 +55,10 @@ export function aimAt(ride, point) {
  * A person in outline: sees and feels everything 250 ms late, pushes about three times a second and not evenly, and has one
  * pair of eyes. eyes: "both" looks at the road when something is near and now and then besides; "phone" never looks at the
  * road; "road" never films; "loud" never films either, but uses the voice whenever it pays, eats and stops; "wild" is
- * "both" without a brake; "calm" is "both" at the pace of the owner in their second ride (3.6 m/s).
+ * "both" without a brake; "danger" and "lost" are "both" and "road" on the dangerous way; "calm" is "both" at the pace of the owner in their second ride (3.6 m/s).
  */
 export function person(ride, seed, eyes = "both") {
+  const dares = eyes === "danger" || eyes === "lost"; if (dares) eyes = eyes === "lost" ? "road" : "both";
   const chance = random(seed ^ 0x5bd1e995), late = Math.round(0.25 / STEP), seen = [];
   const brakes = eyes !== "wild" && eyes !== "road", pace = eyes === "calm" ? 0.42 : 0.335; if (eyes === "wild" || eyes === "calm") eyes = "both";
   const films = eyes === "both" || eyes === "phone", talks = eyes !== "road";
@@ -85,16 +86,16 @@ export function person(ride, seed, eyes = "both") {
     if (ride.tape) brake = waits = false; // nothing else to do now
     const eyesOnRoad = (road || (eyes === "both" && danger)) && !(films && ride.tape);
     if (eyesOnRoad) { // where to lean to: along the road, round what lies on it
-      const far = was.s + 0.9 * was.v; let to = bend(far);
+      const far = was.s + 0.9 * was.v; let to = ride.took || was.s < FORK.from - 8 ? middle(ride, far) : dares ? second(far) - 0.6 : bend(far) + 0.8; // at the crossing: which way
       const pool = ride.act?.what === "puddle" && ride.act.at > 0.4 && near.find((o) => o.kind === "puddle");
-      const first = near.filter((o) => o.kind !== "puddle" && !o.jumps && Math.abs(o.x - bend(o.s)) < 2.8).sort((a, b) => a.s - b.s)[0];
+      const first = near.filter((o) => o.kind !== "puddle" && !o.jumps && Math.abs(o.x - middle(ride, o.s)) < 2.8).sort((a, b) => a.s - b.s)[0];
       if (first) { // decides once on which side to pass, and keeps to it
-        if (!pass.has(first)) pass.set(first, first.walks ? (first.x > bend(first.s) ? 1 : -1) : first.x > bend(first.s) + 0.15 * (was.x - bend(was.s)) ? -1 : 1); // behind a goat that crosses
+        if (!pass.has(first)) pass.set(first, first.walks ? (first.x > bend(first.s) ? 1 : -1) : first.x > middle(ride, first.s) + 0.15 * (was.x - middle(ride, was.s)) ? -1 : 1); // behind a goat that crosses
         const by = first.x + pass.get(first) * 1.2;
         if (pass.get(first) * (to - by) < 0 || first.s < far) to = pass.get(first) < 0 ? Math.min(to, by) : Math.max(to, by);
       }
       if (pool && !first) to = pool.x;
-      plan = clamp(((to - was.x) / Math.max(2.5, 0.9 * was.v) - RIDE.follows * bendTo(was.s)) / 0.9, -0.34, 0.34);
+      plan = clamp(((to - was.x) / Math.max(2.5, 0.9 * was.v) - RIDE.follows * alongTo(ride, was.s)) / 0.9, -0.34, 0.34);
     } else plan *= 1 - 0.5 * STEP;
     if (t >= next && !waits && !brake && !(ride.act?.what === "coast" && ride.act.at > 0.3 && talks && ride.v > 3.2)) {
       const soon = was.lean + 0.42 * was.leanTo, slow = was.v < 3.2;
