@@ -9,7 +9,7 @@ committed with the work.
 
 | # | date | title | commits | IDs | DESIGN refs |
 |---|---|---|---|---|---|
-| 0017 | 2026-12-31 | The door opens | (this commit) | P2, C8, K6, R6 to R9, T-004, T-021 | D-038, D-050 |
+| 0017 | 2026-12-31 | The door opens | 4ed4b8b | P2, C8, K6, R6 to R9, T-004, T-021 | D-038, D-050 |
 | 0016 | 2026-12-31 | Why a good PC got the poorest picture | 8759c04 | P2, C8, T-027 | D-049 |
 | 0015 | 2026-12-31 | Four flags | 0238499 | P2, T-026 | D-047 |
 | 0014 | 2026-12-31 | A bot that is as bad as we are | 0321364 | P2, T-025 | D-046, D-048 |

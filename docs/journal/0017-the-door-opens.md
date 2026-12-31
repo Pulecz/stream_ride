@@ -1,7 +1,7 @@
 # 0017 - The door opens
 
 - **Date:** 2026-12-31
-- **Commits:** `this commit`
+- **Commits:** `4ed4b8b`
 - **Tier:** 2
 - **IDs:** P2, C8, K6, R6 to R9, Q-5, T-004, T-021
 - **Decisions:** D-038, D-050
@@ -26,6 +26,10 @@ trade marks and the patent offices' own searches were not used.
 
 **The ride.** One, on a computer: 653 metres in 158 seconds, two falls, at best 795 viewers, 1222 points, no new stream. 2.8
 percent of the frames were late. The game drew less, saw that this gained nothing and gave everything back, once, as D-049 says.
+
+**The door is open** since 2026-12-31: the repository can be read and cloned without a login, and the game opens at
+https://pulecz.github.io/stream_ride/. Two rides there went once round the planet, one with keys and one with thumbs, both by
+the rider of the tests. Nothing was asked of another server. The wiki is not beside the game yet.
 
 ## Concepts explained
 - **A branch that is a website.** The branch `gh-pages` shares nothing with the code: its files are the finished page. Git can

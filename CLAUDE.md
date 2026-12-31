@@ -16,8 +16,8 @@ the stream is boring it dies (D-008, D-012). The pedals steer (D-009). PC and ph
 (D-038), an original game (D-006). **Everything in this repository is written for strangers and read by everybody (D-038).**
 
 **Status (2026-12-31):** the second prototype has its fifth round (D-046 to D-049). The owner got round at the first try; people
-who did not make it have not ridden yet (T-006, H-2). The repository is ready to be public, the switch is the owner's (T-021,
-H-4). Then a bicycle with real physics as spike S1 (T-008).
+who did not make it have not ridden yet (T-006, H-2). The repository is public since that day, and the game opens at
+https://pulecz.github.io/stream_ride/ (T-021, D-050). Next: a bicycle with real physics as spike S1 (T-008).
 
 ## Self-test (before the first edit of a session)
 Answer from the docs, not from memory; a miss means re-read, not edit.
