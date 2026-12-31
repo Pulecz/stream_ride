@@ -100,6 +100,26 @@ twice, more things to do are not the answer.
 | G10 steering (headless) | left and right in turn, the pause after one foot up to three times the other: under 1 m aside in 5 s on straight road, no fall, 200 winds | at most 0.4 m, 0 falls of 2000; before 4.5 m and 14 falls of 20. With 20 winds, as first measured, the number jumps between 0.5 and 0.8 m | PASS |
 | G11 a warm phone (Pixel 8a at the cable) | after four minutes of riding, dry and in rain: under 1 percent of the frames over 20 ms (C8) | cool: 0 to 0.7 percent. Hot, 39 degrees on the skin, slowed down by Android: 0.8 to 2.3 percent in four scenes of 32 s; before 16 to 54 percent | **FAIL** when hot, PASS when cool |
 
+## Fifth round (from D-046 on)
+
+The owner rode the fourth round three times on 2026-12-31, on one road, and it is too hard: dead at 454, 582 and 424 m, each
+time because the viewers had left, once without a single fall. The bots had said that 290 of 300 arrive. They film twice as
+well as a person, and something they never do, eating at a certain place, stopped all events for 240 metres (D-046 to D-048,
+T-024).
+
+Written before the code. The old rules mean the state of commit `46933f5`. **This changes G3:** the bot that does everything no
+longer has to fail on the dangerous way in 45 of 300 rides. There it still has to earn more, and the bot `hand` has to fall
+more.
+
+| Check | Target | Measured | Verdict |
+|---|---|---|---|
+| K1 a normal player (headless) | the bot `hand` dies under the old rules where the owner died: middle between 380 and 582 m, best number 180 to 230. Under the new ones it gets round in 210 to 250 of 300 rides on each way, at the first try | | |
+| K2 boring still dies (headless) | whoever never films gets round in 0 of 300 rides without a checkpoint, and in under 90 of 300 with up to twelve new streams | | |
+| K3 nothing blocks (headless) | after a bowl eaten anywhere no event waits for the toilet; the yeti comes in every ride on the dangerous way that is still alive 30 m behind the rocks' beginning | | |
+| K4 checkpoints (headless) | from each of the four, by keys, thumbs and gamepad, in Chromium and Firefox: the same road, at least 100 viewers, one bank, a phone that works, and riding again within a second of the press | | |
+| K5 tape (headless) | a whole repair brings at least 60 viewers with the first phone, wherever the hand points | | |
+| K6 the owner | three rides: gets round at least once, and says whether it is still too hard | | |
+
 ## Fallback plan (pre-written)
 
 If it is only stress: donations and dares stop while something is near on the road, then dares go first. If the voice button is

@@ -222,6 +222,19 @@ In a browser Godot needs 39.5 MB for the engine alone, 10.1 MB compressed (templ
   it. A copy says in `place.js` what lies beside it; what is not there has no link. "Feedback" takes up to 1,000 letters where a
   program answers, and says before "Send" who reads them and that an answer can be published.
 
+### 7.12 A normal player arrives (D-046 to D-048; PROTOTYPE -> P2, fifth round)
+
+- **Three of four.** Somebody who films late and beside the mark gets round in about three of four rides. A bot rides like that,
+  made after real rides; the bot that does everything well only says that the game can be won. Whoever never films still loses.
+- **Four checkpoints,** at 100, 235, 366 and 512 metres: behind the lesson, on the hill, behind the tunnel and before the
+  crossing, behind the crossing. A flag stands there. When the stream dies, a new one starts at the last flag, at once.
+- **A new stream** begins with what somebody had at the flag, but with at least 100 viewers, one full bank and a phone that
+  works. It is a copy of the ride as it was, so dying gains nothing. The pictures stay in the album. The end screen says how
+  many new streams a ride took.
+- **Nothing waits for the toilet.** Where it cannot stand, the growling belly waits, and everything else goes on.
+- **The tape is filmed by itself:** while somebody winds, the phone turns to it, and then back to where the hand points.
+- **The dish** needs half as much power, and nobody leaves faster in the tunnel than elsewhere.
+
 ## Scope ladder
 
 In this order; no step before the one above is fun.
@@ -259,6 +272,8 @@ one, against the same goat or hedge, which punishes without being funny. The slo
 - P2: 2026-12-28, bots and browsers without a window; the owner rode it once on the PC, 142 s, no fall. Second
   round the same day, again only bots and browsers (journal 0000); its numbers stand in the README of P2. Third
   round 2026-12-30 (journals 0003, 0004). Fourth round from 2026-12-31 on, before anything is public (D-039).
+- P2, fourth round, the owner's three rides on 2026-12-31, all on the road 20818: dead at 454, 582 and 424 m, best 222, 210 and
+  181 viewers, falls 1, 3 and 0. They brought in 4.4 to 5.1 viewers a second, the bot on the same road 9.6; about 6 leave.
 
 | what | number |
 |---|---|
@@ -380,6 +395,9 @@ One row per ruling; ids never reused. Superseded rows stay, marked `superseded b
 | D-043 | 2026-12-31 | Today's road, the same for everybody, from midnight UTC on; at the end the same road again or another one, and a text to copy. It is drawn from the full deck and not from what the device had last. Ruled out: a table of everybody's scores, which needs a server (D-023). Against it: whoever knows the road rides it better, so the text says which try it was | 7.11 | the owner, 2026-12-31 |
 | D-044 | 2026-12-31 | A button "Feedback" at the end, where the site has a program that takes it: up to 1,000 letters, without a login or a name, sent only by a press on "Send". Changes D-023, by which the copy on the site sends nothing. Where no such program answers there is no button. Against it: strangers can write anything | 7.11 | the owner, 2026-12-30, by handoff |
 | D-045 | 2026-12-31 | The game teaches while one rides, one card at a time, and nobody leaves the stream before 100 metres in any ride. It replaces "Try all five once". Ruled out: a ride of its own for learning, which people skip as well. Against it: in the hundredth ride the first 100 metres are too easy | 7.11 | the session, from the first ride of somebody who did not make the game; the owner approved the plan |
+| D-046 | 2026-12-31 | The balance is set by a bot that rides as well as a real person, made after the logs of real rides: it gets round in three of four rides. Changes G3, by which the best bot had to fail on the dangerous way in every fifth ride. Ruled out: every second ride, since the first two or three would be lost; nearly always, since then somebody who never films gets round as well; a slider for the player, not now. Against it: it stands on three rides of one person, and whoever is good arrives nearly always | 7.12 | the owner, 2026-12-31 |
+| D-047 | 2026-12-31 | Four checkpoints; after the end of a stream a new one starts at the last flag, from a copy of the ride. Ruled out: a number of tries, since the ride is short; going on where one died, since that is where it was lost. Against it: dying gets cheap, and that a boring stream dies is the point of the game. If nobody minds it any more, the flags go further apart | 7.12 | the owner, 2026-12-31 |
+| D-048 | 2026-12-31 | The phone films the duct tape by itself while somebody winds. Changes D-041, by which the other hand films it. Ruled out: an arrow to the edge of the screen, one more thing to read right after a fall. Against it: the second hand has nothing to do for two seconds | 7.12 | the owner, 2026-12-31 |
 
 ## Parity verdicts (from RESEARCH)
 
