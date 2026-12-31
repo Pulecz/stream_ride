@@ -23,7 +23,7 @@ async function playAll(kinds) {
   await Promise.all(Array.from({ length: Math.max(2, Math.min(14, availableParallelism() >> 1)) }, work));
   return played;
 }
-const played = await playAll(["road", "loud", "both", "phone", "wild", "danger", "lost"]);
+const played = await playAll(["road", "loud", "both", "phone", "wild", "danger", "lost", "eats"]);
 const flat = (seed, hands) => { const ride = newRide(seed); ride.things = []; ride.acts = []; let worst = 0; for (let i = 0; i < 7200; i++) { ride.s = 120; ride.x = bend(120); ride.viewers = 100; step(ride, hands()); worst = Math.max(worst, Math.abs(ride.lean)); } return { ride, worst }; };
 const quiet = (seed) => Object.assign(newRide(seed), { things: [], acts: [], nextCheek: 1e9 });
 
@@ -237,6 +237,12 @@ test("G3 the choice is real: the safe way arrives, the dangerous one costs rides
   t.diagnostic(`safe: ${safe.length} rides, ${Math.round(300 * share(safe))} of 300 arrive, middle score ${middleOf(safe)}; dangerous: ${danger.length} rides, ${Math.round(300 * share(danger))} of 300 arrive, middle score ${middleOf(danger)}; a yeti in ${danger.filter((ride) => ride.happened.some((act) => act.what === "yeti")).length} of them`);
   assert.ok(safe.length > 200 && danger.length > 200); assert.ok(share(safe) >= 0.9); assert.ok(share(danger) >= 200 / 300 && share(danger) <= 255 / 300, `${share(danger)}`); assert.ok(middleOf(danger) > middleOf(safe));
   assert.ok(played.lost.every((ride) => ride.over !== "arrived")); assert.ok(Object.values(played).flat().every((ride) => ride.took === 2 || ride.happened.every((act) => act.what !== "yeti")), "a yeti on the safe way");
+});
+
+test("K3 a bowl eaten anywhere stops nothing: what is due begins, and the yeti comes", (t) => {
+  const there = played.eats.filter((ride) => ride.took === 2 && ride.s > PARTED.from + 30), met = there.filter((ride) => ride.happened.some((act) => act.what === "yeti")), waits = Math.max(...played.eats.map((ride) => ride.waits));
+  t.diagnostic(`a yeti in ${met.length} of ${there.length} rides on the dangerous way; what was due waited ${waits.toFixed(0)} m at most; a hut in ${played.eats.filter((ride) => ride.happened.some((act) => act.what === "toilet")).length} of ${RIDES}`);
+  assert.ok(there.length > 200); assert.equal(met.length, there.length); assert.ok(waits < 24, "22 m is what an event may be late");
 });
 
 test("G6 the dish: upright and with power there is signal, else none; and rocks between the two roads", () => {

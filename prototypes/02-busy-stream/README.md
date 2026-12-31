@@ -115,7 +115,7 @@ more.
 |---|---|---|---|
 | K1 a normal player (headless) | the bot `hand` dies under the old rules where the owner died: middle between 380 and 582 m, best number 180 to 230. Under the new ones it gets round in 210 to 250 of 300 rides on each way, at the first try | | |
 | K2 boring still dies (headless) | whoever never films gets round in 0 of 300 rides without a checkpoint, and in under 90 of 300 with up to twelve new streams | | |
-| K3 nothing blocks (headless) | after a bowl eaten anywhere no event waits for the toilet; the yeti comes in every ride on the dangerous way that is still alive 30 m behind the rocks' beginning | | |
+| K3 nothing blocks (headless) | after a bowl eaten anywhere no event waits for the toilet; the yeti comes in every ride on the dangerous way that is still alive 30 m behind the rocks' beginning | 300 rides, each with a bowl at a drawn place between 120 and 540 m: the yeti in 276 of 276 rides on the dangerous way, before 182. What is due waits 16 m at most, before 80 | PASS |
 | K4 checkpoints (headless) | from each of the four, by keys, thumbs and gamepad, in Chromium and Firefox: the same road, at least 100 viewers, one bank, a phone that works, and riding again within a second of the press | | |
 | K5 tape (headless) | a whole repair brings at least 60 viewers with the first phone, wherever the hand points | | |
 | K6 the owner | three rides: gets round at least once, and says whether it is still too hard | | |

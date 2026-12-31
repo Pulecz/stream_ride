@@ -122,3 +122,15 @@ should have caught it: it asked whether each push does something, and not whethe
   under a roof, drops point where they fall, no blur over the lens. Hot, 0.8 to 2.3 percent of the pictures are still late
   (bar: 1).
 - Lesson: speed on a phone is measured after minutes and with its temperature: `make phone-speed`.
+
+---
+
+## 2026-12-31 - noodles that switched the game off (short)
+- What failed: for 240 metres nothing happened to whoever had eaten before the tunnel, and the yeti never came. The owner lost
+  three rides there; two were ridden left to see it.
+- Caught by: the owner, who said that the game is too hard. The reason stood in the logs: no event after 269 m.
+- Cause: a toilet that had no room kept its place at the head of the line. Before the crossing was built this was 90 metres
+  long and nobody missed anything; the crossing made it 240 and put the best thing of the game inside. The suite saw the hut
+  stuck once, in the browser, and the answer was to test it at another place.
+- Fix: this commit, journal 0013, K3.
+- Lesson: a test that has to be moved to pass has found something. Ask what a player meets there before moving it.

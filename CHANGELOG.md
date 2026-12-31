@@ -5,6 +5,8 @@ For people who play. Newest day first. How and why each thing was done stands in
 
 ## 2026-12-31
 
+- **Noodles no longer stop the game.** Whoever ate before the tunnel met nothing and nobody for the next 240 metres, not even
+  the one who lives on the left road.
 - **The end screen leads on:** to what changed, to how the game was made, and to the wiki on making your own.
 - **Feedback.** A button at the end takes a few lines to the team, without a login and without your name.
 - **Today's road.** The first ride of a day is on a road that is the same for everybody, until midnight at Greenwich. At the

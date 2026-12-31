@@ -119,7 +119,7 @@ function parts(ride) {
   if (!ride.asked && s > FORK.from - FORK.sign && s < FORK.to) { ride.asked = true; ride.events.push({ type: "fork" }); }
   if (s <= FORK.from || s >= FORK.to) ride.way = 0;
   else if (!inFork(s) || !ride.way) ride.way = Math.abs(ride.x - second(s)) < Math.abs(ride.x - bend(s)) ? 2 : 1;
-  if (inFork(s) && !ride.took) { ride.took = ride.way; ride.events.push({ type: "way", way: ride.way }); if (ride.way === 2) ride.acts.unshift({ s, what: "yeti" }); }
+  if (inFork(s) && !ride.took) { ride.took = ride.way; ride.events.push({ type: "way", way: ride.way }); if (ride.way === 2) { leaves(ride, "scared"); if (ride.act) end(ride, false); ride.acts.unshift({ s, what: "yeti" }); } } // whatever still runs makes room for the yeti
   ride.turns += clamp((ride.way === 2 ? 1 : 0) - ride.turns, -1.5 * STEP, 1.5 * STEP);
 }
 
@@ -282,7 +282,7 @@ function fall(ride, cause) {
   if (live) ride.crashFresh *= 0.6;
   ride.lost += 1; if (ride.s >= EASY) { ride.cracks += 1; if (ride.cracks % CRASH.each === 0 && ride.cracks < NO_MORE) ride.swap = SWAP; } // before that the phone lands in the grass
   leaves(ride, "thrown"); if (ride.act) ride.act.fell = true;
-  ride.falls.push({ cause, s: Math.round(ride.s), t: Math.round(time(ride) * 10) / 10 });
+  ride.falls.push({ cause, s: Math.floor(ride.s), t: Math.round(time(ride) * 10) / 10 });
   ride.events.push({ type: "fall", cause });
 }
 
@@ -404,8 +404,10 @@ const BEGIN = {
   rocket: (ride, { pad = { s: ride.s + 42, side: ride.steps % 2 ? 1 : -1 } }) => ({ thing: arrives(ride, "rocket", pad.s - ride.s, PAD * pad.side, { high: 0 }), kind: "rocket", held: 0 }),
   scooter: (ride) => ({ thing: arrives(ride, "scooter", -15, 0.8, { side: ride.steps % 2 ? 1 : -1, waits: 0 }) }),
   yeti: (ride) => (ride.way === 2 && ride.s < PARTED.to - 28 ? { thing: arrives(ride, "yeti", 20, -HEDGE - 2.6, { high: -4 }), kind: "yeti", held: 0 } : null),
-  toilet: (ride) => (ride.s > FORK.from - 40 && ride.s < FORK.to ? null : ride.s < TUNNEL.from - 45 || (ride.s > TUNNEL.to && ride.s < LENGTH - 60) ? { thing: arrives(ride, "hut", 32, 3.4 * (ride.steps % 2 ? 1 : -1)) } : null),
+  toilet: (ride) => ({ thing: arrives(ride, "hut", 32, 3.4 * (ride.steps % 2 ? 1 : -1)) }),
 };
+/** Where a hut has room: not in the tunnel, not at the crossing, not at the finish. Elsewhere the belly waits and everything else goes on (K3). */
+const hutFits = (s) => s < TUNNEL.from - 45 || (s > FORK.to && s < LENGTH - 60);
 function arrives(ride, kind, ahead, beside, more = {}) { const s = ride.s + ahead, thing = { kind, s, x: middle(ride, s) + beside, fresh: 1, seen: 0, passed: false, ...more }; ride.things.push(thing); return thing; }
 
 const standsAt = (ride, thing) => ride.still > 0 && Math.abs(thing.s - ride.s) < 2.6 && Math.abs(thing.x - ride.x) < 3.6 + ROAD; // from the other side of the road too
@@ -477,12 +479,12 @@ function happen(ride) {
   rescue(ride); const { act } = ride, live = isLive(ride);
   if (act) { act.at += STEP; RUN[act.what](ride, act); return; }
   if ((ride.rest -= STEP) > 0 || ride.lesson || ride.lessons.length || ride.tape) return; // time to breathe, and nothing new while there is something to learn
-  const next = ride.belly === 0 ? { what: "toilet", s: ride.s } : ride.acts[0];
+  const next = ride.belly === 0 && hutFits(ride.s) ? { what: "toilet", s: ride.s } : ride.acts[0];
   if (next && ride.s >= next.s && !ride.crash && (live || next.what === "yeti") && (next.what === "yeti" || ride.s < FORK.from - FORK.sign || ride.s > PARTED.to)) { // at the crossing nothing else
     const { what } = next, late = ride.s - next.s, more = BEGIN[what](ride, next);
     if (more) { ride.act = { what, at: 0, ...more }; ride.happened.push({ what, kind: more.kind, s: Math.round(ride.s) }); ride.events.push({ type: "act", what, kind: more.kind }); }
-    if (what === "toilet") { if (more) ride.belly = -1; } else if (more || late > 22) ride.acts.shift();
-    if (!more && what !== "toilet" && late > 22) ride.acts.unshift({ s: ride.s, what: "gift" }); // came too late for it: somebody gives something
+    if (what === "toilet") ride.belly = -1; else if (more || late > 22) ride.acts.shift();
+    if (!more && late > 22) ride.acts.unshift({ s: ride.s, what: "gift" }); // came too late for it: somebody gives something
   }
   if (!ride.act && live && !ride.crash && ride.cheek <= 0 && time(ride) > ride.nextCheek && (!next || next.s - ride.s > 12)) {
     ride.cheek = VOICE.cheek; ride.nextCheek = time(ride) + 10 + (ride.steps % 5); ride.events.push({ type: "cheek" });
