@@ -47,7 +47,8 @@
     <p id="next"><button id="again" type="button" data-word="again"></button><button id="another" type="button" data-word="another"></button></p>
     <p class="small" id="how"></p>
     <textarea id="text" rows="3" readonly hidden></textarea>
-    <p class="small" id="more"><button id="share" class="quiet" type="button"></button><button id="today" class="quiet" type="button" data-word="today"></button><button class="language" type="button"></button></p>
+    <p class="small" id="more"><button id="share" class="quiet" type="button"></button><button id="today" class="quiet" type="button" data-word="today"></button><button id="feedback" class="quiet" type="button" data-word="feedback" hidden></button><button class="language" type="button"></button></p>
+    <p class="small" id="links"><a id="news" data-word="news" target="_blank" rel="noopener"></a><a id="made" data-word="made" target="_blank" rel="noopener"></a><a id="wiki" data-word="wiki" target="_blank" rel="noopener"></a><a id="source" data-word="source" target="_blank" rel="noopener"></a></p>
   </div>
   <div id="kept">
     <h3 data-word="pictures"></h3>
@@ -59,6 +60,15 @@
     <p class="small" id="rides"></p>
   </div>
 </section>
+<div id="box" hidden>
+  <div>
+    <label id="asks" for="letter"></label>
+    <textarea id="letter" rows="4" maxlength="1000"></textarea>
+    <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p id="next-to"><button id="send" type="button"></button><button id="leave" class="quiet" type="button"></button> <span id="answer" role="status"></span></p>
+    <p class="small" id="who"></p>
+  </div>
+</div>
 <p id="paused" data-word="paused"></p>
 <p id="sideways" data-word="sideways"></p>
 <p id="trouble" hidden></p>

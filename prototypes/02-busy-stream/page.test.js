@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { device } from "./device.js";
+import { proofOf } from "./feedback.js";
 import { addPictures, addScore, dayOf, DRAWN, readAlbum, readScores, savedLanguage, saveLanguage, today } from "./scores.js";
 import { ACTS, EVENTS, LESSONS, newRide, VALUE } from "./rules.js";
 import { words as english } from "./words.js";
@@ -57,6 +58,10 @@ test("F5 a broken, foreign, full or forbidden store never stops the album", () =
   const full = { getItem: first.getItem, setItem() { throw new Error("full"); } }, told = addPictures([taken("ufo", 90)], KEPT, full);
   assert.equal(told.saved, false); assert.ok(told.album.ufo && told.album.goat, "this ride still shows it"); assert.deepEqual(Object.keys(readAlbum(KEPT, full)), ["goat"], "what was there stays");
   const forbidden = { getItem() { throw new Error("no"); }, setItem() { throw new Error("no"); } }; for (const s of [forbidden, null]) { const { album, saved } = addPictures([taken("goat", 5)], KEPT, s); assert.equal(saved, false); assert.ok(album.goat); }
+});
+
+test("the calculation for a text is the one the program expects", async () => {
+  assert.equal(await proofOf('{"text":"The goat is too fast.","page":"extra/stream-ride/","website":""}', { hour: 494000, bits: 14 }), "3225");
 });
 
 test("both languages say the same things", () => {

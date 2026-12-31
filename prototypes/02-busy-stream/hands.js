@@ -29,7 +29,7 @@ export function makeHands(target, onPush = () => {}, onVoice = () => {}, onBrake
   const limit = () => { now.yaw = Math.min(AIM.yaw, Math.max(-AIM.yaw, now.yaw)); now.pitch = Math.min(AIM.up, Math.max(-AIM.down, now.pitch)); };
 
   addEventListener("keydown", (e) => { if (e.code !== "Space") return; e.preventDefault(); if (!e.repeat) voice("keys"); });
-  addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && e.button === 0 && !e.target.closest?.("button")) voice("keys"); });
+  addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && e.button === 0 && !e.target.closest?.("button, a, textarea")) voice("keys"); });
   addEventListener("keydown", (e) => { const side = KEYS[e.code]; if (!side || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (!e.repeat) push("keys", side); });
   addEventListener("keydown", (e) => { if (!BRAKES.includes(e.code) || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (!e.repeat) squeeze("keys", e.code, true); });
   addEventListener("keydown", (e) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || ["Tab", "KeyM", "Escape"].includes(e.code) || /^F\d|Shift|Control|Alt|Meta/.test(e.code) || e.target.closest?.("button") || !use("keys")) return; woke = true; }); // any key at all starts the first ride
@@ -45,7 +45,7 @@ export function makeHands(target, onPush = () => {}, onVoice = () => {}, onBrake
   // Touch: the left part of the screen is two pedals, the rest aims. Every finger is followed by itself.
   const side = (x) => (x < innerWidth * 0.2 ? -1 : x < innerWidth * 0.42 ? 1 : 0);
   target.addEventListener("touchstart", (e) => {
-    if (e.target.closest?.("button")) return;
+    if (e.target.closest?.("button, a, textarea")) return;
     e.preventDefault(); // else the browser waits whether this becomes a scroll or a double tap
     if (e.target.closest?.("#voice")) { voice("touch"); return; }
     if (e.target.closest?.("#brake")) { for (const t of e.changedTouches) squeeze("touch", t.identifier, true); return; }

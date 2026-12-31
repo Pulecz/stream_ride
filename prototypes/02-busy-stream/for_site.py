@@ -1,8 +1,9 @@
 #!/usr/bin/env python
 """Puts what a visitor needs into build/stream-ride/, ready to be copied onto a site that only gives out files.
 
-Left out: the bots, the server, the tests, the logs. place.js says that nothing is written down there."""
+Left out: the bots, the server, the tests, the logs. place.js says that nothing is written down there, and what lies beside it."""
 
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -13,6 +14,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = HERE / "build" / "stream-ride"
 NOT = {"bots.js"}  # only this PC lets a bot ride
+# What lies beside the game on the site, seen from its folder. CODE waits until everybody may read the repository (D-038).
+SITE = {"WIKI": "../open-games/", "CODE": "", "NEWS": "../../news.html", "SEND": "../../send/", "PAGE": "extra/stream-ride/"}
 
 
 def wanted() -> dict[str, Path]:
@@ -20,14 +23,25 @@ def wanted() -> dict[str, Path]:
     return page | {"vendor/three/LICENSE": HERE / "vendor/three/LICENSE", "LICENSE.txt": ROOT / "LICENSE", "LICENSE-CONTENT.txt": ROOT / "LICENSE-CONTENT"}
 
 
-def build(out: Path) -> list[Path]:
+def place(beside: dict[str, str]) -> str:
+    """place.js for a copy with these things beside it. Every name of the original has to be there, or the page would not start."""
+    text = (HERE / "place.js").read_text("utf-8")
+    if "LOGS = false" not in text:
+        raise SystemExit("place.js must say LOGS = false: a site cannot take a log")
+    for name, address in beside.items():
+        if text.count(f'const {name} = "";') != 1:
+            raise SystemExit(f"place.js has no empty {name}")
+        text = text.replace(f'const {name} = "";', f"const {name} = {json.dumps(address)};")
+    return text
+
+
+def build(out: Path, beside: dict[str, str] = SITE) -> list[Path]:
     """Copies, and says so if something lies there that is not ours: it deletes nothing."""
     files = wanted()
-    if "LOGS = false" not in files["place.js"].read_text("utf-8"):
-        raise SystemExit("place.js must say LOGS = false: a site cannot take a log")
     for name, file in files.items():
         (out / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(file, out / name)
+    (out / "place.js").write_text(place(beside), "utf-8")
     strangers = sorted(str(p.relative_to(out)) for p in out.rglob("*") if p.is_file() and str(p.relative_to(out)) not in files)
     if strangers:
         raise SystemExit(f"{out} also holds files that are not part of the page, move them away first: {strangers}")

@@ -3,8 +3,9 @@ import * as THREE from "./vendor/three/three.module.js";
 import { makeAlbum } from "./album.js";
 import { makeChat, nameOf } from "./chat.js";
 import { device, low, onDevice } from "./device.js";
+import { makeFeedback } from "./feedback.js";
 import { makeHands } from "./hands.js";
-import { LOGS } from "./place.js";
+import { CODE, LOGS, NEWS, WIKI } from "./place.js";
 import { ACTS, along, another, alongTo, axes, BATTERY, clock, dot, guide, isLive, KINDS, LENGTH, LENS, mix, newRide, phone, phoneOf, PHONES, place, reach, riderThing, score, signal, STEP, TAPE, tapeThing, thingPoint, time } from "./rules.js";
 import { addPictures, addScore, dayOf, DRAWN, readScores, savedLanguage, saveLanguage, saveTaught, today, wasTaught } from "./scores.js";
 import { makeSound } from "./sound.js";
@@ -72,7 +73,7 @@ const LANGUAGES = [english, korean]; let words = LANGUAGES.find((w) => w.code ==
 function speak() {
   document.documentElement.lang = words.code; for (const item of document.querySelectorAll("[data-word]")) item.textContent = words[item.dataset.word];
   const other = LANGUAGES.find((w) => w !== words); for (const button of document.querySelectorAll(".language")) { button.textContent = other.name; button.lang = other.code; }
-  shown = {}; said = ""; if (state === "end") told();
+  shown = {}; said = ""; if (state === "end") told(); // the box of the feedback lies over the button that changes the language
 }
 for (const button of document.querySelectorAll(".language")) button.addEventListener("click", () => { words = LANGUAGES.find((w) => w !== words); saveLanguage(words.code); speak(); });
 
@@ -106,10 +107,16 @@ function begin(seed, how) {
 }
 
 let ended = null; const FRAMES = [...KINDS, "crash"]; // the album has one frame for each
+const feedback = makeFeedback($, () => words, () => ride.seed);
+/** Where the end screen leads: what changed, how the game was made, the wiki, the code. */
+function links() {
+  const wiki = WIKI && WIKI + (words === english ? "" : `${words.code}/`);
+  for (const [id, to] of Object.entries({ news: NEWS, made: wiki && `${wiki}example-stream-ride.html`, wiki: wiki && `${wiki}index.html`, source: CODE })) { $(id).hidden = !to; if (to) $(id).href = to; }
+}
 function told() { // the end screen, again after a change of the language
   const { over, result, numbers } = ended;
   $("why").textContent = words.ends[over]; document.querySelector("#score b").textContent = numbers.score; $("new").textContent = result.place === 0 && result.rides > 1 ? words.newBest : result.tries > 1 && numbers.score > result.before ? words.roadBest : "";
-  $("road").textContent = `${roadName(numbers.road)}, ${words.tries(result.tries, result.before)}`; $("today").hidden = numbers.road === today(); $("share").textContent = words.share; $("text").hidden = true;
+  $("road").textContent = `${roadName(numbers.road)}, ${words.tries(result.tries, result.before)}`; $("today").hidden = numbers.road === today(); $("share").textContent = words.share; $("text").hidden = true; links(); feedback.offer();
   $("numbers").textContent = words.numbers(numbers); $("how").textContent = words.againHow[means()]; $("rides").textContent = !result.saved ? words.noStore : words.rides(result.rides) + (ended.kept.saved ? "" : ` ${words.noRoom}`);
   $("album").previousElementSibling.hidden = ended.pictures.length === 0;
   $("album").replaceChildren(...ended.pictures.slice(0, 4).map(({ kind, brought, canvas: picture }) => { const item = document.createElement("figure"), text = document.createElement("figcaption"); text.textContent = `${words.kinds[kind]} +${Math.round(brought)}`; item.append(picture, text); return item; }));
@@ -140,7 +147,7 @@ function finish() {
   fetch("log", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ ...log, device: bot ? log.device : hands.now.device, over, ...numbers, seconds: n(time(ride)), falls: ride.falls, filmed, earned, happened, battery: n(100 * battery / BATTERY.banks), phone: phoneOf(ride), sharp: quality.sharp, shadows: quality.shadows, outlines: quality.outlines, half: quality.half }) }).then((answer) => { if (!answer.ok) throw new Error(answer.status); }).catch(() => { $("how").textContent += ` ${words.unwritten}`; });
 }
 const same = () => ride.seed, other = () => another(ride.drawn, DRAWN + (Date.now() % 900000));
-const again = (how, wait = 900, road = same) => { if (state === "end" && performance.now() - endedAt > wait) { sound.start(); begin(road(), how); } }; // whoever still screams does not start by accident
+const again = (how, wait = 900, road = same) => { if (state === "end" && !feedback.open && performance.now() - endedAt > wait) { sound.start(); begin(road(), how); } }; // whoever still screams does not start by accident
 const asked = () => { const road = Number(ask.get("seed")); return Number.isSafeInteger(road) && road > 0 ? road : today(); }; // the road of the link, or today's
 
 for (const [button, road] of [["again", same], ["another", other], ["today", () => today()]]) {
@@ -151,7 +158,7 @@ $("share").addEventListener("click", share);
 hands.now.onStart = () => again("gamepad"); hands.now.onOther = () => again("gamepad", 900, other);
 addEventListener("keydown", (e) => { if (e.code === "KeyM") sound.toggle(); if (e.repeat || !["Space", "KeyN"].includes(e.code)) return; sound.start(); if (e.code === "KeyN") again("key", 900, other); else if (["again", undefined].includes(e.target.closest?.("button")?.id)) again("space"); }); // on another button Space presses that one
 for (const type of ["pointerdown", "keydown", "touchend"]) addEventListener(type, () => sound.start());
-document.addEventListener("touchend", (e) => { if (e.target.closest?.(".language, #share, #text") || document.fullscreenElement) return; document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape")).catch(() => {}); });
+document.addEventListener("touchend", (e) => { if (e.target.closest?.(".language, #share, #feedback, #text, a") || document.fullscreenElement) return; document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape")).catch(() => {}); });
 const pause = () => { if (state === "ride" && !bot) { paused = true; page.classList.add("paused"); sound.stop(); } };
 addEventListener("blur", pause); document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); }); document.addEventListener("contextmenu", (e) => e.preventDefault()); document.addEventListener("gesturestart", (e) => e.preventDefault());
 addEventListener("resize", size); onDevice(() => { said = ""; size(); });

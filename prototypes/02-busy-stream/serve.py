@@ -25,12 +25,12 @@ FILES = {
     f"/{name}": HERE / name
     for name in (
         "index.html", "style.css", "game.js", "look.js", "figures.js", "world.js", "rules.js", "hands.js", "chat.js", "sound.js", "album.js", "device.js",
-        "scores.js", "words.js", "words.ko.js", "place.js", "bots.js",
+        "scores.js", "feedback.js", "words.js", "words.ko.js", "place.js", "bots.js",
         "vendor/three/three.module.js", "vendor/three/three.core.js",
     )
 }  # fmt: skip
 FILES["/"] = FILES["/index.html"]
-INSTEAD = {"/place.js": b"export const LOGS = true;\n"}  # here a ride is written down; the file itself is for a site
+INSTEAD = {"/place.js": (HERE / "place.js").read_bytes().replace(b"LOGS = false", b"LOGS = true")}  # here a ride is written down; the file itself is for a site
 BIGGEST = 128 * 1024  # bytes in the log of one ride; a long ride has about 30 KB
 MOST = 500  # logs in the folder
 RULES = "default-src 'self'; img-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"

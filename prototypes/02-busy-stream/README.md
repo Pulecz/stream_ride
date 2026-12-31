@@ -18,7 +18,8 @@ Ladder row: DESIGN.md `## Prototype ladder`. It starts as a copy of `../01-one-h
   (DESIGN 7.8).
 - Third round: best moments that show what they name, danger places that move, a scooter that pushes nobody, an album that
   fills up from ride to ride (DESIGN 7.10).
-- The page finds out whether it is a phone or a desktop; English and Korean; on the site it sends nothing.
+- The page finds out whether it is a phone or a desktop; English and Korean; on the site it sends nothing but a text that
+  somebody writes into "Feedback" and sends off.
 - Figure, shapes, tones, chat and dares are placeholders. Not in it: gear, days, a real chat, a table for the team.
 
 ## Kill criteria (written before building, not renegotiated)
@@ -92,7 +93,7 @@ twice, more things to do are not the answer.
 | G5 tape (headless) | wound to its end it holds until the next fall; after "good enough" the part drops off within 100 m; nobody falls while winding | 2118 whole repairs in 1500 rides, 2.0 s each: none came off, nobody fell or rolled away. Half a one comes off after 30 to 72 m. Filming brings 71 viewers a repair. Mended with real keys and thumbs on three devices | PASS |
 | G6 dish (headless) | on the dangerous way: upright and with power there is signal, leaning or without power there is none, and the phone says which of the two | signal 1.1 s after sitting up, none 0.45 s after leaning over, none without power. Nobody gets through the rocks between the two roads. Card, both ways, yeti and both reasons on the phone are looked at on a PC, a small phone and a tablet | PASS |
 | G7 same road (headless) | the same seed gives the same things in the same places in Chromium, Firefox and Node, whatever the device had before | six roads, today's among them, are the same text in Chromium, Firefox and Node, to a thousandth of a millimetre. Today's road comes up on a full device; the same again, another one, back to today's and the link of a friend are pressed on a PC and a small phone | PASS |
-| G8 screens and site (headless) | five devices, two languages: nothing covered, nothing scrolls; the copy for a site sends nothing but a Feedback text after "Send" | | |
+| G8 screens and site (headless) | five devices, two languages: nothing covered, nothing scrolls; the copy for a site sends nothing but a Feedback text after "Send" | every end screen, both ways, all three phones, and the box of the feedback looked at on up to five devices in both languages. The copy asks once, at the first end, whether somebody takes a text; then nothing, until "Send". The text arrives once, whole, with its road and without the login of the site; it stays in the box after each of three refusals. No key, finger or gamepad of the game gets into the box | PASS |
 | G9 people | somebody who has never played gets past 100 m without asking; the owner watches | | |
 | G10 steering (headless) | left and right in turn, the pause after one foot up to three times the other: under 1 m aside in 5 s on straight road, no fall, 200 winds | at most 0.4 m, 0 falls of 2000; before 4.5 m and 14 falls of 20. With 20 winds, as first measured, the number jumps between 0.5 and 0.8 m | PASS |
 | G11 a warm phone (Pixel 8a at the cable) | after four minutes of riding, dry and in rain: under 1 percent of the frames over 20 ms (C8) | cool: 0 to 0.7 percent. Hot, 39 degrees on the skin, slowed down by Android: 0.8 to 2.3 percent in four scenes of 32 s; before 16 to 54 percent | **FAIL** when hot, PASS when cool |

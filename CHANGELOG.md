@@ -5,6 +5,8 @@ For people who play. Newest day first. How and why each thing was done stands in
 
 ## 2026-12-31
 
+- **The end screen leads on:** to what changed, to how the game was made, and to the wiki on making your own.
+- **Feedback.** A button at the end takes a few lines to the team, without a login and without your name.
 - **Today's road.** The first ride of a day is on a road that is the same for everybody, until midnight at Greenwich. At the
   end: the same road again, another one, or a text with your score and a link that leads a friend onto your road. The list of
   best rides starts again, since old scores were made on another planet.

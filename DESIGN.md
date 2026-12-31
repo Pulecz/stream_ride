@@ -218,6 +218,9 @@ In a browser Godot needs 39.5 MB for the engine alone, 10.1 MB compressed (templ
 - **The dish** on the bags finds its satellite while the bicycle is upright and there is power. It needs a lot of it.
 - **Today's road** is the same for everybody and changes at midnight UTC. The end screen offers the same road again, another
   one, and a text to send to a friend. There is no table, and nothing is sent.
+- **The end screen leads on:** what changed, how the game was made, the wiki on making one, and the code once everybody may read
+  it. A copy says in `place.js` what lies beside it; what is not there has no link. "Feedback" takes up to 1,000 letters where a
+  program answers, and says before "Send" who reads them and that an answer can be published.
 
 ## Scope ladder
 

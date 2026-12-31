@@ -31,6 +31,7 @@ export const words = {
   album: (n, all) => `앨범: ${all}장 중 ${n}장`, fresh: "새 사진", noRoom: "앨범을 저장할 공간이 없어요.",
   best: "이 기기의 최고 기록", rides: (n) => `지금까지 ${n}번 탔어요`, falls: "꽈당", noStore: "이 브라우저는 점수를 저장하지 않아요.",
   again: "같은 길 다시", another: "다른 길", today: "오늘의 길", againHow: { keys: "스페이스: 같은 길. N: 다른 길. M: 소리.", gamepad: "아래 버튼: 같은 길. 위 버튼: 다른 길.", touch: "" },
-  share: "친구에게 복사하기", copied: "복사했어요. 이제 붙여 넣으세요.", copyIt: "이 글을 복사하세요:", text: (ride) => `Stream Ride. ${ride.road}: ${ride.score}점, ${ride.length}m 중 ${ride.metres}m, 넘어진 횟수: ${ride.falls}, 도전: ${ride.tries}번. 더 잘할 수 있어요?`, unwritten: "이 기록은 저장되지 않았어요. 서버가 답하지 않아요.",
+  share: "친구에게 복사하기", copied: "복사했어요. 이제 붙여 넣으세요.", copyIt: "이 글을 복사하세요:", news: "새 소식", made: "어떻게 만들었나", wiki: "직접 만들기: 위키", source: "소스 코드", feedback: "피드백",
+  letter: { asks: "잘못된 점, 부족한 점, 마음에 드는 점을 알려 주세요", who: "팀이 이 페이지의 주소와 함께 읽습니다. 이름 없이 답변과 함께 \"새 소식\" 페이지에 실릴 수 있어요.", send: "보내기", leave: "그만두기", empty: "먼저 내용을 적어 주세요.", moment: "잠시만요.", sent: "보냈어요. 고마워요.", many: "한꺼번에 너무 많아요. 잠시 후 다시 해 주세요.", later: "지금은 응답이 없어요. 나중에 다시 해 주세요." }, text: (ride) => `Stream Ride. ${ride.road}: ${ride.score}점, ${ride.length}m 중 ${ride.metres}m, 넘어진 횟수: ${ride.falls}, 도전: ${ride.tries}번. 더 잘할 수 있어요?`, unwritten: "이 기록은 저장되지 않았어요. 서버가 답하지 않아요.",
 };
 

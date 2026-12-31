@@ -26,6 +26,17 @@ class Folder(unittest.TestCase):
         self.assertFalse([name for name in self.names() if name.startswith((".", "bots", "logs")) or name.endswith((".py", ".test.js", ".md"))])
         self.assertIn("LOGS = false", (self.out / "place.js").read_text("utf-8"))
 
+    def test_the_copy_knows_what_lies_beside_it(self) -> None:
+        for_site.build(self.out)
+        text = (self.out / "place.js").read_text("utf-8")
+        self.assertIn('WIKI = "../open-games/"', text)
+        self.assertIn('CODE = ""', text)  # until everybody may read the repository
+        self.assertNotIn("http", text)  # nothing leads to a server by its name
+        for_site.build(self.out, for_site.SITE | {"CODE": 'https://example.org/"x'})
+        self.assertIn('CODE = "https://example.org/\\"x"', (self.out / "place.js").read_text("utf-8"))
+        with self.assertRaisesRegex(SystemExit, "TYPO"):
+            for_site.place({"TYPO": "x"})
+
     def test_every_file_it_asks_for_is_there_and_none_lies_elsewhere(self) -> None:
         for_site.build(self.out)
         for file in self.out.glob("*.*"):

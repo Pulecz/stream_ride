@@ -31,6 +31,7 @@ export const words = {
   album: (n, all) => `Album: ${n} of ${all}`, fresh: "new", noRoom: "No room left for the album.",
   best: "Best rides on this device", rides: (n) => `Rides so far: ${n}`, falls: "falls", noStore: "This browser keeps no scores.",
   again: "Same road again", another: "Another road", today: "Today's road", againHow: { keys: "Space: the same road. N: another one. M: sound.", gamepad: "Lower button: the same road. Upper button: another one.", touch: "" },
-  share: "Copy it for a friend", copied: "Copied. Now paste it somewhere.", copyIt: "Copy this text:", text: (ride) => `Stream Ride. ${ride.road}: ${ride.score} points, ${ride.metres} of ${ride.length} m, falls: ${ride.falls}, tries: ${ride.tries}. Can you do better?`, unwritten: "This ride was not written down: the server does not answer.",
+  share: "Copy it for a friend", copied: "Copied. Now paste it somewhere.", copyIt: "Copy this text:", news: "What's new", made: "How it was made", wiki: "Make your own: the wiki", source: "The code", feedback: "Feedback",
+  letter: { asks: "What is wrong, what is missing, what do you like?", who: "The team reads it, with the address of this page. It can stand with an answer on the page \"What's new\", without your name.", send: "Send", leave: "Leave it", empty: "Write something first.", moment: "One moment.", sent: "Sent. Thank you.", many: "Too many at once. Try again in a minute.", later: "There is no answer now. Try again later." }, text: (ride) => `Stream Ride. ${ride.road}: ${ride.score} points, ${ride.metres} of ${ride.length} m, falls: ${ride.falls}, tries: ${ride.tries}. Can you do better?`, unwritten: "This ride was not written down: the server does not answer.",
 };
 

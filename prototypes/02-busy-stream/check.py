@@ -10,7 +10,9 @@ how long a picture takes on this PC's graphics card (E7). Pictures go into build
 It cannot say whether a ride is smooth on a real phone, and not whether it is funny."""
 
 import asyncio
+import contextlib
 import functools
+import hashlib
 import http.server
 import itertools
 import json
@@ -21,6 +23,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from urllib.parse import urljoin
 
 import for_site
 import serve
@@ -46,7 +49,7 @@ SEEDS = (3, 7, 12, 21)  # whose best moments are looked at (F1)
 STATE = """() => { const g = streamRide, r = g.ride, d = document, box = (id) => { const e = d.getElementById(id), b = e.getBoundingClientRect(); return !b.width || getComputedStyle(e).visibility === "hidden" ? null : [b.left, b.top, b.right, b.bottom].map(Math.round); };
   return { state: g.state, brake: g.hands.now.brake, stands: r.still > 0, v: r.v, paused: g.paused, steps: r.steps, act: r.act?.what, owed: r.owed, s: r.s, x: r.x, yaw: g.hands.now.yaw, pitch: g.hands.now.pitch, pushes: r.pushes, voices: g.log?.voices, kind: d.body.dataset.kind, language: d.documentElement.lang, down: r.crash !== null, viewers: r.viewers, most: r.most, falls: r.falls.length, over: r.over, ride: g.log?.ride, heard: g.log?.pushes.length, device: g.hands.now.device,
     lesson: r.lesson?.what, lessons: r.lessons.length, chat: d.querySelectorAll("#chat li").length, trouble: d.getElementById("trouble").hidden ? "" : d.getElementById("trouble").textContent, inner: [innerWidth, innerHeight],
-    scroll: [scrollX, scrollY, d.documentElement.scrollWidth - d.documentElement.clientWidth, d.documentElement.scrollHeight - d.documentElement.clientHeight], scale: visualViewport.scale, bike: g.bike.map(Math.round), phone: box("phone"), pedals: box("pedals"), stream: box("stream"), voice: box("voice"), squeeze: box("brake"), act: box("act"), bubble: box("bubble"), again: box("again"), told: box("told"), kept: box("kept"),
+    scroll: [scrollX, scrollY, d.documentElement.scrollWidth - d.documentElement.clientWidth, d.documentElement.scrollHeight - d.documentElement.clientHeight], scale: visualViewport.scale, bike: g.bike.map(Math.round), phone: box("phone"), pedals: box("pedals"), stream: box("stream"), voice: box("voice"), squeeze: box("brake"), act: box("act"), bubble: box("bubble"), again: box("again"), told: box("told"), box: box("box"), inbox: [...d.querySelectorAll("#box:not([hidden]) :is(label, textarea, button, p)")].map((e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); }), kept: box("kept"),
     words: [...d.querySelectorAll("#start > *")].map((e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); }).filter((b) => b[2] > b[0] && b[3] > b[1]), renderer: g.log?.renderer }; }"""
 # A device that has ridden often: ten scores and a picture in each of the 15 frames, as large as real ones, all of them worse than what comes.
 FULL = """() => { const canvas = Object.assign(document.createElement("canvas"), { width: 320, height: 201 }), pen = canvas.getContext("2d"), album = {};
@@ -96,8 +99,8 @@ def looks_right(now: dict, where: str) -> None:
     boxes = {name: now[name] for name in ("phone", "pedals", "voice", "squeeze", "act", "stream", "told", "kept") if now[name]}
     if now["state"] == "start":
         boxes |= {f"line {n}": box for n, box in enumerate(now["words"])}
-    for name, (left, top, right, bottom) in boxes.items():
-        must(left >= 0 and top >= 0 and right <= width and bottom <= height + 1, f"{where}: {name} leaves the window {boxes[name]}")
+    for name, (left, top, right, bottom) in [*boxes.items(), *((f"line {n} of the feedback", box) for n, box in enumerate(now["inbox"]))]:
+        must(left >= 0 and top >= 0 and right <= width and bottom <= height + 1, f"{where}: {name} leaves the window {[left, top, right, bottom]}")
     if now["state"] == "ride" and not now["down"]:
         x, y = now["bike"]
         near = 0.035 * width  # half of the bicycle with its bags
@@ -116,9 +119,9 @@ class Chromium:
         context = await self.browser.new_context(viewport={"width": width, "height": height}, has_touch=phone, is_mobile=phone, device_scale_factor=scale or (2 if phone else 1), locale=language)
         page = await context.new_page()
         page.set_default_timeout(30_000)
-        page.on("console", lambda m: must(m.type not in ("error", "warning") or "GPU stall" in m.text, f"{where}: console {m.text}"))
+        page.on("console", lambda m: must(m.type not in ("error", "warning") or "GPU stall" in m.text or "/send/" in m.location["url"], f"{where}: console {m.text}"))  # the browser itself complains when the program for feedback says no
         page.on("pageerror", lambda error: must(False, f"{where}: {error}"))
-        page.on("request", lambda r: must(r.url.startswith((self.link, "data:")), f"{where}: asks another server {r.url}"))
+        page.on("request", lambda r: must(r.url.startswith((urljoin(self.link, "/"), "data:")), f"{where}: asks another server {r.url}"))
         if before:
             await page.add_init_script(f"({before})()")
         self.open[page] = where
@@ -650,16 +653,90 @@ class Chromium:
         await self.end_and_again(page, where, press)
         await page.context.close()
 
+    async def beside(self, device: str) -> None:
+        """G8: the end screen of a copy with everything beside it, in both languages: links that lead somewhere, and a text to the team that no key and no finger of the game reaches."""
+        width, height, thumbs, language = DEVICES[device]
+        where = f"beside {device}"
+        with tempfile.TemporaryDirectory(prefix="beside", dir=BUILD) as top, serving(Path(top)) as server:
+            for_site.build(Path(top) / PLACE, for_site.SITE | {"CODE": "../../code.html"})
+            for name in ("news.html", "code.html", *(f"extra/open-games/{part}{page}.html" for part in ("", "ko/") for page in ("index", "example-stream-ride"))):
+                file = Path(top) / "streams" / name
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(f"<!doctype html><link rel=icon href=data:,><title>{name}</title>", "utf-8")
+            visit = Chromium(self.browser, f"http://127.0.0.1:{server.server_address[1]}/{PLACE}/")
+            page = await visit.page(where, width, height, before=FULL, phone=thumbs, language=language)
+            await page.context.add_cookies([{"name": "who", "value": "somebody", "url": visit.link}])
+            press = (lambda name: page.locator(name).tap()) if thumbs else (lambda name: page.locator(name).click())
+
+            async def ends(ride: int) -> None:
+                await page.wait_for_function("(n) => streamRide.state === 'ride' && streamRide.log.ride === n", arg=ride)
+                await page.evaluate(EMPTY)
+                await page.wait_for_function("() => streamRide.state === 'end' && !document.getElementById('feedback').hidden")
+
+            must(server.asked == [], f"{where}: asked before the end {server.asked}")
+            if thumbs:
+                await page.touchscreen.tap(width * 0.6, height * 0.4)
+            else:
+                await page.keyboard.press("KeyA")
+            await ends(1)
+            must(server.asked == ["proof"], f"{where}: at the end it asked {server.asked}")
+            await self.both_languages(page, f"{where.replace(' ', '-')}-end")
+            for name in ("news", "made", "wiki", "source"):
+                async with page.context.expect_page() as opened:
+                    await press(f"#{name}")
+                other = await opened.value
+                await other.wait_for_load_state()
+                file = {"news": "news", "source": "code", "made": f"extra/open-games/{'ko/' if language == 'ko-KR' else ''}example-stream-ride", "wiki": f"extra/open-games/{'ko/' if language == 'ko-KR' else ''}index"}[name]
+                must(await other.title() == f"{file}.html", f"{where}: {name} leads to {other.url}")
+                await other.close()
+            await page.evaluate(WAIT)
+            await press("#feedback")
+            await page.evaluate(FRAMES)
+            looks_right(await page.evaluate(STATE), f"{where} feedback")
+            must(server.asked == ["proof"] and server.texts == [], f"{where}: sent before anybody wrote {server.asked}")
+            await press("#send")
+            await page.wait_for_function("(old) => document.getElementById('answer').textContent !== old", arg="")
+            nothing = await page.locator("#answer").text_content()
+            wrote = "A sad mad goat DAMNS me, and Space  too."
+            await press("#letter")
+            await page.keyboard.type(wrote)
+            for key in ("ArrowLeft", "End", "Enter", "KeyN"):
+                await page.keyboard.press(key)
+            await page.evaluate("() => { streamRide.hands.now.onStart(); streamRide.hands.now.onOther(); }")  # a gamepad beside the box
+            await page.evaluate(FRAMES)
+            now = await page.evaluate(STATE)
+            must(now["state"] == "end" and now["ride"] == 1, f"{where}: a letter started a ride {now['state']} {now['ride']}")
+            wrote += "\nn"
+            must(await page.locator("#letter").input_value() == wrote, f"{where}: the box holds {await page.locator('#letter').input_value()!r}")
+            for mode in ("full", "many", "gone"):
+                server.mode = mode
+                before = await page.locator("#answer").text_content()
+                await press("#send")
+                await page.wait_for_function("() => !document.getElementById('send').disabled && document.getElementById('answer').textContent !== ''")
+                must(await page.locator("#letter").input_value() == wrote and server.texts == [], f"{where}: the text is lost after {mode}")
+                must(await page.locator("#answer").text_content() != nothing, f"{where}: says {before} after {mode}")
+                looks_right(await page.evaluate(STATE), f"{where} feedback {mode}")
+            await self.shot(page, f"beside-{device}-box")
+            server.mode, server.asked = "late", []  # the hour changed: refused once, then taken
+            await press("#send")
+            await page.wait_for_function("() => document.getElementById('box').hidden")
+            seed = await page.evaluate("() => streamRide.ride.seed")
+            must(server.texts == [{"text": wrote, "page": f"extra/stream-ride/?seed={seed}", "website": ""}], f"{where}: the program got {server.texts}")
+            must(server.asked == ["proof", "feedback", "proof", "feedback"] and not server.cookies, f"{where}: {server.asked}, with a name {server.cookies}")
+            must(await page.locator("#feedback").is_disabled(), f"{where}: the same text can be sent twice")
+            await self.shot(page, f"beside-{device}-sent")
+            await press("#again")
+            await ends(2)
+            must(server.asked == ["proof", "feedback", "proof", "feedback"] and await page.locator("#feedback").is_enabled(), f"{where}: the second end asked again {server.asked}")
+            await page.context.close()
+
     async def site(self) -> None:
-        """C7: a whole visit to the finished folder."""
+        """C7: a whole visit to the finished folder, where no program takes a text."""
         where, asked = "site", []
         with tempfile.TemporaryDirectory(prefix="site", dir=BUILD) as top:
             made = for_site.build(Path(top) / PLACE)
             must(not [f for f in made if "bots" in f.name or f.suffix == ".py"], f"{where}: a bot or a script is in the folder")
-            server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Site, directory=top))
-            thread = threading.Thread(target=server.serve_forever, args=(0.05,))
-            thread.start()
-            try:
+            with serving(Path(top), "none") as server:
                 visit = Chromium(self.browser, f"http://127.0.0.1:{server.server_address[1]}/{PLACE}/")
                 page = await visit.page(where, 1280, 720, "index.html?bot=both", before="() => { globalThis.blocked = []; addEventListener('securitypolicyviolation', (e) => blocked.push(e.violatedDirective + ' ' + e.blockedURI)); }")
                 page.on("request", lambda request: asked.append((request.method, request.url)))
@@ -676,15 +753,12 @@ class Chromium:
                 await page.evaluate(FRAMES)
                 told = await page.evaluate("() => [document.querySelectorAll('#table li').length, document.getElementById('rides').textContent, document.getElementById('how').textContent]")
                 must(told[0] == 2 and "2" in told[1] and "server" not in told[2], f"{where}: the end screen says {told}")
-                must(asked == [], f"{where}: it asked or sent something during the rides {asked}")
+                must(asked == [("GET", f"http://127.0.0.1:{server.server_address[1]}/streams/send/proof")], f"{where}: beside the one question for the program it asked or sent {asked}")
+                must(await page.evaluate("() => ['feedback', 'source'].every((id) => document.getElementById(id).hidden) && !document.getElementById('wiki').hidden"), f"{where}: a button without a program, or a link to code that nobody may read")
                 must(await page.evaluate("() => blocked") == [], f"{where}: blocked {await page.evaluate('() => blocked')}")
                 await self.shot(page, "site-end")
                 print(f"  {where}: {len(made)} files, two rides, nothing sent", flush=True)
                 await page.context.close()
-            finally:
-                server.shutdown()
-                thread.join()
-                server.server_close()
 
     async def pad(self) -> None:
         where = "chromium gamepad"
@@ -786,9 +860,45 @@ class Chromium:
 
 
 class Site(http.server.SimpleHTTPRequestHandler):
-    """The finished folder as the site gives it out: under a long path, with that site's policy, files only."""
+    """The finished folder as the site gives it out: under a long path, with that site's policy, files only. Beside it a made-up program that takes a text."""
 
     protocol_version = "HTTP/1.1"
+    HOUR, BITS = 494000, 10
+
+    def do_GET(self) -> None:
+        if self.path != "/streams/send/proof":
+            super().do_GET()
+            return
+        self.server.asked.append("proof")
+        self.server.cookies += self.headers.get_all("Cookie") or []
+        if self.server.mode in ("none", "gone"):
+            self.say(404, b"<!doctype html>no such page", "text/html")
+        else:
+            self.say(200, json.dumps({"hour": self.HOUR, "bits": self.BITS}).encode())
+
+    def do_POST(self) -> None:
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        self.server.asked.append("feedback")
+        self.server.cookies += self.headers.get_all("Cookie") or []
+        sha = lambda data: hashlib.sha256(data).hexdigest()  # noqa: E731
+        right = int(sha(sha(f"feedback:{self.HOUR}:{sha(body)}".encode()).encode() + self.headers["X-Proof"].encode()), 16) < 1 << (256 - self.BITS)
+        if self.server.mode == "full":
+            self.say(503, b'{"error": "no more room"}')
+        elif self.server.mode == "many":
+            self.say(429, b"<!doctype html>slowly", "text/html")
+        elif self.server.mode == "late" or not right or self.path != "/streams/send/feedback":
+            self.server.mode = "ok"
+            self.say(403, b'{"error": "that does not fit"}')
+        else:
+            self.server.texts.append(json.loads(body))
+            self.say(200, b'{"sent": 1}')
+
+    def say(self, status: int, body: bytes, kind: str = "application/json") -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def end_headers(self) -> None:
         self.send_header("Content-Security-Policy", POLICY)
@@ -798,6 +908,21 @@ class Site(http.server.SimpleHTTPRequestHandler):
 
     def log_message(self, *_: object) -> None:
         pass
+
+
+@contextlib.contextmanager
+def serving(top: Path, mode: str = "ok"):
+    """mode: what the made-up program does: none, gone, ok, full, many, late."""
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Site, directory=top))
+    server.mode, server.asked, server.texts, server.cookies = mode, [], [], []
+    thread = threading.Thread(target=server.serve_forever, args=(0.05,))
+    thread.start()
+    try:
+        yield server
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()
 
 
 # Several browsers, since one draws all its pages one after the other. Names of parts, each a list of jobs.
@@ -810,6 +935,7 @@ CHROMIUM = {
     "tape": lambda c: [c.tape(device) for device in ("pc", "phone-small", "tablet")],
     "phones": lambda c: [c.phones(device) for device in ("pc", "laptop", "phone-small", "tablet")],
     "site": lambda c: [c.site(), c.fall(), c.slow()],
+    "beside": lambda c: [c.beside(device) for device in DEVICES],
     "roads-pc": lambda c: [c.roads("pc")],  # a browser each: all pages of one share its clipboard
     "roads-phone": lambda c: [c.roads("phone-small")],
     "acts": lambda c: [c.acts("pc"), c.acts("phone-small")],

@@ -54,6 +54,10 @@ h1 { font-size: clamp(30px, 8vh, 64px); line-height: 1.05; } h2 { font-size: cla
 section p { max-width: 38em; text-wrap: balance; } .small { font-weight: 400; font-size: 0.86em; color: #dbe4ee; }
 #ready { min-height: 1.4em; color: #ffd98a; font-size: 1.15em; }
 .language, .quiet { font-size: 0.95em; padding: 4px 14px; background: #ffffff26; color: #fff; } [hidden] { display: none !important; }
+#box { position: fixed; inset: 0; z-index: 4; display: grid; justify-content: center; align-content: start; padding: max(10px, 9vh) 20px 10px; background: #0f1a2af2; } /* at the top: the keyboard of a phone takes the rest */
+#box > div { display: grid; gap: 10px; width: min(40em, 88vw); } #letter { font-size: 1em; } #next-to { display: flex; align-items: center; gap: 12px; } #answer { color: #ffd98a; } button:disabled { opacity: 0.75; cursor: default; }
+#website { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; } /* only a robot finds it and fills it in */
+#links { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; } a { color: #9fd8ff; padding: 3px 4px; } a:focus-visible { outline: 3px solid #fff; }
 #next, #more { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; } #another { background: #ffffff26; color: #fff; } #road { color: #ffd98a; }
 textarea { font: inherit; font-weight: 400; font-size: 0.86em; width: 100%; padding: 6px 10px; border: 1px solid #ffffff66; border-radius: 8px; background: #0b0d12; color: #fff; resize: none; touch-action: auto; -webkit-user-select: text; user-select: text; }
 button { font: inherit; font-size: 1.2em; padding: 12px 30px; border: 0; border-radius: 12px; background: #f2b134; color: #201703; cursor: pointer; } button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
