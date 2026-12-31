@@ -12,13 +12,15 @@ import subprocess
 import sys
 from pathlib import Path
 
-NOT_OURS = re.compile(r"(^|/)vendor/|^LICENSE|^docs/rules\.md$|^standard\.(mk|toml)$|^scripts/(check-standard|commit-msg)\.sh$")
+NOT_OURS = re.compile(r"(^|/)vendor/|^LICENSE|^docs/rules\.md$|^standard\.(mk|toml)$|^release\.mk$|^scripts/(check-standard|commit-msg)\.sh$")
 SHAPES = {
     "a mail address": re.compile(r"[\w.+-]+@(?!users\.noreply\.github\.com\b|anthropic\.com\b)[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b"),
     "a home folder": re.compile(r"/home/\w+|~/\w+"),
     "an address in a home network": re.compile(r"\b(?:192\.168|10\.\d+)\.\d+\.\d+\b"),
     "the name of another project": re.compile(r"\b(?:research|learn|game)_(?!stream_ride\b)[a-z]\w*|\b\w+_lessons?_learned\b"),
 }
+# Projects that are public themselves. Only the whole link may name them, as in the README's last table; so two are cut here.
+PUBLIC = re.compile(r"\[(llm_slop_rules|llm_lessons" + r"_learned|fuguhiki|bench" + r"_kit)\]\(https://github\.com/Pulecz/\1\)")
 UPWARDS = re.compile(r"(?:\.\./)+[\w.-]*")
 MAILS = re.compile(r"^(?:\d+\+)?[\w-]+@users\.noreply\.github\.com$")
 
@@ -43,6 +45,7 @@ def in_text(text: str, where: str, words: re.Pattern | None) -> list[str]:
     """What is wrong in a text. A private word is not printed, since the output may be pasted somewhere."""
     found = []
     for number, line in enumerate(text.splitlines(), 1):
+        line = PUBLIC.sub("", line)
         found += [f"{where}:{number}: {what}: {hit[0]}" for what, shape in SHAPES.items() if (hit := shape.search(line))]
         if words and words.search(line):
             found.append(f"{where}:{number}: a word of .private-words")

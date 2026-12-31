@@ -23,8 +23,9 @@ thing: whoever films does not see the pothole.
 
 Searches: 2026-12-28, the web, six queries: a game about a streamer who travels by bicycle; the IRL Streaming Simulator; a
 round planet in three.js under an open licence with a bicycle; pedalling with alternating keys and taking pictures; and two for
-the idea as a whole. Nobody was found who joins pedalling and filming. The platform's package repositories were not searched: no
-package can hold a game like this one.
+the idea as a whole. Nobody was found who joins pedalling and filming, and nobody again on 2026-12-31 with three more, two of
+them for the name (R9). The platform's package repositories were not searched: no package can hold a game like this one. What
+was found about patents: R6 to R8.
 
 Why not one of the open three.js runners with a bicycle in it: none that was found is round, has a bicycle and a licence;
 the round world is thirty lines here.
@@ -40,7 +41,7 @@ filming alone is no fun (R1, R3). This game is played alone.
 
 For people who watch streams and people who make them; two minutes in a browser, on the PC or on a phone.
 
-- Its first readers and players are a small team; the repository is not public (D-031).
+- Everybody may read it and play it (D-038). Its first readers were a small team (D-031).
 - The page about it in the wiki "How to make open source games with AI" tells how it was made.
 - A bicycle with real physics, if it works, becomes a part that other games may take (D-032).
 
@@ -51,7 +52,8 @@ It will never be: a tool that streams; a game that laughs at a real person's lif
 
 - llm_vibecoding_standard governs the process (D-001).
 - PC and phone (D-010). 60 frames a second; 16:9 at least, 21:9 wanted.
-- Not public (D-002, D-031). No real streamer, viewer, place or trip stands in this repository or is hinted at (D-016).
+- Public, with its whole history (D-038). No real streamer, viewer, place or trip stands in this repository or is hinted at
+  (D-016).
 - GPL-3.0-or-later and CC-BY-SA-4.0 (D-005). Art and words by people (D-018).
 
 ## 4. Pillars (design principles)
@@ -401,6 +403,8 @@ One row per ruling; ids never reused. Superseded rows stay, marked `superseded b
 | D-047 | 2026-12-31 | Four checkpoints; after the end of a stream a new one starts at the last flag, from a copy of the ride. Ruled out: a number of tries, since the ride is short; going on where one died, since that is where it was lost. Against it: dying gets cheap, and that a boring stream dies is the point of the game. If nobody minds it any more, the flags go further apart | 7.12 | the owner, 2026-12-31 |
 | D-048 | 2026-12-31 | The phone films the duct tape by itself while somebody winds. Changes D-041, by which the other hand films it. Ruled out: an arrow to the edge of the screen, one more thing to read right after a fall. Against it: the second hand has nothing to do for two seconds | 7.12 | the owner, 2026-12-31 |
 | D-049 | 2026-12-31 | On a computer the page draws everything again when drawing less has not made a frame at least 8 percent faster, and what went after a real load comes back, each time after a longer wait. Changes D-028 for computers; phones stay with D-036, since less drawing cools them. Ruled out: never drawing less on a computer, since a weak one needs it. Against it: a weak computer whose frames are late for two reasons may get the full picture and stay jerky | 7.8 | the session, from the owner's logs of 2026-12-31 (C8) |
+
+| D-050 | 2026-12-31 | GitHub Pages shows the game to everybody, with the wiki beside it, from the branch `gh-pages`; `make pages` fills it from committed files and pushes nothing. There the end leads to the change log and the code on GitHub, and there is no feedback button, since GitHub runs no program that takes a text. Ruled out: an action of GitHub that builds it, since the wiki is built elsewhere and nothing should appear before the owner pushes. Against it: two places to keep up to date, the site and this one, and the branch grows by up to 2 MB each time | 2 | the plan of 2026-12-31, approved by the owner |
 
 ## Parity verdicts (from RESEARCH)
 

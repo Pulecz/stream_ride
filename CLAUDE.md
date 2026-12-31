@@ -13,15 +13,15 @@ nothing else holds. Then read `CLAUDE.local.md` if it is there (the owner's copy
 ## Project
 You ride an overloaded bicycle once round a small planet, one hand on the pedals, one on the phone, live the whole time. When
 the stream is boring it dies (D-008, D-012). The pedals steer (D-009). PC and phone (D-010). Codename Stream Ride (D-007), an
-original game (D-006). **Everything in this repository is read by a small team, and by everybody one day (D-031).**
+original game (D-006). **Everything in this repository is written for strangers and read by everybody (D-038).**
 
-**Status (2026-12-31):** the second prototype has its fifth round (balanced for a rider like the owner, four checkpoints, the
-phone films the tape by itself; D-046 to D-049; the fourth was too hard) and waits for rides of the owner and the team (T-006,
-H-2). Then the repository becomes public (T-021), then a bicycle with real physics as spike S1 (T-008).
+**Status (2026-12-31):** the second prototype has its fifth round (D-046 to D-049). The owner got round at the first try; people
+who did not make it have not ridden yet (T-006, H-2). The repository is ready to be public, the switch is the owner's (T-021,
+H-4). Then a bicycle with real physics as spike S1 (T-008).
 
 ## Self-test (before the first edit of a session)
 Answer from the docs, not from memory; a miss means re-read, not edit.
-- Who reads this repository, and what does `make readers-check` refuse? (D-031)
+- Who reads this repository, and what does `make readers-check` refuse? (D-031, D-038)
 - What does the newest journal entry assume, and what would break it?
 - Which TASKS row is `next`, and what is its done when?
 - Which Q-n in the open questions ledger waits on the owner?
@@ -114,10 +114,11 @@ DESIGN sections the current step names. File contents a compaction re-attaches a
 re-read a file before acting on it, a `*_handoff.md` above all.
 
 ## Layout
-- `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `.github/`, `repo.toml`: for readers. `docs/pictures/`: pictures of the game,
+- `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `AGENTS.md`, `.github/`, `repo.toml`: for readers. `.release-check`: what the
+  scan before a release accepts, a reason each; the branch `gh-pages` is only ever made by `make pages` (D-050). `docs/pictures/`: pictures of the game,
   both by `make -C prototypes/02-busy-stream pictures`.
 - `CHANGELOG.md`: a line for whatever players notice, in the same commit (D-037).
 - `DESIGN.md` (ledgers), `RESEARCH.md` (claims `R<n>`), `POSTMORTEM.md`, `JOURNAL.md` + `docs/journal/`, `TASKS.md`,
   `TODO_human.md`, `spikes/`, `prototypes/NN-slug/`.
-- `standard.toml` (settings, `make settings`), `standard.mk`, `scripts/check-standard.sh`, `scripts/commit-msg.sh`,
+- `standard.toml` (settings, `make settings`), `standard.mk`, `release.mk`, `scripts/check-standard.sh`, `scripts/commit-msg.sh`,
   `docs/rules.md`: the standard's own files, never edited here. `scripts/readers_check.py`: ours.

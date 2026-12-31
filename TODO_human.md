@@ -20,29 +20,46 @@ another session asks the owner for itself (a bench service's plan) is not an ite
 
 ## Run now
 
-- **H-2** (2026-12-28, unblocks T-006) Ride the fifth round: is it still too hard? Then put it onto the site.
-  1. Step 1 of 4: ride three times on the PC. In the folder of this repository:
+- **H-4** (2026-12-31, unblocks T-021) Show the repository to everybody. What somebody has cloned cannot be taken back.
+  1. Step 1 of 6: push. It goes to your own server first and to GitHub at once.
      ```
-     make play
+     git push origin main
      ```
-     you should see: the address `http://127.0.0.1:8460/`; open it, or press Ctrl+Shift+R when it is open already. At 100, 235,
-     366 and 512 metres two green flags go up beside the road. When the stream dies, press Space: it goes on at the last flag.
-  2. Step 2 of 4: ride once on a real phone. In the same folder:
+     you should see: two answers that end in `main -> main`.
+  2. Step 2 of 6: open the repository on GitHub, and let its page lead to the game.
      ```
-     make play-phone
+     gh repo edit Pulecz/stream_ride --visibility public --accept-visibility-change-consequences --homepage https://pulecz.github.io/stream_ride/
      ```
-     you should see: an address and a QR code for the phone. After the end, the large yellow button starts at the last flag.
-     Then put the Pixel 8a onto the cable, unlocked, and say so to the session: it has not measured the last two rounds there
-     (T-023).
-  3. Step 3 of 4: put the new version onto the site. The folder is `prototypes/02-busy-stream/build/stream-ride`; the two
-     commands with the paths of your computer are in the last message of the session and in `CLAUDE.local.md`.
-     you should see: on the site, after Ctrl+Shift+R, an end screen with "New stream from 100 m" when you die behind the first
-     flag.
-  4. Step 4 of 4: let somebody ride who has never played, look over their shoulder and say nothing. Then give the link to the
+     you should see: `Edited repository Pulecz/stream_ride`.
+  3. Step 3 of 6: switch the private reports on that SECURITY.md promises.
+     ```
+     gh api -X PUT repos/Pulecz/stream_ride/private-vulnerability-reporting
+     ```
+     you should see: nothing. Without your login https://github.com/Pulecz/stream_ride/security/advisories/new
+     asks for a login and does not say 404.
+  4. Step 4 of 6: make the page and push it. With the wiki beside the game, add `WIKI=` and the folder it was built into; that
+     line, with the path of your computer, is in the last message of the session.
+     ```
+     make pages && git push origin gh-pages
+     ```
+     you should see: `gh-pages is now` with a number, then two answers that end in `gh-pages -> gh-pages`.
+  5. Step 5 of 6: switch the page on.
+     ```
+     gh api -X POST repos/Pulecz/stream_ride/pages -f "source[branch]=gh-pages" -f "source[path]=/"
+     ```
+     you should see: a text with `"html_url":"https://pulecz.github.io/stream_ride/"`. A minute or two later the game opens.
+  6. Step 6 of 6: `make site`, then the upload onto your site as last time. The end screen then has a link to the code.
+     you should see: on the site, after Ctrl+Shift+R and a ride, a link to the code that opens without a login.
+  Report back: whether the game opens at the address of step 5 on a phone too.
+
+- **H-2** (2026-12-28, unblocks T-006, T-023) The fifth round with other people, and on the Pixel.
+  1. Step 1 of 2: let somebody ride who has never played, look over their shoulder and say nothing. Then give the link to the
      team.
      you should see: they get past 100 metres without asking you.
-  Report back: whether you got round in one of the three rides, with how many new streams, and whether it is still too hard or
-  too easy now; whether dying still matters to you; where the person of step 4 got stuck; whether anybody laughed, and at what.
+  2. Step 2 of 2: put the Pixel 8a onto the cable, unlocked, and say so to the session. It has not measured the last two rounds
+     there.
+     you should see: the phone rides by itself for a few minutes.
+  Report back: where the person of step 1 got stuck, whether anybody laughed and at what, and whether it is too easy now.
 
 ## Parked
 

@@ -70,7 +70,7 @@ const again = (how) => { if (state === "end" && performance.now() - endedAt > 35
 const seedFor = () => Number(ask.get("seed")) || (Date.now() % 1000000) + 1;
 
 $("again").addEventListener("click", () => again("button"));
-$("again").addEventListener("touchend", (e) => { e.preventDefault(); again("button"); }); // a media library organizer saw Chrome send no click for a tap soon after a swipe; not seen here
+$("again").addEventListener("touchend", (e) => { e.preventDefault(); again("button"); }); // Chrome is known to send no click for a tap soon after a swipe; not seen here
 hands.now.onStart = () => (state === "end" ? again("gamepad") : 0);
 addEventListener("keydown", (e) => { if (e.code === "KeyM") sound.toggle(); if (e.code !== "Space") return; e.preventDefault(); sound.start(); if (state === "end") again("space"); else if (state === "start" && hands.ready()) begin(seedFor(), "first"); });
 for (const type of ["pointerdown", "keydown", "touchend"]) addEventListener(type, () => sound.start());

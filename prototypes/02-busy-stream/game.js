@@ -150,7 +150,7 @@ const asked = () => { const road = Number(ask.get("seed")); return Number.isSafe
 
 for (const [button, starts] of [["goOn", () => onward("flag", 350)], ["again", () => again("button", 350)], ["another", () => again("button", 350, other)], ["today", () => again("button", 350, () => today())]]) {
   $(button).addEventListener("click", starts);
-  $(button).addEventListener("touchend", (e) => { e.preventDefault(); starts(); }); // a media library organizer saw Chrome send no click for a tap soon after a swipe; not seen here
+  $(button).addEventListener("touchend", (e) => { e.preventDefault(); starts(); }); // Chrome is known to send no click for a tap soon after a swipe; not seen here
 }
 $("share").addEventListener("click", share);
 hands.now.onStart = () => onward("gamepad"); hands.now.onOther = () => again("gamepad", 900, other);

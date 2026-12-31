@@ -41,6 +41,34 @@ passers-by. Its page thanks "the 2 people that downloaded". The harmless version
 
 Sources: https://lazymanzoid.itch.io/irl-streamer-simulator; the web search quoted in DESIGN section 1.
 
+## 4. Patents and the name
+
+Searched on 2026-12-31 with a web search engine, four queries about patents and three about games and the name; the pages of
+seven patents were then read at Google Patents, claims and status. The patent offices' own searches and the registers of trade
+marks were not used. This is a list of what was found, **no legal opinion**, and none is meant to be read into it.
+
+**R6** [DATA] Pictures taken in a game. US 6,832,954 (Namco, filed 2001): a camera-shaped device is pointed at the screen and
+the piece of the picture it points at is judged; the page says expired. A family of GREE's from 2017: the game takes a picture
+by itself when something happens. US 11,020,663 sends it to two players (expired for its fee), US 11,890,539 compares the sizes
+of two objects (active), US 12,083,426 posts it to a social network chosen by earlier posts (active); the claims of the Japanese
+JP 7,672,649 (active) were not read. Others found but not read rate real photographs.
+
+**R7** [DATA] Pedalling by turns. US 8,395,582 (Nintendo, filed 2009, active until 2031) shows a bicycle that goes by stepping
+left and right in turn; its claims are about the centre of gravity of somebody on a balance board. Older ones belong to exercise
+bicycles.
+
+**R8** [DATA] Viewers in a game. What was found is about real spectators and real broadcasts, not about an invented audience
+whose number is the score. US 12,458,883 (Koei Tecmo, filed 2023, active), found by the words "camera" and "game", is about
+battles.
+
+**R9** [DATA] The name. No game called "Stream Ride" was found. Near it: Stream Racer, Stream Skate, Stream Train, and Watch
+Your Ride, a game about a bicycle.
+
+Sources: https://patents.google.com/patent/US6832954B2/en, https://patents.google.com/patent/US11020663B2/en,
+https://patents.google.com/patent/US11890539B2/en, https://patents.google.com/patent/US12083426B2/en,
+https://patents.google.com/patent/JP7672649B2/en, https://patents.google.com/patent/US8395582B2/en,
+https://patents.google.com/patent/US12458883B2/en, https://store.steampowered.com/app/1451410.
+
 ## Reference games
 
 "Lever to steal" is judgment.
@@ -58,3 +86,4 @@ Sources: https://lazymanzoid.itch.io/irl-streamer-simulator; the web search quot
 - R3 -> DESIGN D-017 (Q-3); P1
 - R4 -> DESIGN 7.1 (Q-1); P1
 - R5 -> DESIGN D-015
+- R6 to R9 -> DESIGN section 1 and Q-5; journal 0017

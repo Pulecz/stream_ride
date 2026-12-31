@@ -1,9 +1,11 @@
 # Stream Ride. Bare `make` prints this list and does nothing else.
 SHELL := bash
 .DEFAULT_GOAL := help
-.PHONY: help play play-phone site rides test check readers-check proto-new proto-list proto-run proto-check proto-test
+.PHONY: help play play-phone site pages rides test check readers-check proto-new proto-list proto-run proto-check proto-test
 NOW := prototypes/02-busy-stream
 
+# release-check, for whoever publishes; the head of the file says where it looks for llm_slop_rules.
+include release.mk
 # docs-check, hook, settings and the other targets of llm_vibecoding_standard. Sets no default goal.
 include standard.mk
 
@@ -19,6 +21,9 @@ play-phone: ## play on a phone in the home network: prints the address and a QR 
 
 site: ## the folder for a site that only gives out files; copy it there yourself
 	@$(MAKE) --no-print-directory -C $(NOW) site
+
+pages: ## the branch gh-pages for GitHub Pages (WIKI=folder puts the built wiki beside the game); pushes nothing
+	@$(MAKE) --no-print-directory -C $(NOW) pages $(if $(WIKI),WIKI="$(abspath $(WIKI))")
 
 rides: ## what the logs of your own rides say
 	@$(MAKE) --no-print-directory -C $(NOW) rides

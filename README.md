@@ -1,21 +1,24 @@
 # Stream Ride
 
 You ride an overloaded bicycle once round a small planet, and you are live the whole time. One hand pedals and steers, the
-other aims the phone. Only what the phone shows brings viewers. When nobody watches any more, the ride is over.
+other aims the phone. Only what the phone shows brings viewers. When nobody watches any more, the stream is over.
+
+It was vibecoded: pulec had it written by Claude Opus 5.6, following
+[llm_slop_rules](https://github.com/Pulecz/llm_slop_rules), a set of rules for such projects. No human wrote it line by line.
+Treat it as potentially dangerous: it may contain hallucinated code.
 
 ![The rider on the dangerous road, a yeti waving behind the rocks; the phone in the corner films it](docs/pictures/crossing.jpg)
 
-It was vibecoded: pulec had it written by Claude Opus 5.6. No human wrote the code line by line, so treat it as something that
-may hold mistakes. It is an early version. **Shapes, sounds and chat are placeholders** until people make them, and nobody has
-checked the Korean.
+It is an early version. **Shapes, sounds and chat are placeholders** until people make them, and nobody has checked the Korean.
+The streamer is made up, and so is everybody in the chat.
 
-**Not public yet.** You can read this because you were invited. Please do not pass it on before pulec says so.
-The login of the team's site opens the code as well; a browser that is logged in at one does not ask again at the other.
+Tested with Chromium and Firefox on Linux and with Chrome on one Android phone. Licence: GPL-3.0-or-later for the code, CC BY-SA
+4.0 for pictures and texts. The design and every decision: `DESIGN.md`.
 
 ## Play
 
-On the team's site: open the wiki "How to make open source games with AI" and press "Play Stream Ride". It runs on a computer
-and on a phone, in English and Korean, and takes about three minutes.
+**[Play it in the browser](https://pulecz.github.io/stream_ride/)**, on a computer or a phone, in English or Korean. Once round
+takes about three minutes.
 
 On your own computer you need Python 3 and a browser, nothing else:
 
@@ -30,16 +33,32 @@ make play-phone    # for a phone in the same home network, prints a QR code
 | aim the phone | mouse | right stick | drag with the right thumb |
 | brake, hold it | `S` | left stick back | "Brake" |
 | scream, say thank you | space or click | lower button | the big button |
+| after the end: go on from the last flag | space | lower button | the large yellow button |
 
-After a fall the two pedals wind the duct tape. `M` turns the sound off. Nothing you do is sent anywhere, except what you write
-into "Feedback" at the end and send off; that button is only there where the site has somebody who reads it. `make play` writes
-a log of each ride into `prototypes/*/logs/`, on your computer only.
+After a fall the two pedals wind the duct tape. `M` turns the sound off. After the end `R` starts the same road from the
+beginning and `N` another one.
+
+The game sends nothing anywhere. Only a site that has a program for it shows a button "Feedback" at the end, and then what you
+write there and send off leaves your browser. `make play` writes a log of each ride into `prototypes/*/logs/`, on your computer
+only.
+
+## Why not Content Warning, or one of the bicycle games
+
+Because nobody was found who joins pedalling and filming. The searches, six on 2026-12-28 and three more on 2026-12-31, stand in
+`DESIGN.md` section 1 and `RESEARCH.md`. None of these games was played for this table.
+
+| game | what it is about | what is different here |
+|---|---|---|
+| [Content Warning](https://store.steampowered.com/app/2881650) | up to four friends film scary things and watch the film afterwards; it has the friends, this one is played alone | you steer while you film, and the viewers answer at once ([RESEARCH.md](RESEARCH.md), R1 to R3) |
+| [QWOPCycle](https://side-fx.itch.io/qwopcycle) and [Bikelancing](https://darkfail.itch.io/bikelancing) | keeping a bicycle upright with a few keys, and nothing else; whoever wants the balance itself to be the game finds it there | the road is the smaller problem, the phone the larger one ([RESEARCH.md](RESEARCH.md), R4) |
+| [Pedal Pedal Pedal](https://store.steampowered.com/app/5339140) | two riders on one bicycle who have to agree, and a race; it is played together | one rider with two jobs ([RESEARCH.md](RESEARCH.md), R4) |
+| [IRL Streaming Simulator](https://lazymanzoid.itch.io/irl-streamer-simulator) | a prototype: a street, a stream, and viewers for shoving and shooting people | nobody is hurt but the rider ([RESEARCH.md](RESEARCH.md), R5) |
 
 ## Tell us
 
-Write an issue on GitHub, in English or Korean: **what made you laugh, what bored you, what broke.** One line is enough. You
-need an invitation to the repository there; ask pulec with your GitHub name. How to change something yourself:
-`CONTRIBUTING.md`.
+[Write an issue](https://github.com/Pulecz/stream_ride/issues), in English or Korean: **what made you laugh, what bored you,
+what broke.** One line is enough. How to change something yourself: `CONTRIBUTING.md`. A way to harm somebody through the game
+goes the private way in `SECURITY.md`.
 
 ## What is in here
 
@@ -49,13 +68,25 @@ need an invitation to the repository there; ask pulec with your GitHub name. How
 | `prototypes/01-one-hill/` | the first try, kept for comparison |
 | `DESIGN.md` | what the game is, why, and every decision with its reason |
 | `CHANGELOG.md` | what is new, for people who play |
+| `POSTMORTEM.md` | what went wrong, and what it taught |
 | `TASKS.md` | what comes next |
 | `docs/journal/` | how it came about, in plain English |
 
 `rules.js` holds the whole game without any drawing. That is why the computer can play 300 rides in seconds, and `make test`
-proves that somebody who films nothing never gets round.
+checks that somebody who films nothing does not get round.
+
+The very first version, made before 2026-12-28, is not in here; what was worth keeping is told in the first journal entry.
 
 ## Licence
 
 The code is under the GPL 3 or later (`LICENSE`). Pictures, texts and everything else made for the game are under CC BY-SA 4.0
 (`LICENSE-CONTENT`). three.js is under the MIT licence, which lies beside it.
+
+## Related projects
+
+| project | what it is for |
+|---|---|
+| [llm_slop_rules](https://github.com/Pulecz/llm_slop_rules) | rules and checks for building software with a coding agent |
+| [llm_lessons_learned](https://github.com/Pulecz/llm_lessons_learned) | what coding agents got wrong, in eight kinds of code |
+| [fuguhiki](https://github.com/Pulecz/fuguhiki) | a security second look at code that agents wrote |
+| [bench_kit](https://github.com/Pulecz/bench_kit) | benchmarks of Linux desktop programs, from the outside |

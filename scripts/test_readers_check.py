@@ -44,6 +44,15 @@ class ReadersCheck(unittest.TestCase):
         self.commit()
         self.assertEqual(self.run_check(), (0, "readers-check: ok, 3 files and 1 commits\n"))
 
+    def test_a_public_project_only_as_a_link(self):
+        name = "bench" + "_kit"  # cut, so that this file does not hold it
+        self.write(".private-words", f"{name}\n")
+        link = f"[{name}](https://github.com/Pulecz/{name})"
+        for text, code in ((f"| {link} | benchmarks |\n", 0), (f"as in {name}\n", 1), (f"{link}, and {name}\n", 1), (link.replace(f"/{name}", "/other"), 1)):
+            with self.subTest(text=text):
+                self.write("docs/a.md", text)
+                self.assertEqual(self.run_check()[0], code)
+
     def test_leaks_in_a_file(self):
         leaks = {
             f"write to somebody{AT}example.org": "a mail address",

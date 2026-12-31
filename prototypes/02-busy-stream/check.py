@@ -26,6 +26,7 @@ from pathlib import Path
 from urllib.parse import urljoin
 
 import for_site
+import pages
 import serve
 from playwright.async_api import async_playwright
 from selenium import webdriver
@@ -821,11 +822,31 @@ class Chromium:
                 told = await page.evaluate("() => [document.querySelectorAll('#table li').length, document.getElementById('rides').textContent, document.getElementById('how').textContent]")
                 must(told[0] == 2 and "2" in told[1] and "server" not in told[2], f"{where}: the end screen says {told}")
                 must(asked == [("GET", f"http://127.0.0.1:{server.server_address[1]}/streams/send/proof")], f"{where}: beside the one question for the program it asked or sent {asked}")
-                must(await page.evaluate("() => ['feedback', 'source'].every((id) => document.getElementById(id).hidden) && !document.getElementById('wiki').hidden"), f"{where}: a button without a program, or a link to code that nobody may read")
+                must(await page.evaluate("() => document.getElementById('feedback').hidden && !document.getElementById('wiki').hidden"), f"{where}: a button without a program, or no way to the wiki")
+                must(await page.locator("#source").get_attribute("href") == for_site.CODE, f"{where}: the end does not lead to the code")
                 must(await page.evaluate("() => blocked") == [], f"{where}: blocked {await page.evaluate('() => blocked')}")
                 await self.shot(page, "site-end")
                 print(f"  {where}: {len(made)} files, two rides, nothing sent", flush=True)
                 await page.context.close()
+
+    async def pages(self) -> None:
+        """What GitHub Pages shows: the short address opens the game, and it asks no program for anything."""
+        with tempfile.TemporaryDirectory(prefix="pages", dir=BUILD) as top, serving(Path(top), "none") as server:
+            (out := Path(top) / "stream_ride").mkdir()
+            pages.build(out, None)
+            visit = Chromium(self.browser, f"http://127.0.0.1:{server.server_address[1]}/stream_ride/")
+            page = await visit.page("pages", 1280, 720, before=FULL)
+            must(page.url == f"{visit.link}stream-ride/", f"pages: the short address ends at {page.url}")
+            await page.keyboard.press("KeyA")
+            await page.wait_for_function("() => streamRide.state === 'ride' && streamRide.ride.steps > 60")
+            await page.evaluate(EMPTY)
+            await page.wait_for_function("() => streamRide.state === 'end'")
+            await page.evaluate(FRAMES)
+            shown = await page.evaluate("() => Object.fromEntries(['news', 'made', 'wiki', 'source', 'feedback'].map((id) => [id, document.getElementById(id).hidden ? '' : document.getElementById(id).href ?? 'a button']))")
+            must(shown == {"news": pages.BESIDE["NEWS"], "made": "", "wiki": "", "source": for_site.CODE, "feedback": ""}, f"pages: the end leads to {shown}")
+            must(server.asked == [], f"pages: it asked for a program {server.asked}")
+            await self.shot(page, "pages-end")
+            await page.context.close()
 
     async def pad(self) -> None:
         where = "chromium gamepad"
@@ -1001,7 +1022,7 @@ CHROMIUM = {
     "fork": lambda c: [c.fork(device) for device in ("pc", "phone-small", "tablet")],
     "tape": lambda c: [c.tape(device) for device in ("pc", "phone-small", "tablet")],
     "phones": lambda c: [c.phones(device) for device in ("pc", "laptop", "phone-small", "tablet")],
-    "site": lambda c: [c.site(), c.fall(), c.slow()],
+    "site": lambda c: [c.site(), c.pages(), c.fall(), c.slow()],
     "beside": lambda c: [c.beside(device) for device in DEVICES],
     "roads-pc": lambda c: [c.roads("pc")],  # a browser each: all pages of one share its clipboard
     "roads-phone": lambda c: [c.roads("phone-small")],

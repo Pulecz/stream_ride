@@ -1,1 +1,6 @@
+# "New issue" leads a security problem away from the public list, to the address that SECURITY.md names.
 blank_issues_enabled: true
+contact_links:
+  - name: Somebody could be harmed through the game
+    url: https://github.com/Pulecz/stream_ride/security/advisories/new
+    about: Report it privately here, never as a public issue. SECURITY.md says what belongs here.

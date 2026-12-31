@@ -1,0 +1,6 @@
+# .release-check - what release-check of llm_slop_rules accepts here, each with its reason. Tab-separated:
+# accept <class> <path> <count> <reason>: the hits of that class in that file, at exactly <count>.
+# A line that begins with read-through is the owner's yes to a reading of the whole repository at that commit.
+aur	none	a game in the browser, there is nothing to install
+accept	licence	prototypes/01-one-hill/package.json	1	names no dependency, only says that the files are modules; three.js (MIT) lies beside its licence in vendor/
+accept	licence	prototypes/02-busy-stream/package.json	1	names no dependency, only says that the files are modules; three.js (MIT) lies beside its licence in vendor/
