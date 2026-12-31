@@ -1,7 +1,7 @@
 # 0015 - Four flags
 
 - **Date:** 2026-12-31
-- **Commits:** `this commit`
+- **Commits:** `0238499`
 - **Tier:** 2
 - **IDs:** P2, T-026
 - **Decisions:** D-047

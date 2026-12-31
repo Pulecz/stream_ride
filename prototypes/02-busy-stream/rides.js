@@ -8,7 +8,7 @@ const rides = names.map((name) => ({ name, ...JSON.parse(readFileSync(new URL(na
 if (!rides.length) console.log("No ride of a person is written down yet.");
 for (const r of rides) {
   const why = r.falls.map((fall) => fall.cause).join(" ");
-  console.log(`${r.name.slice(0, 15)}  ride ${r.ride}  ${r.again ? `new stream ${r.again} from flag ${r.flag}  ` : ""}${String(r.device).padEnd(8)} ${r.screen.slice(0, 2).join("x")}  ${r.over.padEnd(8)} ${r.seconds} s  ${r.metres} m  best ${r.most}  pushes ${r.pushes.length}  voice ${r.voices}  score ${r.score}  falls ${r.falls.length} ${why}  slow frames ${(100 * r.slow / Math.max(1, r.frames)).toFixed(2)} %, worst ${r.worst} ms`);
+  console.log(`${r.name.slice(0, 15)}  ride ${r.ride}  ${r.again ? `new stream ${r.again} from flag ${r.flag}  ` : ""}${String(r.device).padEnd(8)} ${r.screen.slice(0, 2).join("x")}  ${r.over.padEnd(8)} ${r.seconds} s  ${r.metres} m  best ${r.most}  pushes ${r.pushes.length}  voice ${r.voices}  score ${r.score}  falls ${r.falls.length} ${why}  slow frames ${(100 * r.slow / Math.max(1, r.frames)).toFixed(2)} %, worst ${r.worst} ms${r.means ? `  level ${r.level}, ms a frame at each: ${r.means.map((ms) => ms ?? "-").join(" ")}${r.vain ? `, drew less in vain ${r.vain} times` : ""}` : ""}`);
   const by = Object.entries(r.by ?? {}).filter(([, [all, slow]]) => slow > 0.01 * all).map(([what, [all, slow]]) => `${what} ${(100 * slow / all).toFixed(1)} %`); if (by.length) console.log(`  slow in: ${by.join(", ")}`);
 }
 for (const [kind, name] of [["desktop", "PC"], ["touch", "phone or tablet"]]) {

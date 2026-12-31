@@ -35,7 +35,7 @@ Ladder row: DESIGN.md `## Prototype ladder`. It starts as a copy of `../01-one-h
 | C5 variety (headless) | each surprise and each dare turns up in at least 100 of 300 rides; never two of dare, donation and surprise at once | gift 300, film 296, rain 253, coast 210, puddle 206, goat on the bags 133 of 300; never two at once | PASS |
 | C6 device (headless) | 667 x 375 and 844 x 390 phones, a 1024 x 768 tablet, a laptop with a touch screen and a PC get the right start screen; nothing is covered, nothing scrolls | right on all five, in both languages, with cards, gifts and surprises called up one by one; pictures looked at | PASS |
 | C7 site (headless) | the folder of `make site` plays under the address path and the security rules of the site; it asks no other server and sends nothing | 19 files, 2.3 MB; two rides, no request during them, no blocked file, no bot | PASS |
-| C8 smooth (owner's ride logs) | under 1 percent of the frames take longer than 20 ms, on the PC and on a phone | PC, one ride: 1.28 percent of 14 272 frames. A Pixel 8a: see G11 | FAIL on the PC, one ride |
+| C8 smooth (owner's ride logs) | under 1 percent of the frames take longer than 20 ms, on the PC and on a phone | PC, four rides: 1.28, 6.9, 2.1 and 2.2 percent. The game needs 1.3 ms for a picture there and 5.7 are left, so something else on the PC was late; not proven what. A Pixel 8a: see G11 | FAIL on the PC |
 | D1 laugh (owner) | at least one new thing made the owner laugh | - | - |
 | D2 team (owner asks them) | at least half of the team members who try it ride three times; their own score table counts the rides | - | - |
 

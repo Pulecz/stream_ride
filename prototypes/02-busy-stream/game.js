@@ -1,6 +1,7 @@
 // One screen: it draws the ride twice, once for the player and once for the phone. Everything the player reads comes from words.js.
 import * as THREE from "./vendor/three/three.module.js";
 import { makeAlbum } from "./album.js";
+import { pacer } from "./pace.js";
 import { makeChat, nameOf } from "./chat.js";
 import { device, low, onDevice } from "./device.js";
 import { makeFeedback } from "./feedback.js";
@@ -28,7 +29,7 @@ let ride = newRide(1), run = null, state = "start", rides = 0, paused = false, l
 
 const touch = () => (hands.now.device ? hands.now.device === "touch" : device() === "touch");
 const means = () => hands.now.device ?? (device() === "touch" ? "touch" : "keys"); // before anybody did anything: what this device is made for
-const quality = { level: 0, sharp: 1, shadows: true, outlines: true, half: ask.has("half") || device() === "touch", frames: 0, slow: 0, late: 0, calm: 0, lost: [] };
+const quality = { level: 0, sharp: 1, shadows: true, outlines: true, half: ask.has("half") || device() === "touch" };
 function size() {
   const w = innerWidth, h = innerHeight, thumbs = touch(), small = low();
   page.dataset.device = means(); page.dataset.kind = thumbs ? "touch" : "desktop";
@@ -47,24 +48,17 @@ function count(seconds) {
   for (const what of [ride.act?.what ?? "road", ...(ride.wet > 0.2 ? ["wet lens"] : [])]) { const here = (log.by[what] ??= [0, 0]); here[0] += 1; here[1] += slow; }
   if (!bot || ask.has("watch")) watch(seconds);
 }
-/** Slow frames: a third of them at once, or a few in four rounds of 90 one after the other, and the game leaves something out (D-028, drawAt). */
-function watch(seconds) {
-  quality.frames += 1; if (seconds > 0.022) quality.slow += 1; if (quality.frames < 90) return;
-  quality.late = quality.slow > 2 ? quality.late + 1 : 0;
-  if (quality.slow > 30 || quality.late > 3) lose(); else if (quality.slow > 0) quality.calm = 0; else if ((quality.calm += 1) >= 8) win();
-  quality.frames = quality.slow = 0;
-}
+const pace = pacer(device() === "touch" ? 5 : 6, device() === "touch");
+/** When frames come late, the game leaves something out (D-028, drawAt), and takes it back when that gained nothing. */
+function watch(seconds) { const level = pace.tell(seconds); if (level !== quality.level) drawAt(level); }
 /** 0: everything. A computer gives up sharpness first (1 to 3), then shadows (4), outlines and grass (5), and every second picture of the phone (6). A phone
  * has that last one from the start and gives up shadows (1), outlines and grass (2) and only then sharpness (3 to 5): measured on a warm one, fewer points gained nothing. */
 function drawAt(level) {
+  if (level !== pace.level) pace.go(level); // a test asked for it
   const hand = device() === "touch", less = hand ? level + 3 : level;
-  Object.assign(quality, { level, late: 0, calm: 0, sharp: 0.82 ** (hand ? Math.max(0, level - 2) : Math.min(level, 3)), shadows: less < 4, outlines: less < 5, half: hand || level > 5 || ask.has("half") });
+  Object.assign(quality, { level, sharp: 0.82 ** (hand ? Math.max(0, level - 2) : Math.min(level, 3)), shadows: less < 4, outlines: less < 5, half: hand || level > 5 || ask.has("half") });
   world.setShadows(quality.shadows, device() === "touch" ? 1024 : 2048); world.setOutlines(quality.outlines); world.setDetail(quality.outlines); size();
 }
-const LEAST = device() === "touch" ? 5 : 6;
-function lose() { if (quality.level >= LEAST) return; quality.lost[quality.level] = (quality.lost[quality.level] ?? 0) + 1; drawAt(quality.level + 1); }
-/** After some calm seconds one step back up. Where it was too slow twice it stays down, or it would go up and down for ever. */
-function win() { if (quality.level > 0 && quality.lost[quality.level - 1] < 2) drawAt(quality.level - 1); }
 const gpu = () => { const gl = renderer.getContext(), more = gl.getExtension("WEBGL_debug_renderer_info"); return String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 120); };
 
 // ---- words
@@ -145,7 +139,7 @@ function finish() {
   ended = { over: ride.over, numbers, pictures, result, kept: addPictures(pictures.map(({ kind, brought, canvas: picture }) => ({ kind, brought, picture: picture.toDataURL("image/jpeg", 0.7) })), FRAMES) }; told(); $(flagged() ? "goOn" : "again").focus({ preventScroll: true });
   if (!LOGS) return;
   const { over, filmed, earned, happened, battery } = ride;
-  fetch("log", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ ...log, device: bot ? log.device : hands.now.device, over, ...numbers, seconds: n(time(ride)), falls: ride.falls, filmed, earned, happened, ate: ride.things.filter((o) => o.eaten).map((o) => n(o.s)), battery: n(100 * battery / BATTERY.banks), phone: phoneOf(ride), sharp: quality.sharp, shadows: quality.shadows, outlines: quality.outlines, half: quality.half }) }).then((answer) => { if (!answer.ok) throw new Error(answer.status); }).catch(() => { $("how").textContent += ` ${words.unwritten}`; });
+  fetch("log", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ ...log, device: bot ? log.device : hands.now.device, over, ...numbers, seconds: n(time(ride)), falls: ride.falls, filmed, earned, happened, ate: ride.things.filter((o) => o.eaten).map((o) => n(o.s)), battery: n(100 * battery / BATTERY.banks), phone: phoneOf(ride), level: pace.level, means: pace.means.map((s) => Math.round(1e4 * s) / 10), vain: pace.vain, sharp: quality.sharp, shadows: quality.shadows, outlines: quality.outlines, half: quality.half }) }).then((answer) => { if (!answer.ok) throw new Error(answer.status); }).catch(() => { $("how").textContent += ` ${words.unwritten}`; });
 }
 const same = () => ride.seed, other = () => another(ride.drawn, DRAWN + (Date.now() % 900000));
 const again = (how, wait = 900, road = same, from = null) => { if (state === "end" && !feedback.open && performance.now() - endedAt > wait) { sound.start(); begin(road(), how, from); } }; // whoever still screams does not start by accident

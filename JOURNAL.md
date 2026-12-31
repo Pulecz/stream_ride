@@ -9,7 +9,8 @@ committed with the work.
 
 | # | date | title | commits | IDs | DESIGN refs |
 |---|---|---|---|---|---|
-| 0015 | 2026-12-31 | Four flags | (this commit) | P2, T-026 | D-047 |
+| 0016 | 2026-12-31 | Why a good PC got the poorest picture | (this commit) | P2, C8, T-027 | D-049 |
+| 0015 | 2026-12-31 | Four flags | 0238499 | P2, T-026 | D-047 |
 | 0014 | 2026-12-31 | A bot that is as bad as we are | 0321364 | P2, T-025 | D-046, D-048 |
 | 0013 | 2026-12-31 | The belly that stopped the game | (this commit) | P2, T-024 | D-046 |
 | 0012 | 2026-12-31 | Pictures of the new round, and one fault that hides | (this commit) | P2, T-022, T-023 | D-038 |

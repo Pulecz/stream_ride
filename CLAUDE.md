@@ -11,13 +11,13 @@ nothing else holds. Then read `CLAUDE.local.md` if it is there (the owner's copy
 `DESIGN.md` sections 1-3 and the open questions ledger, `JOURNAL.md` (newest entries), `TASKS.md` and `TODO_human.md`.
 
 ## Project
-You ride an overloaded bicycle once round a small planet, one hand on the pedals, one on the phone, live the whole time. When the
-stream is boring it dies (D-008, D-012). The pedals steer (D-009). PC and phone (D-010). Codename Stream Ride (D-007), an original
-game (D-006). **Everything in this repository is read by a small team, and by everybody one day (D-031).**
+You ride an overloaded bicycle once round a small planet, one hand on the pedals, one on the phone, live the whole time. When
+the stream is boring it dies (D-008, D-012). The pedals steer (D-009). PC and phone (D-010). Codename Stream Ride (D-007), an
+original game (D-006). **Everything in this repository is read by a small team, and by everybody one day (D-031).**
 
-**Status (2026-12-31):** the second prototype has its fourth round (it teaches while one rides, three phones and battery banks, duct
-tape, a crossing with a dish, today's road, an end screen that leads on; D-038 to D-045) and waits for rides of the owner and the
-team (T-006, H-2). Then the repository becomes public (T-021), then a bicycle with real physics as spike S1 (T-008).
+**Status (2026-12-31):** the second prototype has its fourth round (it teaches while one rides, three phones and battery banks,
+duct tape, a crossing with a dish, today's road, an end screen that leads on; D-038 to D-045) and waits for rides of the owner
+and the team (T-006, H-2). Then the repository becomes public (T-021), then a bicycle with real physics as spike S1 (T-008).
 
 ## Self-test (before the first edit of a session)
 Answer from the docs, not from memory; a miss means re-read, not edit.
@@ -39,7 +39,8 @@ Answer from the docs, not from memory; a miss means re-read, not edit.
 - Art, sound and words that players meet are never a model's output; boxes, tones made in code and lines marked PLACEHOLDER
   until people make them. Reason: D-018.
 - The page loads nothing from another server and has no script inside the HTML. Reason: the site that shows it forbids both.
-- Web pages are read one at a time, slowly, and never again when a copy is there. Reason: a fast loop once got the owner throttled.
+- Web pages are read one at a time, slowly, and never again when a copy is there. Reason: a fast loop once got the owner
+  throttled.
 - Makefile default target is `help`; bare `make` never builds. `docs-check` stays docs-only; never chain tests or lint into it.
 
 ## Rules of the standard
@@ -98,7 +99,8 @@ One line per rule; the text that binds is in `docs/rules.md`, read before the wo
 
 ## Tests
 - `make test`: the readers' check, the rules with 300 rides of each bot, the page without a browser, the servers; about 80 s.
-  `make check`: whole rides in Chromium and Firefox, about 60 s. Both before a commit of game code; docs-only commits run
+  `make check`: whole rides in Chromium and Firefox, about 60 s. Both before a commit of game code, one after the other (at
+  once they need over 12 GB); docs-only commits run
   `make docs-check readers-check`.
 - They leave pictures in `prototypes/*/build/` (ignored by git, about 150 MB after a whole `make check`, 13 MB more
   after `bot-rides`).

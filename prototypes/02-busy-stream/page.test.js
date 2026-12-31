@@ -4,7 +4,8 @@ import { test } from "node:test";
 import { device } from "./device.js";
 import { proofOf } from "./feedback.js";
 import { addPictures, addScore, dayOf, DRAWN, readAlbum, readScores, savedLanguage, saveLanguage, today } from "./scores.js";
-import { ACTS, EVENTS, LESSONS, newRide, VALUE } from "./rules.js";
+import { pacer } from "./pace.js";
+import { ACTS, EVENTS, LESSONS, newRide, random, VALUE } from "./rules.js";
 import { words as english } from "./words.js";
 import { words as korean } from "./words.ko.js";
 
@@ -67,6 +68,26 @@ test("F5 a broken, foreign, full or forbidden store never stops the album", () =
 
 test("the calculation for a text is the one the program expects", async () => {
   assert.equal(await proofOf('{"text":"The goat is too fast.","page":"extra/stream-ride/","website":""}', { hour: 494000, bits: 14 }), "3225");
+});
+
+/** A made-up computer: how long a frame takes at each level, and what makes some of them late. Gives back the level after each second. */
+function rides(seconds, frame, { least = 6, hand = false, late = 0 } = {}) {
+  const pace = pacer(least, hand), chance = random(7), levels = []; let at = 0;
+  while (at < seconds) { const takes = frame(pace.level, at) + (chance() < late ? 0.02 : 0); at += takes; pace.tell(takes); if (levels.length < Math.floor(at)) levels.push(pace.level); }
+  return { pace, levels };
+}
+test("C8 whatever else is late on a computer, the game takes its picture back when a poorer one gained nothing", (t) => {
+  const { pace, levels } = rides(180, () => 0.0092, { late: 0.069 }), poor = levels.filter((level) => level > 0).length; // the owner's first ride of 2026-12-31: 92 a second, 6.9 percent late
+  t.diagnostic(`poor for ${poor} of 180 s, tried ${pace.vain} times`); assert.equal(levels.at(-1), 0); assert.ok(poor < 40); assert.ok(pace.vain >= 1);
+});
+test("C8 a computer that is too slow keeps the level that helps, and one that was busy for a while gets everything back", () => {
+  const weak = rides(180, (level) => 0.030 - 0.004 * level).levels; assert.ok(weak.at(-1) >= 2 && weak.slice(60).every((level) => level >= 1), `${weak}`);
+  const weakest = rides(180, (level) => 0.060 - 0.005 * level); assert.equal(weakest.levels.at(-1), 6); assert.equal(weakest.pace.vain, 0);
+  const busy = rides(240, (level, at) => (at > 60 && at < 90 ? 0.028 - 0.003 * level : 0.0057)).levels; assert.ok(busy[59] === 0 && Math.max(...busy.slice(60, 90)) > 0 && busy.at(-1) === 0, `${busy}`);
+  assert.deepEqual(new Set(rides(120, () => 0.0057, { late: 0.001 }).levels), new Set([0]));
+});
+test("G11 a warm phone does not take back what it left out because nothing was gained", () => {
+  const { pace, levels } = rides(180, () => 0.0167, { least: 5, hand: true, late: 0.06 }); assert.equal(levels.at(-1), 5); assert.equal(pace.vain, 0);
 });
 
 test("both languages say the same things", () => {
