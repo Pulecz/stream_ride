@@ -4,3 +4,4 @@
 aur	none	a game in the browser, there is nothing to install
 accept	licence	prototypes/01-one-hill/package.json	1	names no dependency, only says that the files are modules; three.js (MIT) lies beside its licence in vendor/
 accept	licence	prototypes/02-busy-stream/package.json	1	names no dependency, only says that the files are modules; three.js (MIT) lies beside its licence in vendor/
+read-through	43bb8c21d44cb86767fceafabcb89f1bab240ede	2026-12-31
