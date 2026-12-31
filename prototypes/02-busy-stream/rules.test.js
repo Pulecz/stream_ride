@@ -4,7 +4,7 @@ import { availableParallelism } from "node:os";
 import { test } from "node:test";
 import { Worker } from "node:worker_threads";
 import { aimAt, gallop, hammer, metronome, monkey, person } from "./bots.js";
-import { ACTS, AIM, bend, BATTERY, bendTo, clock, CRASH, EASY, EVENTS, ground, inFrame, isLive, LENGTH, LESSONS, look, newRide, phone, phoneOf, PHONES, place, PLANET, RESCUE, RIDE, riderThing, ROAD, score, step, STEP, thingPoint, time, TRAIN, VOICE } from "./rules.js";
+import { ACTS, AIM, bend, BATTERY, bendTo, clock, CRASH, EASY, EVENTS, ground, inFrame, isLive, LENGTH, LESSONS, look, newRide, phone, phoneOf, PHONES, place, PLANET, RESCUE, RIDE, riderThing, ROAD, score, step, STEP, TAPE, thingPoint, time, TRAIN, VOICE } from "./rules.js";
 
 const state = (ride) => JSON.stringify({ ...ride, events: [] });
 const none = { pushes: [], yaw: 0, pitch: 0 };
@@ -242,11 +242,24 @@ test("G4 three phones with two falls each, dark only for a reason, and one rescu
   const flat = Object.assign(quiet(3), { s: 120, x: bend(120), battery: 0.0001, rescued: 0 }); step(flat, none); assert.ok(flat.flat && !isLive(flat)); let steps = 0; const even = metronome(3, 0.3); while (flat.flat && steps++ < 9000) { flat.s = 120; flat.x = bend(120); flat.viewers = 100; flat.v = 8; step(flat, even()); } assert.ok(!flat.flat && isLive(flat), "fast riding wakes it");
 });
 
+test("G5 a whole repair holds to the end, good enough comes off within 100 m, and nobody falls while they wind", (t) => {
+  const all = Object.values(played).flat(), mended = all.flatMap((ride) => ride.repairs), both = played.both.filter((ride) => ride.repairs.length);
+  assert.ok(mended.length > 1000 && mended.every((r) => r.whole && r.turns === TAPE.turns)); assert.ok(all.every((ride) => ride.off.length === 0 && ride.slips === 0));
+  t.diagnostic(`${mended.length} repairs, ${(both.reduce((sum, ride) => sum + ride.mends, 0) / both.reduce((sum, ride) => sum + ride.repairs.length, 0)).toFixed(1)} s each; filming brings ${(both.reduce((sum, ride) => sum + ride.tape, 0) / both.reduce((sum, ride) => sum + ride.repairs.length, 0)).toFixed(0)} viewers each`);
+  const broken = () => { const ride = Object.assign(quiet(5), { s: 120, x: bend(120), lean: 2, v: 5, rescued: 1 }); do step(ride, none); while (ride.crash); assert.ok(ride.tape); ride.events.length = 0; return ride; }, press = (ride, side, more = {}) => { step(ride, { pushes: [side], yaw: 0, pitch: 0, ...more }); for (let i = 0; i < 20; i++) step(ride, none); };
+  const same = broken(), at = same.s; for (let i = 0; i < 20; i++) press(same, 1); assert.equal(same.tape.turns, 1, "the same side again winds nothing"); assert.equal(same.s, at, "it rolled away"); for (let i = 0; i < 7; i++) press(same, i % 2 ? 1 : -1); assert.equal(same.tape, null); assert.equal(same.loose, null);
+  for (const turns of [0, 3, 7]) {
+    const ride = broken(); for (let i = 0; i < turns; i++) press(ride, i % 2 ? 1 : -1); step(ride, { ...none, voice: true }); assert.equal(ride.tape, null, "good enough"); assert.equal(ride.repairs[0].whole, false);
+    const from = ride.s, even = metronome(5); let off = null; while (off === null && ride.s < from + 110) { ride.viewers = 100; ride.lean = Math.max(-0.3, Math.min(0.3, ride.lean)); step(ride, even()); if (ride.events.splice(0).some((e) => e.type === "comes off")) off = ride.s - from; } assert.ok(off > 25 && off < 100, `${turns} turns came off after ${off} m`);
+  }
+  const thanks = broken(); thanks.act = { what: "gift", at: 0, from: 1 }; step(thanks, { ...none, voice: true }); assert.ok(thanks.tape, "a thank-you is no good enough"); assert.equal(thanks.act, null);
+});
+
 test("the last crack ends the stream, and who tramples gets up sooner", () => {
   const down = (pushes) => { const ride = quiet(9); ride.s = 120; ride.x = bend(120); ride.lean = 2; ride.v = 5; step(ride, none); assert.ok(ride.crash); let steps = 0; while (ride.crash) { step(ride, { ...none, pushes: pushes && steps % 15 === 0 ? [steps % 30 ? 1 : -1] : [] }); steps++; } return steps; };
   assert.ok(down(true) < 0.7 * down(false));
   const ride = quiet(9); ride.s = 120; ride.x = bend(120);
-  for (let n = 0; n < PHONES.length * CRASH.each; n++) { assert.equal(ride.over, null); assert.equal(phoneOf(ride), n >> 1); ride.safe = 0; ride.lean = 2; ride.v = 5; ride.viewers = 100; do step(ride, none); while (ride.crash); }
+  for (let n = 0; n < PHONES.length * CRASH.each; n++) { assert.equal(ride.over, null); assert.equal(phoneOf(ride), n >> 1); ride.tape = null; ride.safe = 0; ride.lean = 2; ride.v = 5; ride.viewers = 100; do step(ride, none); while (ride.crash); }
   assert.equal(ride.over, "cracked");
 });
 

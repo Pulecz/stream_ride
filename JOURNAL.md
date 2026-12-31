@@ -9,6 +9,7 @@ committed with the work.
 
 | # | date | title | commits | IDs | DESIGN refs |
 |---|---|---|---|---|---|
+| 0008 | 2026-12-31 | Duct tape | (this commit) | P2, T-018 | D-041 |
 | 0007 | 2026-12-31 | Three phones and three batteries | (this commit) | P2, T-017 | D-040 |
 | 0006 | 2026-12-31 | The first hundred metres | (this commit) | P2, T-016 | D-045 |
 | 0005 | 2026-12-31 | The bicycle goes where you push | (this commit) | P2, Q-1 | D-035 to D-037 |

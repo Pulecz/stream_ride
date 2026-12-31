@@ -123,7 +123,7 @@ export function makeWorld({ light: easy = false } = {}) {
   // the rider
   const bike = bicycle(), rider = neutral(), both = new THREE.Group(); both.add(bike.body, rider.body); both.traverse((o) => o.layers.set(RIDER)); scene.add(both);
   light.layers.enable(RIDER); air.layers.enable(RIDER);
-  const passenger = figure("goat"); passenger.scale.setScalar(0.74); passenger.visible = false; both.add(passenger); // the phone sees it, so it keeps layer 0
+  const passenger = figure("goat"); passenger.scale.setScalar(0.74); passenger.visible = false; both.add(passenger); bike.load.add(...bike.tapes, bike.roll); let shownBehind = false, wound = 0; // the phone sees these, so they keep layer 0
 
   // what flies and what stays on the road
   const puffs = makeBits(GROWS.puff(), toon, 170), cubes = makeBits(GROWS.cube(), new THREE.MeshBasicMaterial({ vertexColors: true }), 420), drops = makeBits(GROWS.cube().scale(0.05, 1.6, 0.05), new THREE.MeshBasicMaterial({ color: 0xd8f0ff, transparent: true, opacity: 0.75 }), 260); scene.add(puffs.mesh, cubes.mesh, drops.mesh);
@@ -172,6 +172,8 @@ export function makeWorld({ light: easy = false } = {}) {
     else if (event.type === "bump") for (let i = 0; i < 6; i++) smoke(s, x + any(0.5), 0.1, 0xd9bd8f, 0.2);
     else if (event.type === "cloud") for (let i = 0; i < 40; i++) smoke(s - 0.6 - 0.05 * i, x + any(0.8), 0.7 + dice(), i % 3 ? 0x9bd84e : 0xc6ec6a, 0.35 + 0.3 * dice(), { life: 2.6 + dice(), grow: 0.35 });
     else if (event.type === "rescue") { burst(spot(s, x, 2), 44, 6, [0x7dff8a, 0xffffff, 0xffd34d], { life: 1.2 }); for (let i = 0; i < 14; i++) smoke(s + 0.5, x + any(1), 1 + dice(), 0xb9ffc0, 0.14); }
+    else if (event.type === "wind") for (let i = 0; i < 5; i++) cubes.add({ at: spot(s - 0.7, x + event.side * 0.4, 1.1 + any(0.2)), speed: way(s, x, any(1), event.side * 2 + any(1), 1.5 + dice()), color: i % 2 ? 0xdfe4ec : 0xaab4c4, size: 0.06, life: 0.6, pull: 7, spin: 14 });
+    else if (event.type === "comes off") for (let i = 0; i < 14; i++) cubes.add({ at: spot(s - 0.8, x + any(0.3), 1), speed: way(s, x, any(1.5), any(3), 2 + 2 * dice()), color: [0xdfe4ec, 0xaab4c4, 0xffc43d, 0x2c2c3a][i % 4], size: 0.1, life: 1.3, pull: 9, spin: 12 });
     else if (event.type === "got") burst(spot(s + 3, x, 5), 40, 7, PARTY, { life: 1.3 });
     else if (event.type === "over" && event.why === "arrived") volley = 9;
     else if (event.type === "rider left") {
@@ -235,7 +237,10 @@ export function makeWorld({ light: easy = false } = {}) {
     const rocks = 0.1 * Math.sin(crankAt) * Math.min(1, ride.v / 3), dips = ride.braking && ride.v > 0.5 ? 0.1 : 0;
     bike.body.rotation.set(-dips * 0.35, 0, -ride.lean); bike.body.position.set(0, 0, 0); rider.body.rotation.set(-dips, 0, -ride.lean * 0.8 + rocks); rider.body.position.set(0, 0, 0);
     bike.banks.forEach((lamp, i) => { const full = ride.battery - i; lamp.material.color.setHex(full > 0.3 ? 0x7dff8a : full > 0 ? (Math.floor(now * 4) % 2 ? 0xffa03a : 0x5a3a1a) : 0x3a1a1a); });
-    bike.load.rotation.z = -ride.sway * 1.3; bike.flag.rotation.y = 1.57 + 0.5 * Math.sin(now * (4 + ride.v)); // the wind of the ride
+    if (shownBehind !== (ride.tape !== null)) { shownBehind = ride.tape !== null; wound = 0; bike.body.traverse((o) => { if (!bike.tapes.includes(o) && o !== bike.roll && !bike.tapes.includes(o.parent) && o.parent !== bike.roll) { if (shownBehind) o.layers.enable(0); else o.layers.disable(0); } }); } // who mends it films it
+    bike.tapes.forEach((tape, i) => { const repair = ride.repairs[i + bike.tapes.length * Math.floor((ride.repairs.length - 1 - i) / bike.tapes.length)] ?? ride.repairs[i]; tape.visible = Boolean(repair && !repair.off && repair.turns) || (ride.tape?.turns > 0 && i === ride.repairs.length % bike.tapes.length); tape.scale.y = bike.bags[3].visible ? 1.8 : 1; }); // round everything that is still there
+    bike.roll.visible = ride.tape !== null; if (ride.tape) { wound += (ride.tape.turns * Math.PI - wound) * Math.min(1, seconds * 12); const a = wound - 0.6; bike.roll.position.set(0.6 * Math.cos(a), 0.3 + 0.52 * Math.sin(a), 0.05); bike.roll.rotation.set(0, 0.3, a); }
+    bike.load.rotation.z = (ride.tape ? 0.05 * Math.sin(wound) : 0) - ride.sway * 1.3; bike.flag.rotation.y = 1.57 + 0.5 * Math.sin(now * (4 + ride.v)); // the wind of the ride
     if (ride.crash) {
       const side = ride.crash.side;
       bike.body.rotation.set(0, side * 5 * t, -side * (0.6 + 0.97 * Math.min(1, 4 * t))); bike.body.position.set(0, 0.8 * fly * (t < 0.6 ? 1 : 0.4), 0);
@@ -311,7 +316,7 @@ export function makeWorld({ light: easy = false } = {}) {
   /** Whether a house or a tree stands in front of the sun, for whoever looks from here. */
   const sunHidden = (ride, eye) => { const sun = V(sunPoint(ride)); ray.set(eye, sun.sub(eye).normalize()); return ray.intersectObjects(grown.slices.filter((slice) => slice.visible).flatMap((slice) => slice.children.filter((mesh) => mesh.castShadow)), false).length > 0; };
   /** What of this kind stands there now: the check asks whether a picture shows it. */
-  const shown = (kind) => (kind === "rider" ? [passenger] : [...props.filter((p) => p.thing.kind === kind).map((p) => p.object), ...(kind === "party" ? [crowd] : [])]).filter((o) => o.visible);
+  const shown = (kind) => (kind === "rider" ? [passenger] : kind === "tape" ? [bike.roll, ...bike.tapes] : [...props.filter((p) => p.thing.kind === kind).map((p) => p.object), ...(kind === "party" ? [crowd] : [])]).filter((o) => o.visible);
   return { scene, draw, reset, room, hear, shown, sunHidden, RIDER, setShadows, setOutlines: outlines, setDetail(on) { detail = on; }, get shake() { return shake; } };
 }
 

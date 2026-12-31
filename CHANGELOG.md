@@ -5,6 +5,8 @@ For people who play. Newest day first. How and why each thing was done stands in
 
 ## 2026-12-31
 
+- **Duct tape.** After a fall something is loose. Left, right, left, right winds the tape; film it behind you. Or shout "Good
+  enough", and see how long it holds. The tape stays on the bicycle, and the album has a frame for it.
 - **Three phones instead of one.** Each survives one fall. The second is old and coarse, the third is a tablet that stands in
   the way of the road.
 - **Three battery banks on the bicycle**, with lamps. All empty, and the picture goes dark until you ride fast.

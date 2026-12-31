@@ -10,6 +10,7 @@ const LINES = {
   sheep: ["count them", "I fell asleep at four", "one of them is me"], scooter: ["who is behind you", "wave!!", "is that my neighbour"], train: ["CHOO CHOO", "it has a face", "why does it have a face"], ufo: ["ALIENS", "is that a GOAT up there", "they found us"], rocket: ["T minus nothing", "who parked that there", "to the moon"], party: ["you made it??", "FIREWORKS", "I am not crying"],
   barrier: ["STOP STOP STOP", "the barrier!!"], ate: ["chew!!", "how was it", "ten out of ten slurp"], growl: ["was that thunder", "that was the soup"], away: ["we wait", "brb stream best stream", "nobody say anything"], cloud: ["OH NO", "I can smell this stream", "open a window"], waves: ["they waved!", "bye neighbour"], brake: ["nice brakes", "that squeak"], wind: ["my hair", "hold on to the goat"],
   phone1: ["is this filmed with a potato", "my toaster has more pixels", "2009 called"], phone2: ["is that a TABLET", "can you even see the road", "my dad films like this"], rescue: ["we got you", "do NOT stop now", "told my whole family"],
+  tape: ["DUCT TAPE", "here comes the engineer", "more tape", "is there any bike left"], mended: ["structurally sound", "my boat is held like that", "warranty void", "NASA is calling"], enough: ["that will not hold", "famous last words", "ship it"], "comes off": ["told you", "something fell off", "who could have known"],
   splash: ["my screen is wet"], selfie: ["they are so happy now"], bored: ["so. a road.", "zzz", "is this a still picture"], back: ["we are back", "I missed nothing"],
 };
 const NAMES = ["toast", "mikro", "no_brakes", "aunt_vera", "pixelhen", "ok_boat", "lumi", "gravel77"];
@@ -30,7 +31,7 @@ export function makeChat(list, most = 5) {
     hear(event, now) {
       if (event.type === "picture" && event.kind !== "crash") {
         if (now - last < 1.1) return; const often = (seen[event.kind] = (seen[event.kind] ?? 0) + 1); say(event.kind === "goat" && often > 3 ? "goat2" : event.kind, now);
-      } else if (event.type === "fall") { say("fall", now); say(event.cause, now); } else if (["splash", "selfie", "barrier", "ate", "away", "cloud", "waves", "rescue"].includes(event.type)) say(event.type, now); else if (event.type === "phone") say(`phone${event.n}`, now);
+      } else if (event.type === "fall") { say("fall", now); say(event.cause, now); } else if (["splash", "selfie", "barrier", "ate", "away", "cloud", "waves", "rescue", "tape", "comes off"].includes(event.type)) say(event.type, now); else if (event.type === "phone") say(`phone${event.n}`, now); else if (event.type === "mended") say(event.whole ? "mended" : "enough", now);
       else if (event.type === "brake") { if (now - last > 3) say("brake", now); }
       else if (event.type === "back") say("back", now);
       else if (event.type === "cheek") say("cheek", now, "cheeky");

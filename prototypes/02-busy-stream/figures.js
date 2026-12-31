@@ -115,7 +115,10 @@ export function bicycle() {
   const flag = bake(group(at(box(0.36, 0.22, 0.015, C.red, 0.012), 0.18, 0, 0))); flag.position.set(0.25, 1.62, 0.1);
   const banks = [-0.19, 0, 0.19].map((x) => { const lamp = lit("lamp", new THREE.BoxGeometry(0.11, 0.05, 0.02), 0x7dff8a); lamp.position.set(x, 0.1, 0.36); return lamp; }), cells = bake(group(...[-0.19, 0, 0.19].map((x) => at(box(0.16, 0.2, 0.09, C.dark), x, 0.07, 0.31)))); // three battery banks at the back
   const load = new THREE.Group(); load.position.set(0, 0.85, 0.62); load.add(...bags, cells, ...banks, bake(group(at(stick(0.014, 1.2, C.white), 0.24, 1.15, 0.1)), 0.01), flag);
-  const body = new THREE.Group(); body.add(front, back, crank, ...pedals, frame, load); return { body, front, back, crank, pedals, load, bags, banks, flag };
+  const silver = 0xc3cad6, strip = (w, h, d, x, y, z) => at(box(w, h, d, silver, 0.004), x, y, z); // duct tape: across the bag, or over it and the banks. One more for each repair
+  const tapes = [0.095, -0.12, -0.1, 0.06, 0.2, 0.17].map((place, i) => { const t = bake(i % 2 ? group(strip(0.72, 0.03, 0.09, 0, 0.33, 0), strip(0.72, 0.03, 0.09, 0, -0.01, 0), strip(0.03, 0.36, 0.09, 0.35, 0.16, 0), strip(0.03, 0.36, 0.09, -0.35, 0.16, 0), at(box(0.12, 0.02, 0.09, silver, 0.004), 0.41, 0.3, 0, 0, 0, 0.7)) : group(strip(0.09, 0.03, 0.72, 0, 0.33, 0.03), strip(0.09, 0.36, 0.03, 0, 0.16, 0.38), strip(0.09, 0.36, 0.03, 0, 0.16, -0.31), at(box(0.09, 0.14, 0.02, silver, 0.004), 0, -0.05, 0.41, 0.5)), 0.008); t.position.set(i % 2 ? 0 : place, 0, i % 2 ? place : 0); t.rotation.set(0, i % 2 ? 0.08 * (i - 2) : 0, i % 2 ? 0.05 * (i - 3) : 0.1 * (i - 1)); return t; });
+  const roll = bake(group(at(ring(0.13, 0.055, silver, 14), 0, 0, 0), at(ring(0.075, 0.025, C.wood, 12), 0, 0, 0)), 0.012);
+  const body = new THREE.Group(); body.add(front, back, crank, ...pedals, frame, load); return { body, front, back, crank, pedals, load, bags, banks, flag, tapes, roll };
 }
 
 /** A neutral figure in a round suit with a helmet: nobody in particular. */

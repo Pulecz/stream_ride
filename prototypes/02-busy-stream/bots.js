@@ -1,6 +1,6 @@
 
 // Players without eyes, for the bar (README, C1 to C5) and for the pictures of the page test.
-import { axes, bend, bendTo, dot, guide, mix, phone, random, RIDE, riderThing, STEP, sunHeight, sunPoint, thingPoint, TRAIN, VALUE } from "./rules.js";
+import { axes, bend, bendTo, dot, guide, mix, phone, random, RIDE, riderThing, STEP, sunHeight, sunPoint, tapeThing, thingPoint, TRAIN, VALUE } from "./rules.js";
 
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 
@@ -82,7 +82,8 @@ export function person(ride, seed, eyes = "both") {
       if ((act?.what === "still" && act.at > 0.5) || (ride.lesson?.what === "brake" && ride.lesson.age > 0.5)) brake = waits = true;
       if ((act?.what === "eat" && !act.thing.eaten) || (act?.what === "toilet" && act.at > 0.3)) { if (act.thing.s > was.s - 2) to(act.thing.s, 0.4); }
     }
-    const eyesOnRoad = road || (eyes === "both" && danger);
+    if (ride.tape) brake = waits = false; // nothing else to do now
+    const eyesOnRoad = (road || (eyes === "both" && danger)) && !(films && ride.tape);
     if (eyesOnRoad) { // where to lean to: along the road, round what lies on it
       const far = was.s + 0.9 * was.v; let to = bend(far);
       const pool = ride.act?.what === "puddle" && ride.act.at > 0.4 && near.find((o) => o.kind === "puddle");
@@ -99,28 +100,30 @@ export function person(ride, seed, eyes = "both") {
       const soon = was.lean + 0.42 * was.leanTo, slow = was.v < 3.2;
       let side = soon < plan ? 1 : -1;
       if (Math.abs(soon - plan) < 0.05) side = -last;
-      if (side === last && !slow && chance() < 0.1) side = -last;
+      if ((side === last && !slow && chance() < 0.1) || ride.tape) side = -last;
       pushes.push(side); last = side;
-      next = t + (ride.crash ? 0.16 : ride.act?.what === "fast" ? 0.25 : pace) * (1 + (chance() * 2 - 1) * 0.15);
+      next = t + (ride.crash ? 0.16 : ride.tape ? 0.27 : ride.act?.what === "fast" ? 0.25 : pace) * (1 + (chance() * 2 - 1) * 0.15);
     }
     if (films) {
       if (!target || Math.round(t / STEP) % 30 === 0) {
         const worth = (o) => { const d = o.s - ride.s; return o.gone || o.runs || !(o.kind in VALUE) || d < -3 || d > 21 ? 0 : o.fresh * ride.fresh[o.kind] * (1.4 - Math.abs(d - 5) / 16); };
         target = [...ride.things].sort((a, b) => worth(b) - worth(a))[0];
-        if (ride.act?.kind && ride.act.at > 0.5) target = ride.act.thing ?? { kind: "sunset" };
+        if (ride.tape) target = { kind: "tape" };
+        else if (ride.act?.kind && ride.act.at > 0.5) target = ride.act.thing ?? { kind: "sunset" };
         else if (ride.act?.what === "scooter" && ride.s - ride.act.thing.s < 7) target = ride.act.thing;
         else if (ride.act?.train && !ride.act.train.gone) target = ride.act.train;
         else if (ride.rider?.fresh > 0.5) target = { kind: "rider" };
         else if (guide(ride)) target = guide(ride);
         else if (worth(target) < 0.22) target = sunHeight(ride.s) < 0.27 && ride.fresh.sunset > 0.15 ? { kind: "sunset" } : null;
       }
-      const want = target ? aimAt(ride, target.kind === "sunset" ? sunPoint(ride) : thingPoint(target.kind === "rider" ? (ride.rider ? riderThing(ride) : { kind: "goat", s: ride.s + 5, x: ride.x }) : target)) : { yaw: 0, pitch: -0.05 };
+      if (target?.kind === "tape" && !ride.tape) target = null;
+      const want = target ? aimAt(ride, target.kind === "sunset" ? sunPoint(ride) : thingPoint(target.kind === "tape" ? tapeThing(ride) : target.kind === "rider" ? (ride.rider ? riderThing(ride) : { kind: "goat", s: ride.s + 5, x: ride.x }) : target)) : { yaw: 0, pitch: -0.05 };
       const quick = 1 - Math.exp(-STEP / 0.16);
       if (!eyesOnRoad || eyes === "phone") aim = { yaw: aim.yaw + (want.yaw - aim.yaw) * quick, pitch: aim.pitch + (want.pitch - aim.pitch) * quick };
     }
     let voice = false;
     if (talks) { // late by half a second, and never while something is near
-      const asks = ride.act?.what === "gift" ? "gift" : ride.cheek > 0 && ride.throat > 0.55 && !danger && !ride.crash ? "cheek" : ride.rider && ride.rider.fresh < 0.4 ? "rider" : null;
+      const asks = ride.act?.what === "gift" ? "gift" : ride.cheek > 0 && ride.throat > 0.55 && !danger && !ride.crash && !ride.tape ? "cheek" : ride.rider && ride.rider.fresh < 0.4 ? "rider" : null;
       if (asks !== heard) { heard = asks; speak = 0.45 + 0.35 * chance(); }
       else if (asks && (speak -= STEP) <= 0) { voice = true; speak = 1; }
     }
