@@ -57,7 +57,7 @@ FRAMES = "() => new Promise((done) => { let n = 0; const next = () => (++n > 5 ?
 # What has to be true before the picture of an event is taken: that it is in full swing.
 NEWS = {"train": "a.train && Math.abs(a.train.x - r.x) < 12", "sheep": "a.flock.some((o) => Math.abs(o.x - r.x) < 2)", "scooter": "r.s - a.thing.s < 6", "ufo": "a.at > 4", "rocket": "a.at > 3.2", "wind": "a.at > 1.5", "still": "r.still > 0.5", "fast": "a.at > 0.5", "eat": "a.thing.bites > 0.5", "toilet": "r.away > 0"}
 CALL = """async (what) => { const R = await import("./rules.js"), r = streamRide.ride, add = (kind, d, x, more = {}) => { const o = { kind, s: r.s + d, x: R.bend(r.s + d) + x, fresh: 1, seen: 0, passed: false, ...more }; r.things.push(o); return o; };
-  Object.assign(r, { act: null, rest: 0, viewers: 300, battery: 80, crash: null, lean: 0, leanTo: 0, v: 5, belly: null, acts: [], wet: 0, cracks: 0, rider: null, s: what === "fast" ? 284 : what === "toilet" ? 420 : 118 }); r.x = R.bend(r.s);
+  Object.assign(r, { act: null, rest: 0, viewers: 300, battery: 2.5, rescued: 1, crash: null, lean: 0, leanTo: 0, v: 5, belly: null, acts: [], wet: 0, cracks: 0, rider: null, s: what === "fast" ? 284 : what === "toilet" ? 420 : 118 }); r.x = R.bend(r.s);
   for (const o of r.things) if (Math.abs(o.s - r.s) < 60) o.passed = o.gone = true;  // nothing in the way that has nothing to do with it
   const act = { s: r.s, what }; if (what === "train") { act.thing = add("crossing", 24, 0, { down: 0, blinks: false }); add("rails", 24 + R.TRAIN.track, 0); } if (what === "sheep") act.flock = Array.from({ length: 7 }, (_, i) => add("sheep", 26 + (i % 3) * 0.5, 3.3 + 0.95 * i, { goes: -1 })); if (what === "eat") act.thing = add("soup", 20, 3.1);
   if (what === "rocket") act.pad = { s: r.s + 42, side: 1 };
@@ -208,7 +208,7 @@ class Chromium:
         page = await self.page(where, width, height, f"?bot=road&seed={SEED}", thumbs, language=language)
         await page.wait_for_function("() => streamRide.ride.s > 12")
         for what in ("gift", "film", "coast", "puddle", "rain", "rider"):
-            await page.evaluate("""async (what) => { const { bend } = await import("./rules.js"), r = streamRide.ride, goat = r.things.find((t) => t.kind === "goat"); r.act = null; r.rest = 0; r.viewers = 300; r.battery = 80; r.crash = null; r.lean = r.leanTo = 0; r.v = 5; r.belly = null;
+            await page.evaluate("""async (what) => { const { bend } = await import("./rules.js"), r = streamRide.ride, goat = r.things.find((t) => t.kind === "goat"); r.act = null; r.rest = 0; r.viewers = 300; r.battery = 2.5; r.crash = null; r.lean = r.leanTo = 0; r.v = 5; r.belly = null;
               if (what === "coast") r.s = 284; if (what === "puddle") r.s = r.things.find((t) => t.kind === "puddle").s - 25; r.x = bend(r.s); r.acts = [{ s: r.s, what }];
               if (what === "film" || what === "rider") { Object.assign(goat, { s: r.s + 9, x: r.x + 1.6, passed: false, runs: 0, fresh: 1 }); r.acts[0].thing = goat; } if (what === "puddle") r.acts[0].thing = r.things.find((t) => t.kind === "puddle"); }""", what)
             ready = "streamRide.ride.wet > 1.5" if what == "rain" else "streamRide.ride.rider" if what == "rider" else "true"
@@ -315,7 +315,48 @@ class Chromium:
             await self.shot(page, f"chromium-fall-{moment}")
             await page.evaluate("() => { streamRide.hold = false; }")
         await page.wait_for_function("() => !streamRide.ride.crash")
-        must((await page.evaluate("() => document.querySelectorAll(\"#cracks .on\").length")) == 1, f"{where}: the screen did not crack")
+        must((await page.evaluate("() => document.querySelectorAll(\"#cracks .on\").length")) == 3, f"{where}: the screen did not crack")
+        await page.context.close()
+
+    async def phones(self, device: str) -> None:
+        """G4: real falls break one phone after the other; what each looks like, the dark moment between, the banks, and the rescue."""
+        width, height, thumbs, language = DEVICES[device]
+        where = f"phones {device}"
+        page = await self.page(where, width, height, f"?bot=both&seed={SEED}", thumbs, language=language)
+        await page.wait_for_function("() => streamRide.ride.s > 1")
+        shown = "() => ({ wide: document.getElementById('phone').getBoundingClientRect().width, spares: document.querySelectorAll('#spares i:not(.gone)').length, cracked: document.querySelectorAll('#cracks .on').length, which: document.getElementById('phone').dataset.phone, dark: document.getElementById('nothing').textContent, card: document.getElementById('ask').textContent, full: [...document.querySelectorAll('#battery i')].map((i) => parseFloat(i.style.getPropertyValue('--full'))) })"
+        await page.evaluate("() => { const r = streamRide.ride; r.battery = 2.5; r.rescued = 1; r.acts = []; r.act = null; }")
+        await page.evaluate(FRAMES)
+        wide = (await page.evaluate(shown))["wide"]
+        for fall in range(1, 6):
+            await page.evaluate("async () => { const { bend } = await import(\"./rules.js\"), r = streamRide.ride; r.act = null; r.acts = []; for (const o of r.things) o.gone = o.passed = true; r.s = 140; r.x = bend(140); r.viewers = 300; r.safe = 0; r.v = 5; r.lean = 1.2; }")
+            await page.wait_for_function("(n) => streamRide.ride.cracks === n && !streamRide.ride.crash", arg=fall)
+            if fall % 2 == 0:  # the old one is gone, the next one is not on yet
+                await page.wait_for_function("() => { const r = streamRide.ride; if (r.swap <= 0) throw new Error('no pause between two phones'); if (document.getElementById('nothing').textContent === '') return false; streamRide.hold = true; return true; }")
+                await page.evaluate(FRAMES)
+                now = await page.evaluate(shown)
+                must(now["dark"] and now["card"], f"{where}: nothing says that the phone is broken {now}")
+                looks_right(await page.evaluate(STATE), f"{where} between {fall // 2} and {fall // 2 + 1}")
+                await page.evaluate("() => { streamRide.hold = false; }")
+                await page.wait_for_function("() => streamRide.ride.swap <= 0 && document.getElementById('nothing').textContent === ''")
+            await page.evaluate("() => { streamRide.hold = true; }")
+            await page.evaluate(FRAMES)
+            now = await page.evaluate(shown)
+            must(now["which"] == str(fall // 2) and now["spares"] == 2 - fall // 2 and (now["cracked"] > 0) == (fall % 2 == 1), f"{where}: after fall {fall} {now}")
+            must(now["wide"] > 1.15 * wide if fall >= 4 else abs(now["wide"] - wide) < 9, f"{where}: phone {fall // 2 + 1} is {now['wide']} wide, the first {wide}")
+            looks_right(await page.evaluate(STATE), f"{where} after fall {fall}")
+            await self.shot(page, f"phones-{device}-{fall}")
+            await page.evaluate("() => { streamRide.hold = false; }")
+        await page.evaluate("() => { const r = streamRide.ride; r.rescued = null; r.filmed.goat = 99; r.battery = 0.15; r.act = null; r.acts = []; r.cracks = 4; }")
+        await page.wait_for_function("() => { if (streamRide.ride.rescued === null) return false; streamRide.hold = true; return true; }")
+        await page.evaluate(FRAMES)
+        now = await page.evaluate(shown)
+        must(now["full"][0] == 100 and 0 < now["full"][1] < 40 and now["full"][2] == 0 and now["card"], f"{where}: the rescue {now}")
+        looks_right(await page.evaluate(STATE), f"{where} rescue")
+        await self.shot(page, f"phones-{device}-rescue")
+        await page.evaluate("() => { const r = streamRide.ride; r.battery = 0.00001; r.v = 3; streamRide.hold = false; }")
+        await page.wait_for_function("() => streamRide.ride.flat && document.getElementById('phone').classList.contains('dark') && document.getElementById('nothing').textContent !== ''")
+        looks_right(await page.evaluate(STATE), f"{where} without power")
         await page.context.close()
 
     async def keys(self) -> None:
@@ -603,6 +644,7 @@ CHROMIUM = {
     "thumbs": lambda c: [c.thumbs(*size) for size in PHONES],
     "starts": lambda c: [c.start(device) for device in DEVICES],
     "lessons": lambda c: [c.lessons("pc"), c.lessons("phone-small"), c.lessons("phone")],
+    "phones": lambda c: [c.phones(device) for device in ("pc", "laptop", "phone-small", "tablet")],
     "site": lambda c: [c.site(), c.fall(), c.slow()],
     "acts": lambda c: [c.acts("pc"), c.acts("phone-small")],
     "card": lambda c: [c.card()],

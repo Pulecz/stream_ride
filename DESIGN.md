@@ -208,7 +208,8 @@ In a browser Godot needs 39.5 MB for the engine alone, 10.1 MB compressed (templ
   picture coarse. The third is a tablet and hides half the road. When it is broken, the ride is over.
 - **Power is one store**, three battery banks on the bicycle, each with a light. They feed the phone and the dish. Fast riding
   charges them a little. All empty: the picture is dark until something is charged.
-- **The rescue.** Once in a ride, when somebody is nearly lost, a viewer throws them a full bank.
+- **The rescue.** Once in a ride, when somebody is nearly lost, a viewer throws them a full bank and brings some friends. Only
+  for whoever has shown them something; else it would carry people round who never film.
 - **Duct tape.** After a fall something hangs loose. Left, right, left, right winds the tape, while the other hand can film it,
   and that pays well. A scream says "good enough", and then the part drops off again a little later. The tape stays to be seen.
 - **The crossing.** Behind the tunnel the road parts for about 120 metres. The side one rides on decides. The safe way has

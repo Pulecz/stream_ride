@@ -11,7 +11,8 @@ export const words = {
   },
   hands: { keys: "A와 D는 페달, S는 브레이크, 마우스는 폰 방향, 스페이스나 클릭은 소리치기와 고맙다고 하기. 게임패드도 돼요.", gamepad: "숄더 버튼은 페달, 왼쪽 스틱은 브레이크, 오른쪽 스틱은 폰 방향, 아래 버튼은 소리치기와 고맙다고 하기.", touch: "L과 R은 페달, 오른손 엄지는 폰 방향, 큰 버튼은 소리치기와 고맙다고 하기." },
   placeholder: "초기 버전이에요. 모양, 소리, 채팅은 임시예요.",
-  watching: "명 시청 중", live: "LIVE", off: "OFF", tunnel: "신호 없음", empty: "배터리가 없어요. 빨리 달리면 충전돼요.", away: "금방 돌아올게요", brake: "브레이크",
+  watching: "명 시청 중", live: "LIVE", off: "OFF", tunnel: "신호 없음", empty: "보조 배터리가 모두 비었어요. 빨리 달려요!", swap: "다음 폰",
+  phones: ["", "폰이 깨졌어요. 다음 폰은 낡았어요.", "또 깨졌어요. 마지막은 태블릿이에요."], rescue: (name) => `${name} 님이 보조 배터리를 던져 줬어요!`, rescued: "친구들도 데려왔어요.", away: "금방 돌아올게요", brake: "브레이크",
   voice: { scream: "소리치기", thanks: "고마워요!" }, bubble: { scream: "으아아아!", thanks: "고마워요!", bam: "쿵!" },
   gifts: [(name) => `${name} 님이 구독권 5개를 선물했어요!`, (name) => `${name} 님이 순무 하나를 후원했어요!`, (name) => `${name} 님이 염소에게 구독권을 선물했어요!`, (name) => `${name} 님이 양말 100켤레를 후원했어요!`], sayThanks: "고맙다고 하세요!",
   acts: {
@@ -22,7 +23,7 @@ export const words = {
   },
   done: "성공!", missed: "늦었어요.", lost: { toilet: "늦었어요. 이런.", scooter: "손을 흔들며 지나가요.", train: "차단기에 부딪혔어요." },
   paused: "잠시 멈췄어요. 페달을 밟으면 계속해요.", sideways: "폰을 가로로 돌려 주세요.",
-  ends: { bored: "이제 아무도 안 봐요", cracked: "폰이 깨졌어요", arrived: "행성 한 바퀴 완주!" },
+  ends: { bored: "이제 아무도 안 봐요", cracked: "폰 세 개가 모두 깨졌어요", arrived: "행성 한 바퀴 완주!" },
   score: "점수", newBest: "신기록!", numbers: (ride) => `최고 ${ride.most}명, 마지막 ${ride.viewers}명 시청. ${ride.length}m 중 ${ride.metres}m, 넘어진 횟수: ${ride.falls}.`,
   pictures: "최고의 순간", kinds: { goat: "염소", fan: "팬", soup: "수프", puddle: "물웅덩이", sunset: "노을", rider: "승객", crash: "꽈당", sheep: "양", scooter: "스쿠터", train: "기차", ufo: "UFO", rocket: "로켓", party: "결승선" },
   album: (n, all) => `앨범: ${all}장 중 ${n}장`, fresh: "새 사진", noRoom: "앨범을 저장할 공간이 없어요.",

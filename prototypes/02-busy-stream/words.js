@@ -11,7 +11,8 @@ export const words = {
   },
   hands: { keys: "A and D pedal, S brakes, the mouse aims, space or click screams and says thank you. A gamepad works too.", gamepad: "Shoulder buttons pedal, the left stick brakes, the right one aims, the lower button screams and says thank you.", touch: "L and R pedal, the right thumb aims, the big button screams and says thank you." },
   placeholder: "Early version: shapes, sounds and chat are placeholders.",
-  watching: "watching", live: "LIVE", off: "OFF", tunnel: "No signal", empty: "Battery empty. Ride fast to charge it.", away: "Be right back", brake: "Brake",
+  watching: "watching", live: "LIVE", off: "OFF", tunnel: "No signal", empty: "All battery banks are empty. Ride fast!", swap: "Next phone",
+  phones: ["", "That phone is broken. The next one is old.", "Broken too. The last one is a tablet."], rescue: (name) => `${name} throws you a battery bank!`, rescued: "And told some friends.", away: "Be right back", brake: "Brake",
   voice: { scream: "Scream", thanks: "Thank you!" }, bubble: { scream: "AAAAAH!", thanks: "THANK YOU!", bam: "BONK!" },
   gifts: [(name) => `${name} gave 5 subs!`, (name) => `${name} donated a turnip!`, (name) => `${name} gave a sub to a goat!`, (name) => `${name} donated 100 socks!`], sayThanks: "Say thank you!",
   acts: {
@@ -22,7 +23,7 @@ export const words = {
   },
   done: "Done!", missed: "Too late.", lost: { toilet: "Too late. Oh no.", scooter: "They wave and ride on.", train: "That was the barrier." },
   paused: "Paused. Push a pedal to go on.", sideways: "Turn the phone sideways.",
-  ends: { bored: "Nobody is watching any more", cracked: "The phone is broken", arrived: "Once round the planet!" },
+  ends: { bored: "Nobody is watching any more", cracked: "All three phones are broken", arrived: "Once round the planet!" },
   score: "Score", newBest: "New best!", numbers: (ride) => `${ride.most} watching at the best moment, ${ride.viewers} at the end. ${ride.metres} of ${ride.length} metres, falls: ${ride.falls}.`,
   pictures: "Best moments", kinds: { goat: "goat", fan: "fan", soup: "soup", puddle: "puddle", sunset: "sunset", rider: "passenger", crash: "fall", sheep: "sheep", scooter: "scooter", train: "train", ufo: "UFO", rocket: "rocket", party: "finish" },
   album: (n, all) => `Album: ${n} of ${all}`, fresh: "new", noRoom: "No room left for the album.",

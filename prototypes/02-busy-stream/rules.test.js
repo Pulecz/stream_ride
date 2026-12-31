@@ -4,7 +4,7 @@ import { availableParallelism } from "node:os";
 import { test } from "node:test";
 import { Worker } from "node:worker_threads";
 import { aimAt, gallop, hammer, metronome, monkey, person } from "./bots.js";
-import { ACTS, AIM, bend, bendTo, clock, CRASH, EASY, EVENTS, ground, inFrame, isLive, LENGTH, LESSONS, look, newRide, phone, place, PLANET, RIDE, riderThing, ROAD, score, step, STEP, thingPoint, time, TRAIN, VOICE } from "./rules.js";
+import { ACTS, AIM, bend, BATTERY, bendTo, clock, CRASH, EASY, EVENTS, ground, inFrame, isLive, LENGTH, LESSONS, look, newRide, phone, phoneOf, PHONES, place, PLANET, RESCUE, RIDE, riderThing, ROAD, score, step, STEP, thingPoint, time, TRAIN, VOICE } from "./rules.js";
 
 const state = (ride) => JSON.stringify({ ...ride, events: [] });
 const none = { pushes: [], yaw: 0, pitch: 0 };
@@ -209,7 +209,7 @@ test("only what is in the picture counts, near and in the middle more, and nothi
   const straight = -Math.atan(bendTo(0)); // the phone is held along the road, the goat stands straight ahead
   assert.ok(seen(straight) > 0.25); assert.ok(seen(straight) > seen(straight + 0.4)); assert.equal(seen(straight + 1.2), 0); assert.equal(seen(straight + Math.PI), 0);
   assert.ok(seen(straight, 5) > seen(straight, 9)); assert.equal(seen(straight, 60), 0, "behind the edge of the world");
-  ride.battery = 0; assert.equal(isLive(ride), false); ride.battery = 50; assert.equal(isLive(ride), true); ride.s = 337; assert.equal(isLive(ride), false);
+  ride.battery = 0; assert.equal(isLive(ride), false); ride.battery = 2; assert.equal(isLive(ride), true); ride.s = 337; assert.equal(isLive(ride), false);
 });
 
 test("F1 what stands behind the hedge or behind something else is not seen", () => {
@@ -231,11 +231,22 @@ test("a fan who has been filmed steps aside, and one who has not stands in the w
   assert.equal(run(0).things[0].happy, true); assert.ok(!run(AIM.yaw).things[0].happy);
 });
 
+test("G4 three phones with two falls each, dark only for a reason, and one rescue for whoever is nearly lost", (t) => {
+  const all = Object.values(played).flat(), broken = all.filter((ride) => ride.over === "cracked");
+  assert.ok(broken.every((ride) => ride.falls.filter((fall) => fall.s >= EASY).length === PHONES.length * CRASH.each)); assert.ok(all.every((ride) => ride.rescued === null || ride.rescued >= EASY)); assert.ok(all.every((ride) => ride.rescues <= 1 && ride.dark === 0));
+  const phones = [0, 1, 2].map((n) => played.both.filter((ride) => ride.phone === n).length);
+  t.diagnostic(`who does everything ends with phone 1, 2, 3: ${phones.join(", ")}; a rescue in ${played.both.filter((ride) => ride.rescued !== null).length} of ${RIDES}, with eyes on the phone only ${played.phone.filter((ride) => ride.rescued !== null).length}; seconds without power ${(played.both.reduce((sum, ride) => sum + ride.without, 0) / RIDES).toFixed(1)}, banks left ${(played.both.reduce((sum, ride) => sum + ride.battery, 0) / RIDES).toFixed(2)} of ${BATTERY.banks}`);
+  const saved = (more) => { const ride = Object.assign(quiet(3), { s: 120, x: bend(120) }, more), types = []; ride.filmed.goat = more.never ? 0 : 99; for (let i = 0; i < 3 / STEP; i++) { step(ride, none); types.push(...ride.events.splice(0).filter((e) => e.type === "rescue").map((e) => e.why)); if (more.again) Object.assign(ride, more); } return { ride, types }; };
+  assert.deepEqual(saved({ viewers: 20 }).types, ["viewers"]); assert.deepEqual(saved({ battery: 0.1, again: true }).types, ["power"]); assert.deepEqual(saved({ cracks: 5 }).types, ["phone"]); assert.deepEqual(saved({}).types, []); assert.deepEqual(saved({ viewers: 20, s: 40 }).types, []); assert.deepEqual(saved({ viewers: 20, never: true }).types, [], "who shows nothing has no friends");
+  t.diagnostic(`20 viewers before a rescue, ${saved({ viewers: 20 }).ride.viewers.toFixed(0)} three seconds after it`); assert.ok(saved({ viewers: 20 }).ride.viewers > 20 + 0.5 * RESCUE.viewers); assert.ok(saved({ battery: 0.1 }).ride.battery > 1);
+  const flat = Object.assign(quiet(3), { s: 120, x: bend(120), battery: 0.0001, rescued: 0 }); step(flat, none); assert.ok(flat.flat && !isLive(flat)); let steps = 0; const even = metronome(3, 0.3); while (flat.flat && steps++ < 9000) { flat.s = 120; flat.x = bend(120); flat.viewers = 100; flat.v = 8; step(flat, even()); } assert.ok(!flat.flat && isLive(flat), "fast riding wakes it");
+});
+
 test("the last crack ends the stream, and who tramples gets up sooner", () => {
   const down = (pushes) => { const ride = quiet(9); ride.s = 120; ride.x = bend(120); ride.lean = 2; ride.v = 5; step(ride, none); assert.ok(ride.crash); let steps = 0; while (ride.crash) { step(ride, { ...none, pushes: pushes && steps % 15 === 0 ? [steps % 30 ? 1 : -1] : [] }); steps++; } return steps; };
   assert.ok(down(true) < 0.7 * down(false));
   const ride = quiet(9); ride.s = 120; ride.x = bend(120);
-  for (let n = 0; n < CRASH.cracks; n++) { assert.equal(ride.over, null); ride.safe = 0; ride.lean = 2; ride.v = 5; ride.viewers = 100; do step(ride, none); while (ride.crash); }
+  for (let n = 0; n < PHONES.length * CRASH.each; n++) { assert.equal(ride.over, null); assert.equal(phoneOf(ride), n >> 1); ride.safe = 0; ride.lean = 2; ride.v = 5; ride.viewers = 100; do step(ride, none); while (ride.crash); }
   assert.equal(ride.over, "cracked");
 });
 

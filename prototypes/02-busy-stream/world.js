@@ -171,6 +171,7 @@ export function makeWorld({ light: easy = false } = {}) {
     else if (event.type === "splash") for (let i = 0; i < 26; i++) cubes.add({ at: spot(s + 0.4, x + any(0.7), 0.1), speed: way(s, x, ride.v * 0.5 + any(1.5), any(3), 2.5 + 3 * dice()), color: i % 3 ? 0x6fc6f7 : 0xffffff, size: 0.12, life: 0.9, pull: 9 });
     else if (event.type === "bump") for (let i = 0; i < 6; i++) smoke(s, x + any(0.5), 0.1, 0xd9bd8f, 0.2);
     else if (event.type === "cloud") for (let i = 0; i < 40; i++) smoke(s - 0.6 - 0.05 * i, x + any(0.8), 0.7 + dice(), i % 3 ? 0x9bd84e : 0xc6ec6a, 0.35 + 0.3 * dice(), { life: 2.6 + dice(), grow: 0.35 });
+    else if (event.type === "rescue") { burst(spot(s, x, 2), 44, 6, [0x7dff8a, 0xffffff, 0xffd34d], { life: 1.2 }); for (let i = 0; i < 14; i++) smoke(s + 0.5, x + any(1), 1 + dice(), 0xb9ffc0, 0.14); }
     else if (event.type === "got") burst(spot(s + 3, x, 5), 40, 7, PARTY, { life: 1.3 });
     else if (event.type === "over" && event.why === "arrived") volley = 9;
     else if (event.type === "rider left") {
@@ -233,6 +234,7 @@ export function makeWorld({ light: easy = false } = {}) {
     crankAt += (ride.pushes * Math.PI - crankAt) * Math.min(1, seconds * 14); bike.crank.rotation.x = -crankAt;
     const rocks = 0.1 * Math.sin(crankAt) * Math.min(1, ride.v / 3), dips = ride.braking && ride.v > 0.5 ? 0.1 : 0;
     bike.body.rotation.set(-dips * 0.35, 0, -ride.lean); bike.body.position.set(0, 0, 0); rider.body.rotation.set(-dips, 0, -ride.lean * 0.8 + rocks); rider.body.position.set(0, 0, 0);
+    bike.banks.forEach((lamp, i) => { const full = ride.battery - i; lamp.material.color.setHex(full > 0.3 ? 0x7dff8a : full > 0 ? (Math.floor(now * 4) % 2 ? 0xffa03a : 0x5a3a1a) : 0x3a1a1a); });
     bike.load.rotation.z = -ride.sway * 1.3; bike.flag.rotation.y = 1.57 + 0.5 * Math.sin(now * (4 + ride.v)); // the wind of the ride
     if (ride.crash) {
       const side = ride.crash.side;

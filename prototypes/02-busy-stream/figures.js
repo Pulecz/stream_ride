@@ -113,8 +113,9 @@ export function bicycle() {
   const bag = (w, h, d, color, strap) => group(at(box(w, h, d, color), 0, 0, 0), at(box(w * 1.03, h * 1.02, 0.07, strap, 0), 0, 0, d * 0.22), at(box(w * 1.03, h * 1.02, 0.07, strap, 0), 0, 0, -d * 0.22), at(box(w * 0.4, h * 0.3, 0.05, strap, 0.01), 0, 0, d * 0.52));
   const bags = [[0, 0.16, 0, 0.64, 0.3, 0.52, 0xffc43d, C.wood], [-0.33, -0.26, 0.02, 0.21, 0.46, 0.5, 0x37b3a4, C.white], [0.33, -0.26, 0.02, 0.21, 0.46, 0.5, 0xf0604f, C.white], [0.02, 0.46, 0, 0.52, 0.28, 0.44, 0x8b72d6, C.yellow], [-0.03, 0.73, 0.02, 0.38, 0.24, 0.36, 0xff8fc0, C.white]].map(([x, y, z, w, h, d, color, strap], i) => { const b = bake(bag(w, h, d, color, strap)); b.position.set(x, y, z); b.rotation.y = 0.06 * (i - 2); return b; });
   const flag = bake(group(at(box(0.36, 0.22, 0.015, C.red, 0.012), 0.18, 0, 0))); flag.position.set(0.25, 1.62, 0.1);
-  const load = new THREE.Group(); load.position.set(0, 0.85, 0.62); load.add(...bags, bake(group(at(stick(0.014, 1.2, C.white), 0.24, 1.15, 0.1)), 0.01), flag);
-  const body = new THREE.Group(); body.add(front, back, crank, ...pedals, frame, load); return { body, front, back, crank, pedals, load, bags, flag };
+  const banks = [-0.19, 0, 0.19].map((x) => { const lamp = lit("lamp", new THREE.BoxGeometry(0.11, 0.05, 0.02), 0x7dff8a); lamp.position.set(x, 0.1, 0.36); return lamp; }), cells = bake(group(...[-0.19, 0, 0.19].map((x) => at(box(0.16, 0.2, 0.09, C.dark), x, 0.07, 0.31)))); // three battery banks at the back
+  const load = new THREE.Group(); load.position.set(0, 0.85, 0.62); load.add(...bags, cells, ...banks, bake(group(at(stick(0.014, 1.2, C.white), 0.24, 1.15, 0.1)), 0.01), flag);
+  const body = new THREE.Group(); body.add(front, back, crank, ...pedals, frame, load); return { body, front, back, crank, pedals, load, bags, banks, flag };
 }
 
 /** A neutral figure in a round suit with a helmet: nobody in particular. */

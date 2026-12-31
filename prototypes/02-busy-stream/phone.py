@@ -41,7 +41,7 @@ BEGIN = """(async () => {
 })()"""
 MEASURE = """(async () => {
   const g = streamRide, r = g.ride, times = []; Object.assign(r, { act: null, acts: [], crash: null, s: 110, v: 5, lean: 0, leanTo: 0, wet: 0, cracks: 0, belly: null, nextCheek: 1e9 });
-  const keep = setInterval(() => { Object.assign(r, { viewers: 300, battery: 80, safe: 9, act: r.act?.what === "rain" ? r.act : null }); SCENE; }, 100);
+  const keep = setInterval(() => { Object.assign(r, { viewers: 300, battery: 2.5, safe: 9, act: r.act?.what === "rain" ? r.act : null }); SCENE; }, 100);
   await new Promise((done) => setTimeout(done, 1500)); // the first frames of a scene build what it needs
   let last = 0, drawn = -1; const until = performance.now() + SECONDS * 1000;
   await new Promise((done) => { const tick = (now) => { if (g.log.frames !== drawn) { if (last) times.push(now - last); last = now; drawn = g.log.frames; } if (now < until) requestAnimationFrame(tick); else done(); }; requestAnimationFrame(tick); });

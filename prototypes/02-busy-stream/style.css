@@ -13,7 +13,10 @@ body[data-state="ride"][data-device="keys"] { cursor: none; }
 #phone.pays { border-color: #58c26a; } #phone.dark { background: #0b0d12; }
 #bar { display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; }
 #signal { display: flex; gap: 3px; align-items: flex-end; } #signal i { width: 6px; background: #fff5; border-radius: 1px; } #signal i:nth-child(1) { height: 7px; } #signal i:nth-child(2) { height: 11px; } #signal i:nth-child(3) { height: 15px; } #signal i:nth-child(4) { height: 19px; } #signal i.on { background: #fff; }
-#battery { width: 36px; height: 17px; border: 2px solid #fff; border-radius: 4px; padding: 2px; } #battery i { display: block; height: 100%; background: #fff; } #battery.low i { background: #ff5b4a; }
+#battery { display: flex; gap: 3px; } #battery i { width: 17px; height: 17px; border: 2px solid #fff; border-radius: 4px; background: linear-gradient(to top, #8fe08a var(--full, 100%), #0000 var(--full, 100%)); } #battery i.low { border-color: #ff5b4a; } #battery.low i { border-color: #ff5b4a; }
+#spares { display: flex; gap: 4px; margin: 0 8px 0 auto; } #spares i { width: 19px; height: 12px; border: 2px solid #fff; border-radius: 3px; } #spares i:nth-child(2) { width: 23px; height: 17px; } #spares i.gone { display: none; } #spares { align-items: center; }
+body[data-phone="2"][data-kind="desktop"] #pedals { left: 34%; } body[data-phone="2"][data-kind="desktop"] #voice { left: calc(34% + 4.6em); } body[data-phone="2"][data-kind="desktop"] #brake { right: calc(66% + 4.6em); }
+#phone[data-phone="1"] { border-color: #8a8f7c; } #phone[data-phone="2"] { border-width: 14px; border-color: #e9e4d6; } #phone[data-phone].pays { border-color: #58c26a; }
 #nothing { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.3em; text-align: center; }
 #nothing:empty { display: none; }
 #drops { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 20% 30%, #cfeaffb0 0 4%, #0000 5%), radial-gradient(circle at 62% 22%, #cfeaffa0 0 6%, #0000 7%), radial-gradient(circle at 80% 66%, #cfeaffa0 0 5%, #0000 6%), radial-gradient(circle at 38% 74%, #cfeaff90 0 7%, #0000 8%), #cfe4f238; }

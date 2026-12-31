@@ -5,7 +5,7 @@ import { makeChat, nameOf } from "./chat.js";
 import { device, low, onDevice } from "./device.js";
 import { makeHands } from "./hands.js";
 import { LOGS } from "./place.js";
-import { ACTS, axes, bend, bendTo, clock, dot, guide, isLive, KINDS, LENGTH, LENS, mix, newRide, phone, place, riderThing, score, signal, STEP, thingPoint, time } from "./rules.js";
+import { ACTS, axes, BATTERY, bend, bendTo, clock, dot, guide, isLive, KINDS, LENGTH, LENS, mix, newRide, phone, phoneOf, PHONES, place, riderThing, score, signal, STEP, thingPoint, time } from "./rules.js";
 import { addPictures, addScore, lastRide, readScores, savedLanguage, saveLanguage, saveLastRide, saveTaught, wasTaught } from "./scores.js";
 import { makeSound } from "./sound.js";
 import { words as english } from "./words.js";
@@ -33,7 +33,8 @@ function size() {
   page.dataset.device = means(); page.dataset.kind = thumbs ? "touch" : "desktop";
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, device() === "touch" ? 1.5 : 2) * quality.sharp); renderer.setSize(w, h, false); eyes.aspect = w / h;
   eyes.setViewOffset(w, h, w * (thumbs ? -0.03 : 0.08), 0, w, h); // the bicycle rides beside the phone, between it and the thumb
-  const wide = Math.min(w * (thumbs ? 0.4 : 0.36), (h * (thumbs && !small ? 0.4 : 0.5) * LENS.x) / LENS.y), high = (wide * LENS.y) / LENS.x, gap = small ? 8 : 24, edge = small ? 5 : 8;
+  const tablet = state === "ride" && phoneOf(ride) === 2; page.dataset.phone = $("phone").dataset.phone = state === "ride" ? phoneOf(ride) : 0; // the last one hides half the road
+  const wide = Math.min(w * (tablet ? (thumbs ? 0.47 : 0.46) : thumbs ? 0.4 : 0.36), (h * (tablet ? (thumbs ? 0.6 : 0.68) : thumbs && !small ? 0.4 : 0.5) * LENS.x) / LENS.y), high = (wide * LENS.y) / LENS.x, gap = (small ? 8 : 24) + (tablet ? 6 : 0), edge = tablet ? 14 : small ? 5 : 8;
   frame = { x: w - wide - gap, y: thumbs ? gap : h - high - gap, w: wide, h: high };
   const chatEnds = $("stream").getBoundingClientRect().right + 6; // on a phone the card stands between the chat and the picture
   Object.assign($("act").style, thumbs ? { left: `${chatEnds}px`, width: `${frame.x - edge - 6 - chatEnds}px` } : { left: "", width: "" });
@@ -126,7 +127,7 @@ function finish() {
   ended = { over: ride.over, numbers, pictures, result, kept: addPictures(pictures.map(({ kind, brought, canvas: picture }) => ({ kind, brought, picture: picture.toDataURL("image/jpeg", 0.7) })), FRAMES) }; told(); $("again").focus({ preventScroll: true });
   if (!LOGS) return;
   const { over, filmed, earned, happened, battery } = ride;
-  fetch("log", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ ...log, device: bot ? log.device : hands.now.device, over, ...numbers, seconds: n(time(ride)), falls: ride.falls, filmed, earned, happened, battery: n(battery), sharp: quality.sharp, shadows: quality.shadows, outlines: quality.outlines, half: quality.half }) }).then((answer) => { if (!answer.ok) throw new Error(answer.status); }).catch(() => { $("how").textContent += ` ${words.unwritten}`; });
+  fetch("log", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ ...log, device: bot ? log.device : hands.now.device, over, ...numbers, seconds: n(time(ride)), falls: ride.falls, filmed, earned, happened, battery: n(100 * battery / BATTERY.banks), phone: phoneOf(ride), sharp: quality.sharp, shadows: quality.shadows, outlines: quality.outlines, half: quality.half }) }).then((answer) => { if (!answer.ok) throw new Error(answer.status); }).catch(() => { $("how").textContent += ` ${words.unwritten}`; });
 }
 const again = (how, wait = 900) => { if (state === "end" && performance.now() - endedAt > wait) { sound.start(); begin(seedFor(), how); } }; // whoever still screams does not start by accident
 const seedFor = () => Number(ask.get("seed")) || (Date.now() % 1000000) + 1;
@@ -154,16 +155,20 @@ function outside() {
 }
 function set(id, value, act) { if (shown[id] !== value) { shown[id] = value; act(value); } }
 function card(title, todo, now, look = "") { $("act").hidden = false; $("act").className = look; $("ask").textContent = title; $("todo").textContent = todo; actEnds = look && look !== "lesson" ? now + 1.4 : Infinity; }
+function announce({ what, from, kind }, now) { // what a viewer or the road asks for; again when another card stood in front of it
+  if (ride.lesson) return card(words.lessons[ride.lesson.what], words.how[means()][ride.lesson.what], now, "lesson");
+  if (what === "gift") card(words.gifts[(from ?? 0) % words.gifts.length](nameOf(from ?? 0)), words.sayThanks, now); else card(what === "film" ? words.acts.film[kind] : words.acts[what], "", now);
+}
 function hear(event, now) {
   sound.hear(event); chat.hear(event, now); world.hear(ride, event);
   if (event.type === "lesson") card(words.lessons[event.what], words.how[means()][event.what], now, "lesson");
   else if (event.type === "learnt") { log.learnt[event.what] = Math.round(time(ride)); card(words.done, "", now, "won"); if (ride.lessons.length === 0) saveTaught(); }
   else if (ride.lesson || ride.lessons.length) { /* the card of what is to be learnt stays */ }
-  else if (event.type === "act") {
-    const { what, from } = ride.act ?? event;
-    if (what === "gift") card(words.gifts[(from ?? 0) % words.gifts.length](nameOf(from ?? 0)), words.sayThanks, now); else card(what === "film" ? words.acts.film[event.kind] : words.acts[what], "", now);
-  } else if (event.type === "act over") { if (["rain", "rider"].includes(event.what)) $("act").hidden = true; else card(event.done ? words.done : words.lost[event.what] ?? words.missed, "", now, event.done ? "won" : "lost"); }
+  else if (event.type === "act") announce(ride.act ?? event, now);
+  else if (event.type === "act over") { if (["rain", "rider"].includes(event.what)) $("act").hidden = true; else card(event.done ? words.done : words.lost[event.what] ?? words.missed, "", now, event.done ? "won" : "lost"); }
   if (event.type === "brake") log.brakes += 1;
+  if (event.type === "phone") { size(); card(words.phones[event.n], "", now, "lost"); actEnds = now + 2.2; }
+  if (event.type === "rescue") { card(words.rescue(nameOf(event.from)), words.rescued, now, "won"); actEnds = now + 2.8; log.rescued = event.why; }
   if (BUBBLES[event.type]) { const look = BUBBLES[event.type]; $("bubble").hidden = false; $("bubble").textContent = words.bubble[look]; $("bubble").className = look; bubbleEnds = now + 0.9; }
 }
 function show(now) {
@@ -171,28 +176,30 @@ function show(now) {
   for (const event of ride.events) hear(event, now); ride.events.length = 0;
   if (live && !wasLive) { sound.hear({ type: "back" }); chat.hear({ type: "back" }, now); } wasLive = live;
   chat.quiet(ride, now); set("means", means(), () => { said = ""; showStart(); if (ride.lesson) hear({ type: "lesson", what: ride.lesson.what }, now); }); // other hands took over before the first push
-  if (now > actEnds) $("act").hidden = true; if (now > bubbleEnds) $("bubble").hidden = true;
+  if (now > actEnds) { $("act").hidden = true; if (act || ride.lesson) announce(act ?? {}, now); else actEnds = Infinity; } if (now > bubbleEnds) $("bubble").hidden = true;
   const limit = act?.waits || ["rain", "rider", "train"].includes(act?.what) ? 0 : ACTS[act?.what];
   set("clock", act && limit ? Math.ceil(50 * (1 - act.at / limit)) : 0, (v) => { $("clock").style.width = `${Math.max(0, 2 * v)}%`; }); set("held", act?.held && LASTS[act.what] ? Math.min(20, Math.ceil(20 * act.held / LASTS[act.what])) : 0, (v) => { $("held").style.width = `${5 * v}%`; });
   set("voice", act?.what === "gift" ? "thanks" : ride.cheek > 0 ? "cheek" : "", (v) => { $("voice").dataset.asks = v; $("voice").firstElementChild.textContent = v === "thanks" ? words.voice.thanks : words.voice.scream; });
   set("count", Math.ceil(ride.viewers), (v) => { $("count").textContent = v; }); set("mood", ride.viewers < 40 ? "low" : ride.gain > 4 ? "up" : "", (v) => { $("viewers").className = v; });
   set("live", live, (v) => { $("live").className = v ? "" : "off"; $("live").textContent = v ? words.live : words.off; });
   set("bars", Math.ceil(signal(ride.s) * 4 - 0.2), (v) => [...$("signal").children].forEach((bar, i) => bar.classList.toggle("on", i < v)));
-  set("battery", Math.round(ride.battery), (v) => { $("battery").firstElementChild.style.width = `${v}%`; $("battery").classList.toggle("low", v < 20); });
-  set("nothing", ride.away > 0 ? words.away : ride.battery <= 0 ? words.empty : signal(ride.s) <= 0.2 ? words.tunnel : "", (v) => { $("nothing").textContent = v; $("phone").classList.toggle("dark", v !== ""); });
+  set("battery", Math.ceil(ride.battery * 20), (v) => { [...$("battery").children].forEach((bank, i) => bank.style.setProperty("--full", `${Math.max(0, Math.min(100, 5 * v - 100 * i))}%`)); $("battery").classList.toggle("low", v < 0.5 * 20); });
+  set("spares", PHONES.length - 1 - phoneOf(ride), (v) => [...$("spares").children].forEach((phone, i) => phone.classList.toggle("gone", i < PHONES.length - 1 - v)));
+  set("nothing", ride.away > 0 ? words.away : ride.swap > 0 && !ride.crash ? words.swap : ride.flat ? words.empty : signal(ride.s) <= 0.2 ? words.tunnel : "", (v) => { $("nothing").textContent = v; $("phone").classList.toggle("dark", v !== ""); });
   set("look", outside(), (v) => { $("look").hidden = v === ""; $("look").dataset.way = v; });
   set("pays", ride.shows > 1.5, (v) => $("phone").classList.toggle("pays", v)); set("wet", Math.round(ride.wet * 4), (v) => { $("drops").style.opacity = Math.min(1, v / 8); });
-  set("cracks", ride.cracks, (v) => [...$("cracks").children].forEach((path, i) => path.classList.toggle("on", i < v)));
+  set("cracks", ride.crash ? "wait" : ride.cracks - 2 * phoneOf(ride), (v) => { if (v !== "wait") for (const path of $("cracks").children) path.classList.toggle("on", v > 0); });
 }
 
 // ---- drawing
 
 let turn = 0, tilt = 0, wide = 60, odd = false, slate = null;
 const at = (height) => { const p = V(place(ride.s, ride.x, height)).project(eyes); return [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight]; };
-/** The picture of the phone kept from one frame to the next, for devices that cannot draw it every time. */
+const OLD = 132; // points across the picture of the old phone
+/** The picture of the phone kept from one frame to the next, for devices that cannot draw it every time, and for the old phone, whose picture is coarse. */
 function drawSlate() {
   if (!slate) { const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 2 }), scene = new THREE.Scene(); scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: target.texture, depthTest: false }))); slate = { target, scene, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1) }; }
-  const k = renderer.getPixelRatio(), w = Math.round(frame.w * k), h = Math.round(frame.h * k); if (slate.target.width !== w || slate.target.height !== h) { slate.target.setSize(w, h); odd = false; }
+  const old = phoneOf(ride) === 1, k = old ? OLD / frame.w : renderer.getPixelRatio(), w = Math.round(frame.w * k), h = Math.round(frame.h * k); slate.target.texture.magFilter = old ? THREE.NearestFilter : THREE.LinearFilter; if (slate.target.width !== w || slate.target.height !== h) { slate.target.setSize(w, h); odd = false; }
   odd = !odd; if (odd) { renderer.setRenderTarget(slate.target); renderer.clear(); renderer.render(world.scene, lens); renderer.setRenderTarget(null); }
 }
 function draw(seconds, now) {
@@ -205,10 +212,10 @@ function draw(seconds, now) {
   eyes.position.copy(V(mix([1, place(s, middle, 0)], [-5.6, forward], [3.1 + jolt, up], [rattle, side]))); eyes.up.copy(V(mix([Math.cos(tilt), up], [Math.sin(tilt), side]))); eyes.lookAt(V(mix([1, place(s, middle, 1.35)], [4.5, forward]))); eyes.updateMatrixWorld();
   const p = phone(ride); lens.position.copy(V(p.eye)); const m = new THREE.Matrix4().makeBasis(V(p.right), V(p.up), V(p.look).negate()); lens.quaternion.setFromRotationMatrix(m); lens.updateMatrixWorld();
   if (!$("bubble").hidden) { const [x, y] = at(2.5); $("bubble").style.translate = `calc(${x.toFixed(0)}px - 50%) calc(${y.toFixed(0)}px - 100%)`; }
-  const w = innerWidth, h = innerHeight, films = state === "ride" && !$("phone").classList.contains("dark"); if (films && quality.half) drawSlate();
-  renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); renderer.clear(); renderer.shadowMap.needsUpdate = quality.shadows && !(films && quality.half && odd); /* in the picture between two of the phone's */ renderer.info.autoReset = false; renderer.info.reset(); renderer.render(world.scene, eyes);
+  const w = innerWidth, h = innerHeight, films = state === "ride" && !$("phone").classList.contains("dark"), half = quality.half || phoneOf(ride) === 1; if (films && half) drawSlate();
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); renderer.clear(); renderer.shadowMap.needsUpdate = quality.shadows && !(films && half && odd); /* in the picture between two of the phone's */ renderer.info.autoReset = false; renderer.info.reset(); renderer.render(world.scene, eyes);
   if (!films) return;
-  const y = h - frame.y - frame.h, wants = album.wants(ride, now) && !(ride.inPicture === "sunset" && world.sunHidden(ride, lens.position)); renderer.setScissorTest(true); renderer.setScissor(frame.x, y, frame.w, frame.h); renderer.setViewport(frame.x, y, frame.w, frame.h); renderer.clear(); if (quality.half) renderer.render(slate.scene, slate.camera); else renderer.render(world.scene, lens); renderer.setScissorTest(false);
+  const y = h - frame.y - frame.h, wants = album.wants(ride, now) && !(ride.inPicture === "sunset" && world.sunHidden(ride, lens.position)); renderer.setScissorTest(true); renderer.setScissor(frame.x, y, frame.w, frame.h); renderer.setViewport(frame.x, y, frame.w, frame.h); renderer.clear(); if (half) renderer.render(slate.scene, slate.camera); else renderer.render(world.scene, lens); renderer.setScissorTest(false);
   if (wants) { const k = renderer.getPixelRatio(); album.take(ride, canvas, frame.x * k, frame.y * k, frame.w * k, frame.h * k, now); }
 }
 
