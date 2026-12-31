@@ -389,20 +389,11 @@ class Chromium:
         await (touch(width * 0.6, height * 0.4) if thumbs else page.keyboard.press("KeyA"))
         await page.wait_for_function("() => streamRide.state === \"ride\"")
         await falls()
-        await page.wait_for_function("() => !document.getElementById('look').hidden")  # the arrow says where to film
+        await page.wait_for_function("() => Math.abs(streamRide.ride.yaw) > 2.2")  # the phone turns to it by itself (K5)
+        must(await page.evaluate("() => Math.abs(streamRide.hands.now.yaw) < 1 && document.getElementById('look').hidden"), f"{where}: the hand had to do it, or an arrow still asks for it")
         looks_right(await page.evaluate(STATE), f"{where} asked for")
         await self.shot(page, f"tape-{device}-asks")
         await wind(3)
-        for _ in range(9 if thumbs else 1):  # all the way round: a thumb that drags, a mouse at the edge
-            if await page.evaluate("() => Math.abs(streamRide.hands.now.yaw)") > 2.6:
-                break
-            if thumbs:
-                await wire.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": width * 0.62, "y": height * 0.65}]})
-                await wire.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": width * 0.95, "y": height * 0.65}]})
-                await wire.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-            else:
-                await page.mouse.move(width - 3, height * 0.6, steps=4)
-        await page.wait_for_function("() => Math.abs(streamRide.ride.yaw) > 2.2")
         earned = await page.evaluate("() => streamRide.ride.filmed.tape")
         await wind(2)
         await page.wait_for_function("(n) => streamRide.ride.filmed.tape > n", arg=earned)
@@ -419,6 +410,7 @@ class Chromium:
         await wind(8)
         await page.wait_for_function("() => !streamRide.ride.tape && streamRide.ride.repairs[1]?.whole && document.getElementById('act').className === 'won'")
         looks_right(await page.evaluate(STATE), f"{where} mended")
+        await page.wait_for_function("() => Math.abs(streamRide.ride.yaw - streamRide.hands.now.yaw) < 0.05")  # and back to where the hand points
         await self.shot(page, f"tape-{device}-holds")
         await page.context.close()
 

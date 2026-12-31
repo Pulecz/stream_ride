@@ -1,6 +1,6 @@
 
 // Players without eyes, for the bar (README, C1 to C5) and for the pictures of the page test.
-import { alongTo, axes, bend, dot, FORK, guide, middle, mix, phone, second, random, RIDE, riderThing, STEP, sunHeight, sunPoint, tapeThing, thingPoint, TRAIN, VALUE } from "./rules.js";
+import { aimAt, alongTo, bend, FORK, guide, middle, second, random, RIDE, riderThing, STEP, sunHeight, sunPoint, thingPoint, TRAIN, VALUE } from "./rules.js";
 
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 
@@ -44,12 +44,15 @@ export function monkey(seed) {
   };
 }
 
-/** The aim that brings a point into the middle of the picture. */
-export function aimAt(ride, point) {
-  const { ahead, right, up } = axes(ride.s, ride.x), to = mix([1, point], [-1, phone(ride).eye]);
-  const yaw = Math.atan2(dot(to, right), dot(to, ahead)) - Math.atan(alongTo(ride, ride.s)) - 0.4 * ride.lean;
-  return { yaw: Math.atan2(Math.sin(yaw), Math.cos(yaw)), pitch: Math.atan2(dot(to, up), Math.hypot(dot(to, right), dot(to, ahead))) };
+/** The same person with a hand like that of a real one: the phone follows late, and points beside what it should show. Made after three rides of the owner (K1). */
+function hand(hands, seed) {
+  const chance = random(seed ^ 77), quick = 1 - Math.exp(-STEP / HAND.late), any = () => (chance() + chance() - 1) * HAND.beside; let yaw = 0, pitch = 0, a = 0, b = 0, n = 0;
+  return () => {
+    const now = hands(); if (n++ % (1.5 / STEP) === 0) { a = any(); b = any() / 2; }
+    yaw += (now.yaw + a - yaw) * quick; pitch += (now.pitch + b - pitch) * quick; return { ...now, yaw, pitch };
+  };
 }
+const HAND = { late: 0.85, beside: 0.95 }; // seconds, radians
 
 /**
  * A person in outline: sees and feels everything 250 ms late, pushes about three times a second and not evenly, and has one
@@ -58,6 +61,7 @@ export function aimAt(ride, point) {
  * "both" without a brake; "danger" and "lost" are "both" and "road" on the dangerous way; "calm" is "both" at the pace of the owner in their second ride (3.6 m/s).
  */
 export function person(ride, seed, eyes = "both") {
+  if (eyes.startsWith("hand")) return hand(person(ride, seed, eyes === "hand" ? "both" : "danger"), seed);
   const dares = eyes === "danger" || eyes === "lost"; if (dares) eyes = eyes === "lost" ? "road" : "both";
   const chance = random(seed ^ 0x5bd1e995), late = Math.round(0.25 / STEP), seen = [];
   const brakes = eyes !== "wild" && eyes !== "road", pace = eyes === "calm" ? 0.42 : 0.335; if (eyes === "wild" || eyes === "calm") eyes = "both";
@@ -84,7 +88,7 @@ export function person(ride, seed, eyes = "both") {
       if ((act?.what === "eat" && !act.thing.eaten) || (act?.what === "toilet" && act.at > 0.3)) { if (act.thing.s > was.s - 2) to(act.thing.s, 0.4); }
     }
     if (ride.tape) brake = waits = false; // nothing else to do now
-    const eyesOnRoad = (road || (eyes === "both" && danger)) && !(films && ride.tape);
+    const eyesOnRoad = road || (eyes === "both" && danger);
     if (eyesOnRoad) { // where to lean to: along the road, round what lies on it
       const far = was.s + 0.9 * was.v; let to = ride.took || was.s < FORK.from - 8 ? middle(ride, far) : dares ? second(far) - 0.6 : bend(far) + 0.8; // at the crossing: which way
       const pool = ride.act?.what === "puddle" && ride.act.at > 0.4 && near.find((o) => o.kind === "puddle");
@@ -109,16 +113,15 @@ export function person(ride, seed, eyes = "both") {
       if (!target || Math.round(t / STEP) % 30 === 0) {
         const worth = (o) => { const d = o.s - ride.s; return o.gone || o.runs || !(o.kind in VALUE) || d < -3 || d > 21 ? 0 : o.fresh * ride.fresh[o.kind] * (1.4 - Math.abs(d - 5) / 16); };
         target = [...ride.things].sort((a, b) => worth(b) - worth(a))[0];
-        if (ride.tape) target = { kind: "tape" };
-        else if (ride.act?.kind && ride.act.at > 0.5) target = ride.act.thing ?? { kind: "sunset" };
+        if (ride.act?.kind && ride.act.at > 0.5) target = ride.act.thing ?? { kind: "sunset" };
         else if (ride.act?.what === "scooter" && ride.s - ride.act.thing.s < 7) target = ride.act.thing;
         else if (ride.act?.train && !ride.act.train.gone) target = ride.act.train;
         else if (ride.rider?.fresh > 0.5) target = { kind: "rider" };
         else if (guide(ride)) target = guide(ride);
         else if (worth(target) < 0.22) target = sunHeight(ride.s) < 0.27 && ride.fresh.sunset > 0.15 ? { kind: "sunset" } : null;
       }
-      if (target?.kind === "tape" && !ride.tape) target = null;
-      const want = target ? aimAt(ride, target.kind === "sunset" ? sunPoint(ride) : thingPoint(target.kind === "tape" ? tapeThing(ride) : target.kind === "rider" ? (ride.rider ? riderThing(ride) : { kind: "goat", s: ride.s + 5, x: ride.x }) : target)) : { yaw: 0, pitch: -0.05 };
+
+      const want = target ? aimAt(ride, target.kind === "sunset" ? sunPoint(ride) : thingPoint(target.kind === "rider" ? (ride.rider ? riderThing(ride) : { kind: "goat", s: ride.s + 5, x: ride.x }) : target)) : { yaw: 0, pitch: -0.05 };
       const quick = 1 - Math.exp(-STEP / 0.16);
       if (!eyesOnRoad || eyes === "phone") aim = { yaw: aim.yaw + (want.yaw - aim.yaw) * quick, pitch: aim.pitch + (want.pitch - aim.pitch) * quick };
     }

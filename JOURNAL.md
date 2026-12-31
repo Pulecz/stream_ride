@@ -9,6 +9,7 @@ committed with the work.
 
 | # | date | title | commits | IDs | DESIGN refs |
 |---|---|---|---|---|---|
+| 0014 | 2026-12-31 | A bot that is as bad as we are | (this commit) | P2, T-025 | D-046, D-048 |
 | 0013 | 2026-12-31 | The belly that stopped the game | (this commit) | P2, T-024 | D-046 |
 | 0012 | 2026-12-31 | Pictures of the new round, and one fault that hides | (this commit) | P2, T-022, T-023 | D-038 |
 | 0011 | 2026-12-31 | The end screen leads on | (this commit) | P2, T-015, T-020 | D-043, D-044 |

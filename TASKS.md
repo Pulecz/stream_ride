@@ -38,8 +38,8 @@ A heading DESIGN puts after everything else ends `(outside the total, D-nnn)`: i
 | T-020 | done 0011 | S | Today's road, and an end screen that leads on | D-043; DESIGN 7.11 | same road again or another, a text to copy, links to the code and to how it was made. Done when: G7 and G8 have their numbers there |
 | T-015 | done 0011 | S | A button "Feedback" at the end | D-044, by handoff 2026-12-30 | done when: a made-up program in the test gets the text once and without a name, no key of the game reaches the box, and without the program there is no button |
 | T-024 | done 0013 | S | A belly that growls stops nothing | D-046; DESIGN 7.12 | done when: K3 has its numbers in `prototypes/02-busy-stream/README.md` |
-| T-025 | next | S | A normal player gets round | D-046, D-048; DESIGN 7.12 | done when: K1, K2 and K5 have their numbers there |
-| T-026 | open | S | Four checkpoints | D-047; DESIGN 7.12 | done when: K4 has its numbers there |
+| T-025 | done 0014 | S | A normal player gets round | D-046, D-048; DESIGN 7.12 | done when: K1, K2 and K5 have their numbers there |
+| T-026 | next | S | Four checkpoints | D-047; DESIGN 7.12 | done when: K4 has its numbers there |
 | T-027 | open | S | Why a good PC drew the lowest quality | C8, the owner's rides of 2026-12-31 | 7 percent of the pictures of the first ride were late, and the quality never came back. Done when: the reason is named with numbers, and a repair or a reason for none stands in a journal entry |
 | T-022 | open | S | A picture named "duct tape" without the tape | journal 0012 | seen once with seed 12 in a whole `make check`, not again in 37 rides. Done when: a file `build/unseen-12-*.json` or a probe shows the reason, and a test holds the repair |
 | T-023 | waits on H-2 | S | The fourth round's speed on a real phone | D-042, G11 | done when: the scenes dry, rain and crossing have their numbers from the Pixel 8a in `prototypes/02-busy-stream/README.md` |

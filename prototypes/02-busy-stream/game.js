@@ -170,7 +170,7 @@ const BUBBLES = { scream: "scream", thanks: "thanks", fall: "bam" };
 const LASTS = { film: ACTS.filmFor, ufo: ACTS.skyFor, rocket: ACTS.skyFor, still: ACTS.stillFor, eat: ACTS.eatFor, toilet: ACTS.toiletFor }; // how long it has to be held
 /** Which way to turn the phone for what waits outside its picture: somebody behind you, or something in the sky. */
 function outside() {
-  const { act } = ride, thing = guide(ride) ?? (ride.tape ? tapeThing(ride) : ride.rider && ride.rider.fresh > 0.3 ? riderThing(ride) : act && (act.what === "scooter" || act.kind) && act.thing && !act.got ? act.thing : null); if (!thing || ride.crash || !isLive(ride)) return "";
+  const { act } = ride, thing = ride.tape ? null : guide(ride) ?? (ride.rider && ride.rider.fresh > 0.3 ? riderThing(ride) : act && (act.what === "scooter" || act.kind) && act.thing && !act.got ? act.thing : null); if (!thing || ride.crash || !isLive(ride)) return "";
   const p = phone(ride), to = mix([1, thingPoint(thing)], [-1, p.eye]), deep = dot(to, p.look), across = dot(to, p.right), high = dot(to, p.up);
   if (deep > 0 && Math.abs(across / deep) < LENS.x) return high / deep > LENS.y ? "up" : ""; return across > 0 ? "right" : "left";
 }

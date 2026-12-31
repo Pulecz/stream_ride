@@ -134,3 +134,40 @@ should have caught it: it asked whether each push does something, and not whethe
   stuck once, in the browser, and the answer was to test it at another place.
 - Fix: this commit, journal 0013, K3.
 - Lesson: a test that has to be moved to pass has found something. Ask what a player meets there before moving it.
+
+---
+
+## 2026-12-31 - a game balanced for a player who does not exist
+
+### Trigger / symptom
+The owner rides the fourth round three times on one road and never arrives: 454, 582 and 424 metres. The bots had said 290 of
+300, and the bar was called passed.
+
+### Timeline
+- 2026-12-28, P1: the first bot that films. It sees late, but it aims without a mistake. Its share of rides that arrive becomes
+  the bar, and stays it for four rounds (C, E3, F2, G3).
+- 2026-12-30: the owner's first ride of P2 ends the same way, dead at 372 metres with nobody watching. It is read for its speed.
+- 2026-12-31: G3 even asks for a dangerous road that the best bot loses in every fifth ride. **Here it got too hard for
+  people.**
+- 2026-12-31: the owner says it. The logs say 4.4 to 5.1 viewers a second, the bot on that road 9.6.
+
+### Root cause
+A bar that measures with the wrong ruler. "Can be won" was tested, by somebody who plays nearly without mistakes, and it was
+read as "people win it".
+
+### Which assumptions broke
+Again "bots ride like people", the same line as in the entry about the steering. There it was the rhythm, here it is the
+hand that holds the phone. The lesson from that day, to read the logs of real rides for patterns, was written down and not
+used for the next bar.
+
+### Blast radius / recovery
+- No tag, and nobody but the owner has met the fourth round.
+- Kept: the best bot, as proof that the game can be won. New: `hand`, made after the logs, for every bar on how hard it is.
+
+### DESIGN updates
+7.12, D-046, G3 changed.
+
+### Lessons
+- How hard a game is, is measured with a bot that fails where people fail. First fit it to real rides, then balance.
+- Every ride of a person goes through the bar the day it is there: how far, how many a second, what they never filmed.
+- Whoever writes a lesson into this file looks at the next bar with it.

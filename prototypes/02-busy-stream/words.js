@@ -22,7 +22,7 @@ export const words = {
     eat: "Stop at the soup and eat it!", toilet: "The belly growls. Stop at the hut!", wind: "Wind! Push against it!", still: "Dare: brake and stand still!", fast: "Dare: go as fast as you can!",
   },
   fork: "The road parts!", forkHow: "Left: dangerous, no signal but your dish. Right: safe and dull.", ways: { 1: "The safe way.", 2: "The dangerous way!" }, waysHow: { 1: "Nothing ever happens here.", 2: "Ride upright, or the dish loses its satellite." }, lean: "The dish has lost its satellite. Ride upright!",
-  tape: "Something came loose. Tape it!", tapeHow: { keys: "A and D in turn. Film it behind you!", gamepad: "Shoulder buttons in turn. Film it behind you!", touch: "L and R in turn. Film it behind you!" }, mended: "That holds for ever!", enough: "Good enough.", comesOff: "It was not good enough.",
+  tape: "Something came loose. Tape it!", tapeHow: { keys: "A and D in turn", gamepad: "Shoulder buttons in turn", touch: "L and R in turn" }, mended: "That holds for ever!", enough: "Good enough.", comesOff: "It was not good enough.",
   done: "Done!", missed: "Too late.", lost: { toilet: "Too late. Oh no.", scooter: "They wave and ride on.", train: "That was the barrier." },
   paused: "Paused. Push a pedal to go on.", sideways: "Turn the phone sideways.",
   ends: { bored: "Nobody is watching any more", cracked: "All three phones are broken", arrived: "Once round the planet!" },

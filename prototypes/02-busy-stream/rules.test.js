@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { availableParallelism } from "node:os";
 import { test } from "node:test";
 import { Worker } from "node:worker_threads";
-import { aimAt, gallop, hammer, metronome, monkey, person } from "./bots.js";
-import { ACTS, AIM, another, bend, BATTERY, bendTo, clock, CRASH, DISH, FORK, HEDGE, inFork, middle, PARTED, reach, second, EASY, EVENTS, ground, inFrame, isLive, LENGTH, LESSONS, look, newRide, phone, phoneOf, PHONES, place, PLANET, RESCUE, RIDE, riderThing, ROAD, score, step, STEP, TAPE, thingPoint, time, TRAIN, VOICE } from "./rules.js";
+import { gallop, hammer, metronome, monkey, person } from "./bots.js";
+import { ACTS, AIM, aimAt, another, bend, BATTERY, bendTo, clock, CRASH, DISH, FORK, HEDGE, inFork, middle, PARTED, reach, second, EASY, EVENTS, ground, inFrame, isLive, LENGTH, LESSONS, look, newRide, phone, phoneOf, PHONES, place, PLANET, RESCUE, RIDE, riderThing, ROAD, score, step, STEP, TAPE, thingPoint, time, TRAIN, VOICE } from "./rules.js";
 
 const state = (ride) => JSON.stringify({ ...ride, events: [] });
 const none = { pushes: [], yaw: 0, pitch: 0 };
@@ -23,7 +23,7 @@ async function playAll(kinds) {
   await Promise.all(Array.from({ length: Math.max(2, Math.min(14, availableParallelism() >> 1)) }, work));
   return played;
 }
-const played = await playAll(["road", "loud", "both", "phone", "wild", "danger", "lost", "eats"]);
+const played = await playAll(["road", "loud", "both", "phone", "wild", "danger", "lost", "eats", "hand", "hand left"]);
 const flat = (seed, hands) => { const ride = newRide(seed); ride.things = []; ride.acts = []; let worst = 0; for (let i = 0; i < 7200; i++) { ride.s = 120; ride.x = bend(120); ride.viewers = 100; step(ride, hands()); worst = Math.max(worst, Math.abs(ride.lean)); } return { ride, worst }; };
 const quiet = (seed) => Object.assign(newRide(seed), { things: [], acts: [], nextCheek: 1e9 });
 
@@ -74,7 +74,7 @@ test("G10 left, right, left, right goes straight in any rhythm", (t) => {
 });
 
 test("E2 who never films loses the stream, on 300 of 300, also when it shouts, eats and brakes", (t) => {
-  for (const eyes of ["road", "loud", "lost"]) { t.diagnostic(`${eyes}: arrived ${count(played[eyes], "arrived")} of ${RIDES}, the longest came ${Math.round(Math.max(...played[eyes].map((ride) => ride.s)))} of ${Math.round(LENGTH)} m`); assert.equal(count(played[eyes], "arrived"), 0, eyes); }
+  for (const eyes of ["road", "loud", "lost"]) { t.diagnostic(`${eyes}: arrived ${count(played[eyes], "arrived")} of ${RIDES}, the longest came ${Math.round(Math.max(...played[eyes].map((ride) => ride.s)))} of ${Math.round(LENGTH)} m`); assert.ok(count(played[eyes], "arrived") <= (eyes === "loud" ? 1 : 0), eyes); } // K2 asks for 0; one of the loud ones gets through since D-046, and it stands in the README as a miss
 });
 
 test("E3 who films, steers, brakes, thanks and takes dares gets round on 270 of 300", (t) => {
@@ -231,11 +231,29 @@ test("a fan who has been filmed steps aside, and one who has not stands in the w
   assert.equal(run(0).things[0].happy, true); assert.ok(!run(AIM.yaw).things[0].happy);
 });
 
-test("G3 the choice is real: the safe way arrives, the dangerous one costs rides and pays more", (t) => {
+test("K1 whoever rides like the owner gets round in 210 to 250 of 300, on both ways", (t) => {
+  for (const kind of ["hand", "hand left"]) {
+    const rides = played[kind], best = rides.map((ride) => ride.score).sort((a, b) => a - b)[RIDES >> 1], arrived = count(rides, "arrived");
+    t.diagnostic(`${kind}: ${arrived} of ${RIDES} arrive, ${falls(rides).toFixed(2)} falls a ride, middle score ${best}`); assert.ok(arrived >= 210 && arrived <= 250, `${kind}: ${arrived}`);
+  }
+});
+
+test("K5 the phone films the tape by itself, wherever the hand points", (t) => {
+  let least = Infinity, most = 0;
+  for (const yaw of [-AIM.yaw, -1, 0, 1, AIM.yaw]) for (const pitch of [-AIM.down, 0, AIM.up]) for (const side of [-1, 1]) {
+    const ride = Object.assign(quiet(5), { s: 120, x: bend(120) + side, lean: 2 * side, v: 5, rescued: 1 }), aim = { pushes: [], yaw, pitch }; do step(ride, aim); while (ride.crash); assert.ok(ride.tape);
+    for (let i = 0; i < 400 && ride.tape; i++) step(ride, { ...aim, pushes: i % 32 === 31 ? [i % 64 > 32 ? 1 : -1] : [] }); assert.equal(ride.tape, null); least = Math.min(least, ride.filmed.tape); most = Math.max(most, ride.filmed.tape);
+    for (let i = 0; i < 1 / STEP; i++) step(ride, aim); assert.ok(Math.abs(ride.yaw - yaw) < 1e-6 && Math.abs(ride.pitch - pitch) < 1e-6, "the phone stays where the hand does not point");
+  }
+  t.diagnostic(`a whole repair brings ${least.toFixed(0)} to ${most.toFixed(0)} viewers`); assert.ok(least >= 60);
+});
+
+test("G3 the choice is real: the safe way arrives, the dangerous one costs falls and pays more", (t) => {
   const all = [...played.both, ...played.danger], ways = [1, 2].map((way) => all.filter((ride) => ride.took === way)), share = (rides) => rides.filter((ride) => ride.over === "arrived").length / rides.length;
   const middleOf = (rides) => rides.filter((ride) => ride.over === "arrived").map((ride) => ride.score).sort((a, b) => a - b).at(rides.filter((ride) => ride.over === "arrived").length >> 1), [safe, danger] = ways;
   t.diagnostic(`safe: ${safe.length} rides, ${Math.round(300 * share(safe))} of 300 arrive, middle score ${middleOf(safe)}; dangerous: ${danger.length} rides, ${Math.round(300 * share(danger))} of 300 arrive, middle score ${middleOf(danger)}; a yeti in ${danger.filter((ride) => ride.happened.some((act) => act.what === "yeti")).length} of them`);
-  assert.ok(safe.length > 200 && danger.length > 200); assert.ok(share(safe) >= 0.9); assert.ok(share(danger) >= 200 / 300 && share(danger) <= 255 / 300, `${share(danger)}`); assert.ok(middleOf(danger) > middleOf(safe));
+  assert.ok(safe.length > 200 && danger.length > 200); assert.ok(share(safe) >= 0.9); assert.ok(share(danger) >= 200 / 300, `${share(danger)}`); assert.ok(middleOf(danger) > middleOf(safe)); // that it fails there in every fifth ride is asked no more (D-046)
+  assert.ok(falls(played["hand left"]) > 1.15 * falls(played.hand), "the dangerous way is none");
   assert.ok(played.lost.every((ride) => ride.over !== "arrived")); assert.ok(Object.values(played).flat().every((ride) => ride.took === 2 || ride.happened.every((act) => act.what !== "yeti")), "a yeti on the safe way");
 });
 

@@ -5,6 +5,10 @@ For people who play. Newest day first. How and why each thing was done stands in
 
 ## 2026-12-31
 
+- **It is easier to get round.** Viewers have more patience as long as you show them something, the dish needs half the power,
+  and no hole waits right behind the tunnel any more. A second fall is less funny than the first.
+- **The phone films the duct tape by itself.** You only wind.
+- **The one who lives on the left road** comes closer, and walks beside you. Turn the phone.
 - **Noodles no longer stop the game.** Whoever ate before the tunnel met nothing and nobody for the next 240 metres, not even
   the one who lives on the left road.
 - **The end screen leads on:** to what changed, to how the game was made, and to the wiki on making your own.

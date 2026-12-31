@@ -233,7 +233,8 @@ In a browser Godot needs 39.5 MB for the engine alone, 10.1 MB compressed (templ
   many new streams a ride took.
 - **Nothing waits for the toilet.** Where it cannot stand, the growling belly waits, and everything else goes on.
 - **The tape is filmed by itself:** while somebody winds, the phone turns to it, and then back to where the hand points.
-- **The dish** needs half as much power, and nobody leaves faster in the tunnel than elsewhere.
+- **The dish** needs half as much power, and nobody leaves faster in the tunnel than elsewhere. Boredom drives away more of them
+  than before. The second fall and the second repair pay much less than the first, or falling would replace filming.
 
 ## Scope ladder
 
