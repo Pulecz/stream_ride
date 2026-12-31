@@ -4,7 +4,7 @@ import { availableParallelism } from "node:os";
 import { test } from "node:test";
 import { Worker } from "node:worker_threads";
 import { aimAt, gallop, hammer, metronome, monkey, person } from "./bots.js";
-import { ACTS, AIM, bend, BATTERY, bendTo, clock, CRASH, DISH, FORK, HEDGE, inFork, middle, PARTED, reach, second, EASY, EVENTS, ground, inFrame, isLive, LENGTH, LESSONS, look, newRide, phone, phoneOf, PHONES, place, PLANET, RESCUE, RIDE, riderThing, ROAD, score, step, STEP, TAPE, thingPoint, time, TRAIN, VOICE } from "./rules.js";
+import { ACTS, AIM, another, bend, BATTERY, bendTo, clock, CRASH, DISH, FORK, HEDGE, inFork, middle, PARTED, reach, second, EASY, EVENTS, ground, inFrame, isLive, LENGTH, LESSONS, look, newRide, phone, phoneOf, PHONES, place, PLANET, RESCUE, RIDE, riderThing, ROAD, score, step, STEP, TAPE, thingPoint, time, TRAIN, VOICE } from "./rules.js";
 
 const state = (ride) => JSON.stringify({ ...ride, events: [] });
 const none = { pushes: [], yaw: 0, pitch: 0 };
@@ -45,7 +45,7 @@ test("C1 every push does something, and who hammers like the owner did stays up"
 test("G1 no lesson goes before its action was done, also for who presses anything, and nobody leaves before 100 m", (t) => {
   let long = 0, all = 0;
   for (let seed = 1; seed <= 60; seed++) for (const kind of ["monkey", "both"]) {
-    const ride = newRide(seed, [], false), hands = kind === "monkey" ? monkey(seed) : person(ride, seed), did = {}, done = []; let now = null;
+    const ride = newRide(seed, false), hands = kind === "monkey" ? monkey(seed) : person(ride, seed), did = {}, done = []; let now = null;
     while (ride.lessons.length && time(ride) < 240 && !ride.over) {
       const was = ride.viewers, given = hands(), side = given.pushes.at(-1); if (ride.s >= EASY) ride.viewers = Math.max(ride.viewers, 100); step(ride, given); if (ride.s < EASY) assert.ok(ride.viewers >= was, `${kind} ${seed}: somebody left at ${ride.s.toFixed(0)} m`);
       if (now === "pedal" && side && side !== did.side) did.pedal = (did.pedal ?? 0) + 1; if (side) did.side = side; if (now === "aim" && ride.inPicture) did.aim = 1; if (given.voice) did.thanks = did.scream = 1; if (now === "brake" && given.brake) did.brake = 1;
@@ -55,8 +55,8 @@ test("G1 no lesson goes before its action was done, also for who presses anythin
   }
   t.diagnostic(`a person has learnt everything after ${all.toFixed(0)} m, at the latest after ${long.toFixed(0)} s; most viewers lost before ${EASY} m in ${Object.values(played).flat().length} rides: ${Math.max(...Object.values(played).flat().map((ride) => ride.early)).toFixed(3)}`);
   assert.ok(Object.values(played).flat().every((ride) => ride.early <= 1e-9));
-  const nobody = newRide(1, [], false); for (let i = 0; i < 60 / STEP; i++) step(nobody, none); assert.equal(nobody.lesson.what, "pedal"); assert.equal(nobody.viewers, 100);
-  const road = (taught) => JSON.stringify([newRide(5, [], taught).things, newRide(5, [], taught).acts.filter((act) => act.s >= EASY)]); assert.equal(road(true), road(false), "the same road for whoever learns");
+  const nobody = newRide(1, false); for (let i = 0; i < 60 / STEP; i++) step(nobody, none); assert.equal(nobody.lesson.what, "pedal"); assert.equal(nobody.viewers, 100);
+  const road = (taught) => JSON.stringify([newRide(5, taught).things, newRide(5, taught).acts.filter((act) => act.s >= EASY)]); assert.equal(road(true), road(false), "the same road for whoever learns");
 });
 
 test("G10 left, right, left, right goes straight in any rhythm", (t) => {
@@ -114,7 +114,7 @@ test("E4 the road is drawn: every event in 75 to 240 of 300 rides, and no ride l
   for (const what of kinds) assert.ok(seen[what] >= 75 && seen[what] <= 240, `${what}: ${seen[what]}`);
   assert.equal(Object.values(played).flat().reduce((sum, ride) => sum + ride.twice, 0), 0, "two events at once");
   let last = [], lists = [], news = 0; // one device, 300 rides in a row
-  for (let seed = 1; seed <= RIDES; seed++) { const { drawn } = newRide(seed, last); lists.push([...drawn].sort().join()); news += drawn.filter((what) => !last.includes(what)).length / RIDES; last = drawn; }
+  for (let i = 1; i <= RIDES; i++) { const { drawn } = newRide(another(last, 1000 * i)); lists.push([...drawn].sort().join()); news += drawn.filter((what) => !last.includes(what)).length / RIDES; last = drawn; }
   const same = lists.filter((list, i) => i && list === lists[i - 1]).length, before = lists.filter((list, i) => i > 1 && list === lists[i - 2]).length;
   t.diagnostic(`${new Set(lists).size} different lists in ${RIDES} rides in a row; ${news.toFixed(1)} events a ride were not in the one before; same as the one before that: ${before}`);
   assert.equal(same, 0); assert.ok(before <= 3);

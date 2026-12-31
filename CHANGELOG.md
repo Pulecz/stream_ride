@@ -5,6 +5,9 @@ For people who play. Newest day first. How and why each thing was done stands in
 
 ## 2026-12-31
 
+- **Today's road.** The first ride of a day is on a road that is the same for everybody, until midnight at Greenwich. At the
+  end: the same road again, another one, or a text with your score and a link that leads a friend onto your road. The list of
+  best rides starts again, since old scores were made on another planet.
 - **The road parts.** Behind the tunnel you choose a side. Right is safe and dull. Left there are holes, no signal but that of
   your satellite dish, and somebody who lives nowhere else. Ride upright, or the dish loses its satellite; and it eats your
   battery banks.

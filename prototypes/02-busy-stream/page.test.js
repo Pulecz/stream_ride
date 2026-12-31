@@ -2,13 +2,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { device } from "./device.js";
-import { addPictures, addScore, readAlbum, readScores, savedLanguage, saveLanguage } from "./scores.js";
+import { addPictures, addScore, dayOf, DRAWN, readAlbum, readScores, savedLanguage, saveLanguage, today } from "./scores.js";
 import { ACTS, EVENTS, LESSONS, newRide, VALUE } from "./rules.js";
 import { words as english } from "./words.js";
 import { words as korean } from "./words.ko.js";
 
 const shelf = (start = {}) => { const all = new Map(Object.entries(start)); return { getItem: (key) => all.get(key) ?? null, setItem: (key, value) => all.set(key, String(value)), all }; };
-const ride = (score, at = score) => ({ score, viewers: 1, metres: 2, falls: 0, at, name: "nobody asked for this" });
+const ride = (score, at = score, road = 7) => ({ score, road, viewers: 1, metres: 2, falls: 0, at, name: "nobody asked for this" });
 
 test("a phone or a tablet is touch, everything with an exact main pointer is a desktop", () => {
   const asked = []; const match = (coarse) => (query) => { asked.push(query); return { matches: query === "(pointer: coarse)" && coarse }; };
@@ -16,7 +16,7 @@ test("a phone or a tablet is touch, everything with an exact main pointer is a d
 });
 
 test("the ten best rides are kept in order, all rides are counted", () => {
-  const store = shelf(); assert.deepEqual(readScores(store), { rides: 0, best: [] });
+  const store = shelf(); assert.deepEqual(readScores(store), { rides: 0, best: [], roads: [] });
   assert.equal(addScore(ride(50), store).place, 0); assert.equal(addScore(ride(90), store).place, 0); assert.equal(addScore(ride(70), store).place, 1);
   for (let score = 100; score < 110; score++) addScore(ride(score), store);
   const { rides, best } = readScores(store); assert.equal(rides, 13); assert.deepEqual(best.map((r) => r.score), [109, 108, 107, 106, 105, 104, 103, 102, 101, 100]);
@@ -25,9 +25,17 @@ test("the ten best rides are kept in order, all rides are counted", () => {
   assert.ok(![...store.all.values()].some((text) => text.includes("nobody")), "only the numbers are kept");
 });
 
+test("G7 today's road is the same everywhere until midnight at Greenwich, and each road counts its own tries", () => {
+  const noon = Date.UTC(2026, 11, 31, 12), midnight = Date.UTC(2027, 0, 1); assert.equal(today(noon), today(midnight - 1)); assert.equal(today(midnight), today(noon) + 1);
+  assert.equal(new Date(dayOf(today(noon))).toISOString().slice(0, 10), "2026-12-31"); assert.equal(dayOf(DRAWN), null); assert.equal(dayOf(7), null); assert.ok(today(Date.UTC(2200, 0, 1)) < DRAWN);
+  const store = shelf(), told = (score, road) => { const { tries, before, place } = addScore(ride(score, score, road), store); return [tries, before, place]; };
+  assert.deepEqual(told(50, 1), [1, 0, 0]); assert.deepEqual(told(40, 1), [2, 50, 1]); assert.deepEqual(told(45, 2), [1, 0, 1]); assert.deepEqual(told(60, 1), [3, 50, 0]); assert.deepEqual(told(5, 1), [4, 60, 4]);
+  for (let road = 100; road < 200; road++) addScore(ride(1, 1, road), store); assert.equal(readScores(store).roads.length, 60); assert.deepEqual(told(3, 1), [1, 0, 5], "an old road is forgotten, the store does not grow for ever");
+});
+
 test("a broken, foreign or forbidden store never stops the game", () => {
   const key = [...(() => { const s = shelf(); addScore(ride(1), s); return s.all.keys(); })()][0]; assert.match(key, /^stream-ride\./);
-  for (const text of ["", "{", "null", "[]", "{\"rides\":\"x\",\"best\":[1,null,{\"score\":\"9\"}]}", "{\"rides\":2}"]) { const s = shelf({ [key]: text }); assert.equal(addScore(ride(5), s).place, 0, text); }
+  for (const text of ["", "{", "null", "[]", "{\"rides\":\"x\",\"best\":[1,null,{\"score\":\"9\"}]}", "{\"rides\":2}", "{\"rides\":1,\"best\":[],\"roads\":[7,null,[7],[7,\"x\",2]]}"]) { const s = shelf({ [key]: text }); assert.equal(addScore(ride(5), s).place, 0, text); }
   const forbidden = { getItem() { throw new Error("no"); }, setItem() { throw new Error("full"); } };
   for (const s of [forbidden, null]) { const told = addScore(ride(5), s); assert.equal(told.saved, false); assert.equal(told.place, 0); assert.equal(savedLanguage(s), null); saveLanguage("ko", s); }
   const s = shelf(); saveLanguage("ko", s); assert.equal(savedLanguage(s), "ko");
@@ -59,7 +67,8 @@ test("both languages say the same things", () => {
     assert.deepEqual(Object.keys(a), Object.keys(b), path); for (const key of Object.keys(a)) compare(a[key], b[key], `${path}.${key}`);
   };
   compare(english, korean, "words");
-  const told = { most: 11, viewers: 22, metres: 33, length: 44, falls: 55 };
+  const told = { most: 11, viewers: 22, metres: 33, length: 44, falls: 55 }, sent = { score: 66, road: "ROAD", metres: 77, length: 88, falls: 99, tries: 111 };
+  for (const words of [english, korean]) for (const what of Object.values(sent)) assert.ok(words.text(sent).includes(what), `${words.code} ${what}`);
   for (const words of [english, korean]) { for (const n of Object.values(told)) assert.ok(words.numbers(told).includes(n), `${words.code} ${n}`); for (const gift of words.gifts) assert.ok(gift("toast").includes("toast")); assert.ok(words.rides(7).includes("7")); }
 });
 

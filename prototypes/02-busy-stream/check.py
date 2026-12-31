@@ -15,6 +15,7 @@ import http.server
 import itertools
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import threading
@@ -50,14 +51,18 @@ STATE = """() => { const g = streamRide, r = g.ride, d = document, box = (id) =>
 # A device that has ridden often: ten scores and a picture in each of the 15 frames, as large as real ones, all of them worse than what comes.
 FULL = """() => { const canvas = Object.assign(document.createElement("canvas"), { width: 320, height: 201 }), pen = canvas.getContext("2d"), album = {};
   for (const [i, kind] of "goat fan soup puddle sunset rider sheep scooter train ufo rocket yeti tape party crash".split(" ").entries()) { for (let n = 0; n < 700; n++) { pen.fillStyle = `hsl(${i * 27 + n % 40} 60% ${30 + n % 50}%)`; pen.fillRect((n * 73) % 320, (n * 41) % 201, 26, 17); } album[kind] = { brought: 1.5, picture: canvas.toDataURL("image/jpeg", 0.7) }; }
-  localStorage.setItem("stream-ride.album.1", JSON.stringify(album)); localStorage.setItem("stream-ride.scores.2", JSON.stringify({ rides: 1234, best: Array.from({ length: 10 }, (_, i) => ({ score: 1000 - i, viewers: 100, metres: 653, falls: 10, at: 1.79e12 })) })); }"""
+  localStorage.setItem("stream-ride.album.1", JSON.stringify(album)); localStorage.setItem("stream-ride.scores.3", JSON.stringify({ rides: 1234, best: Array.from({ length: 10 }, (_, i) => ({ score: 1000 - i, viewers: 100, metres: 653, falls: 10, at: 1.79e12 })) })); }"""
 ALBUM = "() => ({ large: document.querySelectorAll('#album figure').length, full: [...document.querySelectorAll('#frames li.full img')].filter((i) => i.complete && i.naturalWidth === 320).length, fresh: document.querySelectorAll('#frames li.fresh').length, all: document.querySelectorAll('#frames li').length, size: (localStorage.getItem('stream-ride.album.1') ?? '').length, pictures: [...document.querySelectorAll('#frames img')].map((i) => i.src) })"
 EMPTY = "() => { const r = streamRide.ride; r.s = Math.max(r.s, 101); r.lessons = []; r.lesson = null; r.things = []; r.acts = []; r.act = null; r.cheek = r.owed = 0; r.nextCheek = 1e9; r.viewers = 0.001; }"  # nothing left to film, so nobody comes back; behind the first 100 metres, where they may leave
+# What lies where on some roads, as text: the same in every browser and in Node, or two people would not ride the same one (G7).
+ROADS = "(R) => JSON.stringify([1, 7, 20818, 20819, 123456, 999999].map((seed) => { const r = R.newRide(seed); return [r.drawn, r.acts.map((a) => [a.what, a.s.toFixed(6)]), r.things.map((t) => [t.kind, t.s.toFixed(6), t.x.toFixed(6)])]; }))"
+LIES = "() => JSON.stringify(streamRide.ride.things.filter((t) => ['hole', 'puddle', 'soup', 'crossing'].includes(t.kind)).map((t) => [t.kind, t.s.toFixed(3), t.x.toFixed(3)]))"  # what never walks away
+WAIT = "() => new Promise((done) => { const from = performance.now(), next = () => (performance.now() - from > 950 ? done() : requestAnimationFrame(next)); next(); })"  # the end screen is deaf for 900 ms on purpose, its buttons for 350
 FRAMES = "() => new Promise((done) => { let n = 0; const next = () => (++n > 5 ? done() : requestAnimationFrame(next)); next(); })"
 # What has to be true before the picture of an event is taken: that it is in full swing.
 NEWS = {"train": "a.train && Math.abs(a.train.x - r.x) < 12", "sheep": "a.flock.some((o) => Math.abs(o.x - r.x) < 2)", "scooter": "r.s - a.thing.s < 6", "ufo": "a.at > 4", "rocket": "a.at > 3.2", "wind": "a.at > 1.5", "still": "r.still > 0.5", "fast": "a.at > 0.5", "eat": "a.thing.bites > 0.5", "toilet": "r.away > 0"}
 CALL = """async (what) => { const R = await import("./rules.js"), r = streamRide.ride, add = (kind, d, x, more = {}) => { const o = { kind, s: r.s + d, x: R.bend(r.s + d) + x, fresh: 1, seen: 0, passed: false, ...more }; r.things.push(o); return o; };
-  Object.assign(r, { act: null, rest: 0, viewers: 300, battery: 2.5, rescued: 1, crash: null, lean: 0, leanTo: 0, v: 5, belly: null, acts: [], wet: 0, cracks: 0, rider: null, s: what === "fast" ? 284 : what === "toilet" ? 420 : 118 }); r.x = R.bend(r.s);
+  Object.assign(r, { act: null, rest: 0, viewers: 300, battery: 2.5, rescued: 1, crash: null, lean: 0, leanTo: 0, v: 5, belly: null, acts: [], wet: 0, cracks: 0, rider: null, s: what === "fast" ? 284 : what === "toilet" ? 200 : 118 }); r.x = R.bend(r.s);
   for (const o of r.things) if (Math.abs(o.s - r.s) < 60) o.passed = o.gone = true;  // nothing in the way that has nothing to do with it
   const act = { s: r.s, what }; if (what === "train") { act.thing = add("crossing", 24, 0, { down: 0, blinks: false }); add("rails", 24 + R.TRAIN.track, 0); } if (what === "sheep") act.flock = Array.from({ length: 7 }, (_, i) => add("sheep", 26 + (i % 3) * 0.5, 3.3 + 0.95 * i, { goes: -1 })); if (what === "eat") act.thing = add("soup", 20, 3.1);
   if (what === "rocket") act.pad = { s: r.s + 42, side: 1 };
@@ -574,9 +579,11 @@ class Chromium:
         looks_right(now, f"{where} at the end")
         must((await page.evaluate("() => document.querySelectorAll('#table li.now').length")) == 1, f"{where}: the score is not in the table")
         await self.shot(page, where.replace(" ", "-") + "-end")
-        await page.evaluate("() => new Promise((done) => { const from = performance.now(), next = () => (performance.now() - from > 950 ? done() : requestAnimationFrame(next)); next(); })")  # deaf for 900 ms on purpose, the button for 350
+        road = await page.evaluate("() => streamRide.ride.seed")
+        await page.evaluate(WAIT)
         await press()
         await page.wait_for_function("() => streamRide.state === \"ride\" && streamRide.log.ride === 2")
+        must(await page.evaluate("() => streamRide.ride.seed") == road, f"{where}: that was to be the same road again")
 
     async def thumbs(self, width: int, height: int) -> None:
         where = f"chromium thumbs {width}"
@@ -711,6 +718,70 @@ class Chromium:
         must((await page.evaluate(STATE))["brake"], f"{where}: the lower arrow does not brake")
         await page.evaluate("() => { testPad.buttons[13] = { pressed: false, value: 0 }; }")
         await self.end_and_again(page, where, lambda: push(0))
+        road = await page.evaluate("() => streamRide.ride.seed")
+        await page.evaluate(EMPTY)
+        await page.wait_for_function("() => streamRide.state === \"end\"")
+        await page.evaluate(WAIT)
+        await push(3)
+        await page.wait_for_function("() => streamRide.state === \"ride\" && streamRide.log.ride === 3")
+        must(await page.evaluate("() => streamRide.ride.seed") != road, f"{where}: the upper button was to bring another road")
+        await page.context.close()
+
+    async def roads(self, device: str) -> None:
+        """G7: today's road whatever the device had before, the same again, another, back to today's, and a link for a friend."""
+        width, height, thumbs, language = DEVICES[device]
+        where, before = f"roads {device}", int(time.time() // 86400)
+        page = await self.page(where, width, height, "?bot=road", thumbs, before=FULL, language=language)
+        if device == "pc":
+            node = await asyncio.to_thread(subprocess.run, ["node", "--input-type=module", "-e", f"import * as R from {json.dumps((HERE / 'rules.js').as_uri())}; process.stdout.write(({ROADS})(R));"], capture_output=True, text=True, check=True)
+            must(await page.evaluate(f"async () => ({ROADS})(await import('./rules.js'))") == node.stdout, f"{where}: other roads than in Node")
+
+        async def rides(n: int) -> tuple[int, str]:
+            await page.wait_for_function("(n) => streamRide.state === 'ride' && streamRide.log.ride === n", arg=n)
+            return await page.evaluate("() => streamRide.ride.seed"), await page.evaluate("async () => { const { newRide } = await import('./rules.js'); return JSON.stringify(newRide(streamRide.ride.seed).drawn); }")
+
+        async def ends() -> list[str]:
+            await page.evaluate(EMPTY)
+            await page.wait_for_function("() => streamRide.state === 'end'")
+            await page.evaluate(FRAMES)
+            looks_right(await page.evaluate(STATE), f"{where} at the end")
+            await page.evaluate(WAIT)
+            return await page.evaluate("() => [document.getElementById('road').textContent, document.getElementById('today').hidden]")
+
+        press = (lambda name: page.locator(name).tap()) if thumbs else (lambda name: page.locator(name).click())
+        road, deck = await rides(1)
+        must(before <= road <= int(time.time() // 86400), f"{where}: the first road is {road} and not today's")
+        first, no_way_back = await ends()
+        must(no_way_back, f"{where}: a way to today's road from today's road")
+        await self.shot(page, f"roads-{device}-today")
+        await press("#again")
+        must((await rides(2))[0] == road, f"{where}: not the same road again")
+        second, _ = await ends()
+        must(first != second and "2" in second, f"{where}: the second try is told like the first: {first} | {second}")
+        await page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        asks = await page.locator("#share").text_content()
+        await press("#share")
+        await page.wait_for_function("(text) => document.getElementById('share').textContent !== text", arg=asks)
+        text = await page.evaluate("() => navigator.clipboard.readText()")
+        must(text.endswith(f"{self.link}?seed={road}") and len(text.splitlines()) == 2, f"{where}: a friend gets {text!r}")
+        await page.evaluate("() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); }")  # a page that may not copy shows the text
+        await press("#share")
+        await page.wait_for_function("(text) => { const box = document.getElementById('text'); return !box.hidden && box.value === text && box.selectionEnd === text.length; }", arg=text)
+        looks_right(await page.evaluate(STATE), f"{where} with the text")
+        await self.shot(page, f"roads-{device}-text")
+        await press("#another")
+        other, others = await rides(3)
+        lies = await page.evaluate(LIES)
+        fresh = [what for what in json.loads(others) if what not in json.loads(deck)]
+        must(other >= 100_000 and len(fresh) >= 4, f"{where}: another road {other} brings only {fresh}")
+        must(not (await ends())[1], f"{where}: no way back to today's road")
+        await self.shot(page, f"roads-{device}-other")
+        await press("#today")
+        must((await rides(4))[0] == road, f"{where}: not back on today's road")
+        friend = await self.page(f"{where} friend", width, height, f"?bot=road&seed={other}", thumbs, language=language)  # an empty device
+        await friend.wait_for_function("() => streamRide.state === 'ride'")
+        must(await friend.evaluate("() => streamRide.ride.seed") == other and await friend.evaluate(LIES) == lies, f"{where}: the link leads to another road")
+        await friend.context.close()
         await page.context.close()
 
 
@@ -739,6 +810,8 @@ CHROMIUM = {
     "tape": lambda c: [c.tape(device) for device in ("pc", "phone-small", "tablet")],
     "phones": lambda c: [c.phones(device) for device in ("pc", "laptop", "phone-small", "tablet")],
     "site": lambda c: [c.site(), c.fall(), c.slow()],
+    "roads-pc": lambda c: [c.roads("pc")],  # a browser each: all pages of one share its clipboard
+    "roads-phone": lambda c: [c.roads("phone-small")],
     "acts": lambda c: [c.acts("pc"), c.acts("phone-small")],
     "card": lambda c: [c.card()],
     "ends": lambda c: [c.first_end(device) for device in DEVICES],
@@ -818,6 +891,8 @@ def firefox_part(driver, what: str, link: str) -> None:
             touch.perform()
 
         if what == "keys":
+            node = subprocess.run(["node", "--input-type=module", "-e", f"import * as R from {json.dumps((HERE / 'rules.js').as_uri())}; process.stdout.write(({ROADS})(R));"], capture_output=True, text=True, check=True).stdout
+            must(driver.execute_async_script(f"const done = arguments[0]; import('./rules.js').then((R) => done(({ROADS})(R)));") == node, f"{where}: other roads than in Node")
             sides = [lambda: key("a"), lambda: key("d")]
             mouse = ActionBuilder(driver, duration=40)
             mouse.pointer_action.move_to_location(640, 360).move_to_location(400, 300)
@@ -866,7 +941,7 @@ async def main(only: list[str]) -> None:
         rides = [json.loads(file.read_text("utf-8")) for file in Path(logs).glob("*.json")]
         if only:
             sys.exit(f"only {only}: {found or 'nothing found'}")
-        must(len(rides) == 20, f"20 rides ended, {len(rides)} were written")
+        must(len(rides) == 27, f"27 rides ended, {len(rides)} were written")
         must({ride["device"] for ride in rides} == {"keys", "gamepad", "touch", "bot both", "bot road"}, "a device is missing in the logs")
     print(f"{time.monotonic() - began:.0f} s\nRESULT: {'PASS' if not found else 'FAIL'}")
     sys.exit(1 if found else 0)

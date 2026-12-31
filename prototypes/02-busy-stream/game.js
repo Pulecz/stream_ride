@@ -5,8 +5,8 @@ import { makeChat, nameOf } from "./chat.js";
 import { device, low, onDevice } from "./device.js";
 import { makeHands } from "./hands.js";
 import { LOGS } from "./place.js";
-import { ACTS, along, alongTo, axes, BATTERY, clock, dot, guide, isLive, KINDS, LENGTH, LENS, mix, newRide, phone, phoneOf, PHONES, place, reach, riderThing, score, signal, STEP, TAPE, tapeThing, thingPoint, time } from "./rules.js";
-import { addPictures, addScore, lastRide, readScores, savedLanguage, saveLanguage, saveLastRide, saveTaught, wasTaught } from "./scores.js";
+import { ACTS, along, another, alongTo, axes, BATTERY, clock, dot, guide, isLive, KINDS, LENGTH, LENS, mix, newRide, phone, phoneOf, PHONES, place, reach, riderThing, score, signal, STEP, TAPE, tapeThing, thingPoint, time } from "./rules.js";
+import { addPictures, addScore, dayOf, DRAWN, readScores, savedLanguage, saveLanguage, saveTaught, today, wasTaught } from "./scores.js";
 import { makeSound } from "./sound.js";
 import { words as english } from "./words.js";
 import { words as korean } from "./words.ko.js";
@@ -89,7 +89,7 @@ function showStart() {
 // ---- a ride
 
 function begin(seed, how) {
-  ride = newRide(seed, ask.has("seed") ? [] : lastRide(), bot ? !ask.has("teach") : wasTaught()); saveLastRide(ride.drawn); rides += 1; world.reset(ride); chat.clear(); album.clear(); hands.take(); hands.shouted(); hands.lock(true); state = page.dataset.state = "ride"; paused = false; wasLive = true; shown = {}; page.classList.remove("paused"); $("act").hidden = $("bubble").hidden = true; size();
+  ride = newRide(seed, bot ? !ask.has("teach") : wasTaught()); rides += 1; world.reset(ride); chat.clear(); album.clear(); hands.take(); hands.shouted(); hands.lock(true); state = page.dataset.state = "ride"; paused = false; wasLive = true; shown = {}; page.classList.remove("paused"); $("act").hidden = $("bubble").hidden = true; size();
   said = ""; showStart(); // the names of the keys, now that the device is known
   log = { ride: rides, seed, started: how, learnt: {}, device: bot ? `bot ${bot}` : hands.now.device, kind: device(), language: words.code, pad: hands.now.padName, screen: [innerWidth, innerHeight, devicePixelRatio], renderer: gpu(), frames: 0, slow: 0, worst: 0, by: {}, voices: 0, brakes: 0, drawn: ride.drawn, pushes: [], aim: [] };
   const each = robot ? robot(ride, seed) : null;
@@ -108,7 +108,8 @@ function begin(seed, how) {
 let ended = null; const FRAMES = [...KINDS, "crash"]; // the album has one frame for each
 function told() { // the end screen, again after a change of the language
   const { over, result, numbers } = ended;
-  $("why").textContent = words.ends[over]; document.querySelector("#score b").textContent = numbers.score; $("new").textContent = result.place === 0 && result.rides > 1 ? words.newBest : "";
+  $("why").textContent = words.ends[over]; document.querySelector("#score b").textContent = numbers.score; $("new").textContent = result.place === 0 && result.rides > 1 ? words.newBest : result.tries > 1 && numbers.score > result.before ? words.roadBest : "";
+  $("road").textContent = `${roadName(numbers.road)}, ${words.tries(result.tries, result.before)}`; $("today").hidden = numbers.road === today(); $("share").textContent = words.share; $("text").hidden = true;
   $("numbers").textContent = words.numbers(numbers); $("how").textContent = words.againHow[means()]; $("rides").textContent = !result.saved ? words.noStore : words.rides(result.rides) + (ended.kept.saved ? "" : ` ${words.noRoom}`);
   $("album").previousElementSibling.hidden = ended.pictures.length === 0;
   $("album").replaceChildren(...ended.pictures.slice(0, 4).map(({ kind, brought, canvas: picture }) => { const item = document.createElement("figure"), text = document.createElement("figcaption"); text.textContent = `${words.kinds[kind]} +${Math.round(brought)}`; item.append(picture, text); return item; }));
@@ -120,24 +121,37 @@ function told() { // the end screen, again after a change of the language
   const day = new Intl.DateTimeFormat(words.code, { month: "short", day: "numeric" });
   $("table").replaceChildren(...result.best.map((r, i) => { const item = document.createElement("li"); item.className = i === result.place ? "now" : ""; for (const text of [r.score, `${r.metres} m`, `${words.falls} ${r.falls}`, day.format(r.at)]) { const cell = document.createElement("span"); cell.textContent = text; item.append(cell); } return item; }));
 }
+/** The road as people call it: today's, that of a day, or its number. sent: for a friend, who may read it tomorrow. */
+function roadName(road, sent = false) {
+  const day = dayOf(road); return road === today() && !sent ? words.road.today : day ? words.road.day(new Intl.DateTimeFormat(words.code, { month: "short", day: "numeric", timeZone: "UTC" }).format(day)) : words.road.other(road);
+}
+/** What a friend gets: the numbers, and a link that leads onto the same road, also tomorrow. */
+async function share() {
+  const { numbers, result } = ended, text = `${words.text({ ...numbers, road: roadName(numbers.road, true), tries: result.tries })}\n${location.origin}${location.pathname}?seed=${numbers.road}`;
+  try { await navigator.clipboard.writeText(text); $("share").textContent = words.copied; } catch { $("share").textContent = words.copyIt; $("text").value = text; $("text").hidden = false; $("text").focus({ preventScroll: true }); $("text").select(); } // a page without https may not copy
+}
 function finish() {
   state = page.dataset.state = "end"; endedAt = performance.now(); hands.lock(false); $("act").hidden = $("bubble").hidden = true; const n = Math.round;
-  const numbers = { score: score(ride), most: n(ride.most), viewers: n(ride.viewers), metres: n(Math.min(ride.s, LENGTH)), length: n(LENGTH), falls: ride.falls.length, tape: n(TAPE.metre * ride.repairs.reduce((sum, r) => sum + r.turns, 0)) };
+  const numbers = { score: score(ride), road: ride.seed, most: n(ride.most), viewers: n(ride.viewers), metres: n(Math.min(ride.s, LENGTH)), length: n(LENGTH), falls: ride.falls.length, tape: n(TAPE.metre * ride.repairs.reduce((sum, r) => sum + r.turns, 0)) };
   const pictures = album.taken(), result = addScore({ ...numbers, at: Date.now() }); // the scores first: they need little room
   ended = { over: ride.over, numbers, pictures, result, kept: addPictures(pictures.map(({ kind, brought, canvas: picture }) => ({ kind, brought, picture: picture.toDataURL("image/jpeg", 0.7) })), FRAMES) }; told(); $("again").focus({ preventScroll: true });
   if (!LOGS) return;
   const { over, filmed, earned, happened, battery } = ride;
   fetch("log", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ ...log, device: bot ? log.device : hands.now.device, over, ...numbers, seconds: n(time(ride)), falls: ride.falls, filmed, earned, happened, battery: n(100 * battery / BATTERY.banks), phone: phoneOf(ride), sharp: quality.sharp, shadows: quality.shadows, outlines: quality.outlines, half: quality.half }) }).then((answer) => { if (!answer.ok) throw new Error(answer.status); }).catch(() => { $("how").textContent += ` ${words.unwritten}`; });
 }
-const again = (how, wait = 900) => { if (state === "end" && performance.now() - endedAt > wait) { sound.start(); begin(seedFor(), how); } }; // whoever still screams does not start by accident
-const seedFor = () => Number(ask.get("seed")) || (Date.now() % 1000000) + 1;
+const same = () => ride.seed, other = () => another(ride.drawn, DRAWN + (Date.now() % 900000));
+const again = (how, wait = 900, road = same) => { if (state === "end" && performance.now() - endedAt > wait) { sound.start(); begin(road(), how); } }; // whoever still screams does not start by accident
+const asked = () => { const road = Number(ask.get("seed")); return Number.isSafeInteger(road) && road > 0 ? road : today(); }; // the road of the link, or today's
 
-$("again").addEventListener("click", () => again("button", 350));
-$("again").addEventListener("touchend", (e) => { e.preventDefault(); again("button", 350); }); // a media library organizer saw Chrome send no click for a tap soon after a swipe; not seen here
-hands.now.onStart = () => again("gamepad");
-addEventListener("keydown", (e) => { if (e.code === "KeyM") sound.toggle(); if (e.code !== "Space" || e.repeat) return; sound.start(); again("space"); });
+for (const [button, road] of [["again", same], ["another", other], ["today", () => today()]]) {
+  $(button).addEventListener("click", () => again("button", 350, road));
+  $(button).addEventListener("touchend", (e) => { e.preventDefault(); again("button", 350, road); }); // a media library organizer saw Chrome send no click for a tap soon after a swipe; not seen here
+}
+$("share").addEventListener("click", share);
+hands.now.onStart = () => again("gamepad"); hands.now.onOther = () => again("gamepad", 900, other);
+addEventListener("keydown", (e) => { if (e.code === "KeyM") sound.toggle(); if (e.repeat || !["Space", "KeyN"].includes(e.code)) return; sound.start(); if (e.code === "KeyN") again("key", 900, other); else if (["again", undefined].includes(e.target.closest?.("button")?.id)) again("space"); }); // on another button Space presses that one
 for (const type of ["pointerdown", "keydown", "touchend"]) addEventListener(type, () => sound.start());
-document.addEventListener("touchend", (e) => { if (e.target.closest?.(".language") || document.fullscreenElement) return; document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape")).catch(() => {}); });
+document.addEventListener("touchend", (e) => { if (e.target.closest?.(".language, #share, #text") || document.fullscreenElement) return; document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape")).catch(() => {}); });
 const pause = () => { if (state === "ride" && !bot) { paused = true; page.classList.add("paused"); sound.stop(); } };
 addEventListener("blur", pause); document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); }); document.addEventListener("contextmenu", (e) => e.preventDefault()); document.addEventListener("gesturestart", (e) => e.preventDefault());
 addEventListener("resize", size); onDevice(() => { said = ""; size(); });
@@ -230,7 +244,7 @@ function tick(ms) {
   const now = ms / 1000, seconds = last ? Math.max(0, now - last) : 0; last = now; hands.poll();
   if (state === "start") {
     const woke = hands.woke(); hands.take(); hands.shouted(); showStart();
-    if (bot || (woke && getComputedStyle($("sideways")).display === "none")) begin(seedFor(), "first"); // the first press starts and is no push
+    if (bot || (woke && getComputedStyle($("sideways")).display === "none")) begin(asked(), "first"); // the first press starts and is no push
   } else if (state === "ride") {
     const pushes = hands.take(), voice = hands.shouted();
     if (globalThis.streamRide.hold) return draw(0, now); // the page test holds the ride still for a picture

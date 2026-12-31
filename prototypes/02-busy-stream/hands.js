@@ -7,7 +7,7 @@ const REACH = 2.3; // radians to the side at the edge of the window, and at the 
 const TOUCH = 0.0085; // radians for a pixel of the thumb
 const KEYS = { KeyA: -1, ArrowLeft: -1, KeyD: 1, ArrowRight: 1 };
 const PADS = { 4: -1, 6: -1, 5: 1, 7: 1 }; // shoulder buttons and triggers
-const SHOUTS = [0, 11]; // the lower button, and the right stick pressed
+const SHOUTS = [0, 11], OTHER = 3; // the lower button, and the right stick pressed; the upper button, at the end only
 const BRAKES = ["KeyS", "ArrowDown"];
 
 export function makeHands(target, onPush = () => {}, onVoice = () => {}, onBrake = () => {}) {
@@ -74,6 +74,7 @@ export function makeHands(target, onPush = () => {}, onVoice = () => {}, onBrake
         if (down && !held[key]) { if (button !== 9) { voice("gamepad"); if (now.device === "gamepad") { now.padIndex = pad.index; now.padName = pad.id.slice(0, 60); } } if (button !== 11) now.onStart?.(); }
         held[key] = down;
       }
+      const upper = `${pad.index}:${OTHER}`, on = pad.buttons[OTHER]?.pressed ?? false; if (on && !held[upper]) now.onOther?.(); held[upper] = on;
       const pulls = (pad.axes[1] ?? 0) > 0.5 || (pad.buttons[13]?.pressed ?? false), brakes = `pad${pad.index}`;
       if (pulls !== squeezes.has(brakes)) { squeeze("gamepad", brakes, pulls); if (pulls && now.device === "gamepad") { now.padIndex = pad.index; now.padName = pad.id.slice(0, 60); } }
       if (now.device !== "gamepad" || pad.index !== now.padIndex) continue;

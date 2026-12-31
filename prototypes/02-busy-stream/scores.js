@@ -1,5 +1,12 @@
-// The ten best rides of this device, its album, and what the last ride had on its road, in the browser's own store. Nothing is sent. A browser that forbids the store plays on without.
-const KEY = "stream-ride.scores.2", LANGUAGE = "stream-ride.language", LAST = "stream-ride.last", TAUGHT = "stream-ride.taught", ALBUM = "stream-ride.album.1", MOST = 10;
+// The ten best rides of this device, its album, and how often it rode which road, in the browser's own store. Nothing is sent. A browser that forbids the store plays on without.
+const KEY = "stream-ride.scores.3", LANGUAGE = "stream-ride.language", TAUGHT = "stream-ride.taught", ALBUM = "stream-ride.album.1", MOST = 10, ROADS = 60; // so many roads are remembered, the last ones
+const DAY = 86_400_000, FIRST = 20_000; // milliseconds; the first number that is a day and no road drawn by chance
+/** Today's road is the number of the day, counted at Greenwich: it changes for everybody at the same moment (D-043). */
+export const today = (now = Date.now()) => Math.floor(now / DAY);
+/** The day a road belongs to, at noon, or null for a road that somebody drew by chance. */
+export const dayOf = (road) => (road >= FIRST && road < DRAWN ? (road + 0.5) * DAY : null);
+/** Roads drawn by chance begin here, two hundred years behind the days. */
+export const DRAWN = 100_000;
 const NUMBERS = ["score", "viewers", "metres", "falls", "at"];
 const good = (ride) => ride !== null && typeof ride === "object" && NUMBERS.every((key) => Number.isFinite(ride[key]));
 const store = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
@@ -7,16 +14,17 @@ const store = () => { try { return globalThis.localStorage ?? null; } catch { re
 export function readScores(from = store()) {
   try {
     const all = JSON.parse(from.getItem(KEY));
-    return { rides: Math.max(0, Math.floor(Number(all.rides) || 0)), best: all.best.filter(good).slice(0, MOST) };
-  } catch { return { rides: 0, best: [] }; } // nothing yet, or somebody wrote something else there
+    const roads = Array.isArray(all.roads) ? all.roads.filter((road) => Array.isArray(road) && road.length === 3 && road.every(Number.isFinite)).slice(-ROADS) : [];
+    return { rides: Math.max(0, Math.floor(Number(all.rides) || 0)), best: all.best.filter(good).slice(0, MOST), roads };
+  } catch { return { rides: 0, best: [], roads: [] }; } // nothing yet, or somebody wrote something else there
 }
 
-/** Adds a ride. place: 0 for the best ever, -1 when it is not among the ten. */
+/** Adds a ride. place: 0 for the best ever, -1 when it is not among the ten. tries, before: how often this device rode this road, and its best there until now. */
 export function addScore(ride, into = store()) {
-  const { rides, best } = readScores(into), kept = Object.fromEntries(NUMBERS.map((key) => [key, ride[key]]));
-  const list = [...best, kept].sort((a, b) => b.score - a.score || a.at - b.at).slice(0, MOST), all = { rides: rides + 1, best: list };
+  const { rides, best, roads } = readScores(into), [, times = 0, before = 0] = roads.find(([road]) => road === ride.road) ?? [], tries = times + 1, kept = Object.fromEntries(NUMBERS.map((key) => [key, ride[key]]));
+  const list = [...best, kept].sort((a, b) => b.score - a.score || a.at - b.at).slice(0, MOST), all = { rides: rides + 1, best: list, roads: [...roads.filter(([road]) => road !== ride.road), [ride.road, tries, Math.max(before, ride.score)]].slice(-ROADS) };
   let saved = true; try { into.setItem(KEY, JSON.stringify(all)); } catch { saved = false; }
-  return { ...all, place: list.indexOf(kept), saved };
+  return { ...all, place: list.indexOf(kept), tries, before, saved };
 }
 /** The best picture of each kind that this device has seen (D-033): { kind: { brought, picture } }, the picture a small JPEG as text. */
 export function readAlbum(kinds, from = store()) {
@@ -38,6 +46,3 @@ export const saveLanguage = (language, into = store()) => { try { into.setItem(L
 /** Whether somebody has learnt the five things on this device (D-045). */
 export const wasTaught = (from = store()) => { try { return from.getItem(TAUGHT) === "yes"; } catch { return false; } };
 export const saveTaught = (into = store()) => { try { into.setItem(TAUGHT, "yes"); } catch { /* learns it again next time */ } };
-/** What the ride before had, so that the next one brings something else (D-027). */
-export const lastRide = (from = store()) => { try { const list = JSON.parse(from.getItem(LAST)); return Array.isArray(list) ? list.filter((what) => typeof what === "string").slice(0, 20) : []; } catch { return []; } };
-export const saveLastRide = (list, into = store()) => { try { into.setItem(LAST, JSON.stringify(list)); } catch { /* then the next road is drawn from everything */ } };

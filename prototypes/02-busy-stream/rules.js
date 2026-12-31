@@ -136,9 +136,9 @@ const DOWN = [274, 510], FLAT = [106, 156, 562], GIFTS = 2, NEW = 4;
 const fits = (what, s) => (what === "coast" || what === "fast" ? DOWN.includes(s) : what === "train" ? FLAT.includes(s) : s !== 274 || !["scooter", "ufo", "rocket"].includes(what)); // no signal in the tunnel
 const shuffled = (chance, list) => { const deck = [...list]; for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(chance() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } return deck; };
 
-/** Draws the road. last: the events of the ride before. At least NEW of the events were not in it; not all, or two sets would take turns. */
-function drawn(chance, last) {
-  const deck = shuffled(chance, EVENTS), sure = deck.filter((what) => !last.includes(what)).slice(0, NEW), fresh = [...sure, ...deck.filter((what) => !sure.includes(what))].slice(0, SPOTS.length - GIFTS);
+/** Draws the road, from the whole deck and nothing else, so that the same seed is the same road for everybody (D-043). */
+function drawn(chance) {
+  const fresh = shuffled(chance, EVENTS).slice(0, SPOTS.length - GIFTS);
   const free = shuffled(chance, SPOTS), moved = new Map(SPOTS.map((s, i) => [s, s + SHIFT * (s === 364 ? chance() : 2 * chance() - (i ? 1 : 0))])), acts = []; // the first one never into the easy start, the one behind the tunnel never into it
   for (const what of [...fresh.filter((w) => ["coast", "fast"].includes(w)), ...fresh.filter((w) => w === "train"), ...fresh.filter((w) => !["coast", "fast", "train"].includes(w)), "gift", "gift"]) {
     const i = free.findIndex((s) => fits(what, s)); acts.push({ s: moved.get(free.splice(i < 0 ? 0 : i, 1)[0]), what: i < 0 ? "gift" : what });
@@ -168,9 +168,15 @@ function drawn(chance, last) {
   return { acts, list: list.filter((o) => o.s < LENGTH - 4) };
 }
 
-/** last: what the ride before had, so that this one brings something else (D-027). taught: false for somebody who has to learn it first; the road is the same. */
-export function newRide(seed, last = [], taught = true) {
-  const chance = random(seed), { acts, list } = drawn(chance, last), each = (value) => Object.fromEntries(Object.keys(VALUE).map((kind) => [kind, value]));
+/** The first seed from this one on whose road has at least NEW events that were not in the ride before (D-027); not only new ones, or two sets would take turns. */
+export function another(last, seed) {
+  for (let tries = 0; tries < 200; tries++) { if (newRide(seed).drawn.filter((what) => !last.includes(what)).length >= NEW) break; seed += 1; }
+  return seed;
+}
+
+/** taught: false for somebody who has to learn it first; the road is the same. */
+export function newRide(seed, taught = true) {
+  const chance = random(seed), { acts, list } = drawn(chance), each = (value) => Object.fromEntries(Object.keys(VALUE).map((kind) => [kind, value]));
   if (!taught) acts.shift(); // then the first present waits until it is explained
   return {
     lessons: taught ? [] : [...LESSONS], lesson: null, learnt: 0.6,

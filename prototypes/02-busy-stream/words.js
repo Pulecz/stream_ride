@@ -26,10 +26,11 @@ export const words = {
   done: "Done!", missed: "Too late.", lost: { toilet: "Too late. Oh no.", scooter: "They wave and ride on.", train: "That was the barrier." },
   paused: "Paused. Push a pedal to go on.", sideways: "Turn the phone sideways.",
   ends: { bored: "Nobody is watching any more", cracked: "All three phones are broken", arrived: "Once round the planet!" },
-  score: "Score", newBest: "New best!", numbers: (ride) => `${ride.most} watching at the best moment, ${ride.viewers} at the end. ${ride.metres} of ${ride.length} metres, falls: ${ride.falls}${ride.tape ? `, duct tape: ${ride.tape} m` : ""}.`,
+  score: "Score", newBest: "New best!", roadBest: "Your best on this road!", road: { today: "Today's road", day: (day) => `The road of ${day}`, other: (n) => `Road ${n}` }, tries: (n, best) => (n === 1 ? "first try" : `try ${n}, your best before: ${best}`), numbers: (ride) => `${ride.most} watching at the best moment, ${ride.viewers} at the end. ${ride.metres} of ${ride.length} metres, falls: ${ride.falls}${ride.tape ? `, duct tape: ${ride.tape} m` : ""}.`,
   pictures: "Best moments", kinds: { goat: "goat", fan: "fan", soup: "soup", puddle: "puddle", sunset: "sunset", rider: "passenger", crash: "fall", sheep: "sheep", scooter: "scooter", train: "train", ufo: "UFO", rocket: "rocket", yeti: "yeti", tape: "duct tape", party: "finish" },
   album: (n, all) => `Album: ${n} of ${all}`, fresh: "new", noRoom: "No room left for the album.",
   best: "Best rides on this device", rides: (n) => `Rides so far: ${n}`, falls: "falls", noStore: "This browser keeps no scores.",
-  again: "Ride again", againHow: { keys: "Space rides again. M turns the sound off.", gamepad: "The lower button rides again.", touch: "" }, unwritten: "This ride was not written down: the server does not answer.",
+  again: "Same road again", another: "Another road", today: "Today's road", againHow: { keys: "Space: the same road. N: another one. M: sound.", gamepad: "Lower button: the same road. Upper button: another one.", touch: "" },
+  share: "Copy it for a friend", copied: "Copied. Now paste it somewhere.", copyIt: "Copy this text:", text: (ride) => `Stream Ride. ${ride.road}: ${ride.score} points, ${ride.metres} of ${ride.length} m, falls: ${ride.falls}, tries: ${ride.tries}. Can you do better?`, unwritten: "This ride was not written down: the server does not answer.",
 };
 
