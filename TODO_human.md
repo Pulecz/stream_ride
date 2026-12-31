@@ -37,8 +37,8 @@ another session asks the owner for itself (a bench service's plan) is not an ite
      ```
      you should see: nothing. Without your login https://github.com/Pulecz/stream_ride/security/advisories/new
      asks for a login and does not say 404.
-  4. Step 4 of 6: make the page and push it. With the wiki beside the game, add `WIKI=` and the folder it was built into; that
-     line, with the path of your computer, is in the last message of the session.
+  4. Step 4 of 6: make the page and push it. The game comes first, without the wiki; once the wiki is ready for everybody, the
+     same line with `WIKI=` and the folder it was built into puts it beside the game.
      ```
      make pages && git push origin gh-pages
      ```
@@ -47,7 +47,8 @@ another session asks the owner for itself (a bench service's plan) is not an ite
      ```
      gh api -X POST repos/Pulecz/stream_ride/pages -f "source[branch]=gh-pages" -f "source[path]=/"
      ```
-     you should see: a text with `"html_url":"https://pulecz.github.io/stream_ride/"`. A minute or two later the game opens.
+     you should see: a text with `"html_url":"https://pulecz.github.io/stream_ride/"`, or that the page is
+     there already. A minute or two later the game opens.
   6. Step 6 of 6: `make site`, then the upload onto your site as last time. The end screen then has a link to the code.
      you should see: on the site, after Ctrl+Shift+R and a ride, a link to the code that opens without a login.
   Report back: whether the game opens at the address of step 5 on a phone too.
