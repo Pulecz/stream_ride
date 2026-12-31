@@ -4,8 +4,10 @@ SHELL := bash
 .PHONY: help run phone phone-speed rides site pages pictures bot-rides test headless-check
 PORT ?=
 ADDRESS ?=
-# seconds; the tests take about 15. -k kills for good: node catches the first signal, and a test that loops may never act on it
-LIMIT ?= 120
+# seconds; twice what the tests take. -k kills for good: node catches the first signal, and a test that loops may never act on it
+LIMIT ?= 400
+# the tests wait for whatever else the PC does, and never the other way round
+LOW := nice -n 19
 
 help: ## list targets
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | sed -E 's/^([a-z-]+):.*## /  \1\t/'
@@ -35,10 +37,10 @@ phone-speed: ## how smooth it is on a phone at the USB cable (C8), about a minut
 	@uv run --quiet --script phone.py $(ASK)
 
 test: ## the rules, the bots, the page without a browser, the server and the folder for the site
-	@timeout -k 5 $(LIMIT) node --test --test-reporter=spec rules.test.js page.test.js || { s=$$?; [ $$s -lt 124 ] || echo "stopped after $(LIMIT) s: a test never ends"; exit $$s; }
+	@$(LOW) timeout -k 5 $(LIMIT) node --test --test-reporter=spec rules.test.js page.test.js || { s=$$?; [ $$s -lt 124 ] || echo "stopped after $(LIMIT) s: a test never ends"; exit $$s; }
 	@python test_serve.py
 	@python test_for_site.py
 
 headless-check: ## whole rides in Chromium and Firefox without a window; pictures in build/
-	@uv run --quiet --script check.py
+	@$(LOW) uv run --quiet --script check.py
 

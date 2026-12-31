@@ -171,3 +171,16 @@ used for the next bar.
 - How hard a game is, is measured with a bot that fails where people fail. First fit it to real rides, then balance.
 - Every ride of a person goes through the bar the day it is there: how far, how many a second, what they never filmed.
 - Whoever writes a lesson into this file looks at the next bar with it.
+
+---
+
+## 2026-12-31 - tests that took the whole PC (short)
+- What failed: the tests slowed down everything else on the PC. The rules ran on 14 processors, and `make check` opened every
+  browser at once, until it reached the limit of 12 GB for one session and the system ended four of the test's own browsers.
+- Caught by: the owner, who saw 21 threads of Node. No test had failed. That they need over 12 GB stood in the notes, as a fact
+  and not as a fault.
+- Cause: the tests should finish sooner, and only their time had a limit, never the processors and the memory. They also ran
+  after a change that did not touch the game.
+- Fix: this commit: four processors, three browsers, the lowest priority. The rules take 144 s instead of 65 and 0.4 GB, the
+  browsers 192 s instead of 53 and 2 GB. No test was left out.
+- Lesson: a test has three budgets, time, memory and processors, and all three are measured whenever one is made faster.

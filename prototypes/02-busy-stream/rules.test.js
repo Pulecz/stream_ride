@@ -11,7 +11,7 @@ const none = { pushes: [], yaw: 0, pitch: 0 };
 const RIDES = 300, count = (rides, why) => rides.filter((ride) => ride.over === why).length;
 const falls = (rides) => rides.reduce((sum, ride) => sum + ride.falls.length, 0) / rides.length;
 
-/** 300 rides of each kind, shared among the processors. */
+/** 300 rides of each kind, shared among a few processors: never more than four, since the PC has other work too. */
 async function playAll(kinds) {
   const jobs = kinds.flatMap((eyes) => Array.from({ length: 12 }, (_, i) => ({ eyes, from: 1 + (i * RIDES) / 12, to: 1 + ((i + 1) * RIDES) / 12 }))), played = Object.fromEntries(kinds.map((eyes) => [eyes, []]));
   const work = async () => {
@@ -20,7 +20,7 @@ async function playAll(kinds) {
       played[job.eyes].push(...rides);
     }
   };
-  await Promise.all(Array.from({ length: Math.max(2, Math.min(14, availableParallelism() >> 1)) }, work));
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(4, availableParallelism() >> 1)) }, work));
   return played;
 }
 const played = await playAll(["road", "loud", "both", "phone", "wild", "danger", "lost", "eats", "hand", "hand left", "hand again", "road again", "loud again", "lost again"]);

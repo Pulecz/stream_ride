@@ -45,6 +45,7 @@ DEVICES = {"phone-small": (667, 375, True, "ko-KR"), "phone": (844, 390, True, "
 PLACE = "streams/extra/stream-ride"  # where the folder will lie on the site
 # The policy of that site, word for word (read 2026-12-28).
 POLICY = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; worker-src blob:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+AT_ONCE = 3  # browsers; all of them at once took 12 GB and every processor, and the PC has other work too
 SEED = 7  # the bot gets round with it, see rules.test.js
 SEEDS = (3, 7, 12, 21)  # whose best moments are looked at (F1)
 STATE = """() => { const g = streamRide, r = g.ride, d = document, box = (id) => { const e = d.getElementById(id), b = e.getBoundingClientRect(); return !b.width || getComputedStyle(e).visibility === "hidden" ? null : [b.left, b.top, b.right, b.bottom].map(Math.round); };
@@ -1156,10 +1157,18 @@ async def main(only: list[str]) -> None:
         thread.start()
         link = f"http://127.0.0.1:{server.port}/"
         jobs = {part: lambda part=part: chromium(part, link) for part in CHROMIUM} | {f"firefox-{what}": lambda what=what: asyncio.to_thread(firefox, what, link) for what in ("keys", "thumbs", "bot")}
+        free = asyncio.Semaphore(AT_ONCE)
+
+        async def turn(name: str) -> None:
+            async with free:
+                since = time.monotonic()
+                await jobs[name]()
+                print(f"  {name}: {time.monotonic() - since:.0f} s", flush=True)
+
         try:
             names = only or list(jobs)
-            results = await asyncio.gather(*(jobs[name]() for name in names if name != "card"), return_exceptions=True)
-            if "card" in names:  # last and alone: beside fourteen other browsers it would measure them
+            results = await asyncio.gather(*(turn(name) for name in names if name != "card"), return_exceptions=True)
+            if "card" in names:  # last and alone: beside other browsers it would measure them
                 results += await asyncio.gather(jobs["card"](), return_exceptions=True)
             for result in results:
                 if isinstance(result, Exception):

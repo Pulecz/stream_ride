@@ -98,10 +98,11 @@ One line per rule; the text that binds is in `docs/rules.md`, read before the wo
 - Every prototype verdict and spike result gets a journal entry too, in plain teaching English, with its assumptions + risks.
 
 ## Tests
-- `make test`: the readers' check, the rules with 300 rides of each bot, the page without a browser, the servers; about 80 s.
-  `make check`: whole rides in Chromium and Firefox, about 60 s. Both before a commit of game code, one after the other (at
-  once they need over 12 GB); docs-only commits run
-  `make docs-check readers-check`.
+- `make test`: the readers' check, the rules with 300 rides of each bot, the page without a browser, the servers; about 160 s.
+  `make check`: whole rides in Chromium and Firefox, about 200 s and 2 GB. Both only when the code of the game or a test
+  changed, one after the other; every other commit runs `make docs-check readers-check`.
+- They take four processors and three browsers at most, at the lowest priority. Never raise that to be faster. Reason: with
+  every processor and all browsers they slowed down everything else on the PC (`POSTMORTEM.md`, 2026-12-31).
 - They leave pictures in `prototypes/*/build/` (ignored by git, about 150 MB after a whole `make check`, 13 MB more
   after `bot-rides`).
 
