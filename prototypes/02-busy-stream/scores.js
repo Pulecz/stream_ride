@@ -1,5 +1,5 @@
 // The ten best rides of this device, its album, and how often it rode which road, in the browser's own store. Nothing is sent. A browser that forbids the store plays on without.
-const KEY = "stream-ride.scores.4", LEVEL = "stream-ride.level", LANGUAGE = "stream-ride.language", TAUGHT = "stream-ride.taught", ALBUM = "stream-ride.album.1", MOST = 10, ROADS = 60; // so many roads are remembered, the last ones
+const KEY = "stream-ride.scores.4", LEVEL = "stream-ride.level", LANGUAGE = "stream-ride.language", DRAWING = "stream-ride.drawing", QUIET = "stream-ride.quiet", TAUGHT = "stream-ride.taught", ALBUM = "stream-ride.album.1", MOST = 10, ROADS = 60; // so many roads are remembered, the last ones
 const DAY = 86_400_000, FIRST = 20_000; // milliseconds; the first number that is a day and no road drawn by chance
 /** Today's road is the number of the day, counted at Greenwich: it changes for everybody at the same moment (D-043). */
 export const today = (now = Date.now()) => Math.floor(now / DAY);
@@ -47,6 +47,11 @@ export const saveLanguage = (language, into = store()) => { try { into.setItem(L
 /** The level somebody rode last, or null. */
 export const savedLevel = (from = store()) => { try { return from.getItem(LEVEL); } catch { return null; } };
 export const saveLevel = (level, into = store()) => { try { into.setItem(LEVEL, level); } catch { /* chooses again next time */ } };
+/** How much is drawn: auto, low or high (D-058). And whether there is sound. */
+export const savedDrawing = (from = store()) => { try { return from.getItem(DRAWING); } catch { return null; } };
+export const saveDrawing = (drawing, into = store()) => { try { into.setItem(DRAWING, drawing); } catch { /* chooses again next time */ } };
+export const savedQuiet = (from = store()) => { try { return from.getItem(QUIET) === "yes"; } catch { return false; } };
+export const saveQuiet = (quiet, into = store()) => { try { into.setItem(QUIET, quiet ? "yes" : "no"); } catch { /* chooses again next time */ } };
 /** Whether somebody has learnt the five things on this device (D-045). */
 export const wasTaught = (from = store()) => { try { return from.getItem(TAUGHT) === "yes"; } catch { return false; } };
 export const saveTaught = (into = store()) => { try { into.setItem(TAUGHT, "yes"); } catch { /* learns it again next time */ } };

@@ -21,18 +21,19 @@ another session asks the owner for itself (a bench service's plan) is not an ite
 ## Run now
 
 - **H-2** (2026-12-28, unblocks T-006, T-023) The sixth round: you, then other people, then the Pixel.
-  1. Step 1 of 4: look at the repairs, and ride twice on hard.
+  1. Step 1 of 4: ride twice on hard.
      ```
      make play
      ```
-     Open the address it prints. Press "Show me how" once and try the goat on both sides. Then load the page again, press 3 and
-     any other key. After the ride press "Challenge a friend" and "Feedback".
-     you should see: you do not get round both times on hard, and both buttons do what they say.
+     Open the address it prints. In the top right corner press "Graphics" until it says Low, and look whether you can live with
+     it. Then press 3 and any other key. In the tunnel scream once, and press `M` once.
+     you should see: you do not get round both times, losing viewers no longer feels brutal, the chat is silent in the
+     tunnel, and at the top left it says that the sound is off.
   2. Step 2 of 4: put it online.
      ```
      git push origin main && make pages && git push origin gh-pages
      ```
-     you should see: a minute later the page has three buttons, Easy, Normal and Hard.
+     you should see: a minute later the page has three buttons, Easy, Normal and Hard, and "Graphics" in the corner.
   3. Step 3 of 4: give the link to three people who did not make the game. Look over the shoulder of one, and say nothing.
      you should see: they get past 100 metres without asking you.
   4. Step 4 of 4: put the Pixel 8a onto the cable, unlocked, and say so to the session. It has not measured the last three

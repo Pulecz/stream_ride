@@ -5,10 +5,10 @@ For people who play. Newest day first. How and why each thing was done stands in
 
 ## 2027-01-01
 
-- **Three levels.** Easy is the game as it was. On normal a new stream starts with half of your viewers, and the chat is bored
-  sooner. On hard there are no checkpoints, there are more holes, and a present can come while something else goes on. Choose at
-  the start or at the end, or with 1, 2 and 3. The road is the same on all three; each has its own list of best rides, and the
-  link for a friend leads to your level.
+- **Easy, normal and hard.** Easy is the game as it was. On normal a new stream starts with half of your viewers, and the
+  chat is bored sooner. On hard there are no checkpoints, there are more holes, and a present can come while something else
+  goes on. Choose at the start or at the end, or with 1, 2 and 3. The road is the same on all three; each has its own list
+  of best rides, and the link for a friend leads to the same difficulty.
 - **Two more crossings, and a longer planet:** 848 metres instead of 653. Before the hill you can take the road with the trucks.
   Each one pulls you along, as long as you stay on the narrow red path. Before the finish there is a market street, full of
   people, soup and music, all of it in your way.
@@ -21,6 +21,19 @@ For people who play. Newest day first. How and why each thing was done stands in
 - **"Show me how"** on the start screen teaches everything once more, for a friend who takes your phone.
 - **The buttons at the end look like buttons.** "Challenge a friend" opens the share menu of a phone. On a computer it copies
   your score and a link onto the same road, and shows what it has copied.
+- **Graphics: Auto, Low, High.** A button at the start and at the end, and the game remembers it. Auto leaves things out when
+  the device is too slow, and no longer changes to and fro while you ride. Low is the plainest picture, High always shows
+  everything.
+- **You see whether the sound is on.** There is a button for it too. `M` still works, and while the sound is off a line at the
+  top left says so.
+- **In the tunnel nobody hears or sees you.** The chat is silent, a scream is only a scream, and a fall brings no viewers. A
+  cheeky remark or a present waits until the signal is back. The same holds wherever the signal is gone.
+- **The goat has calmed down.** It no longer flips from left to right many times a second. Behind the road it turns two or three
+  times, then stands and looks at you.
+- **On hard the viewers leave more slowly.** Still no checkpoints, and still two things at once.
+- **Something right in front of the phone hides what is behind it,** and the band is filmed only by whoever rides through the
+  market.
+- **People in the market street step out in front of you a little faster.**
 - **Feedback is there for everybody.** Where the game is played on GitHub, the button opens a form there.
 
 ## 2026-12-31

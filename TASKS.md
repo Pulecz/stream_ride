@@ -45,8 +45,8 @@ A heading DESIGN puts after everything else ends `(outside the total, D-nnn)`: i
 | T-029 | done 0018 | S | The card of a crossing is never covered | D-053; DESIGN 7.13 | done when: a test repeats the ride on which a dare hid it, and L2 has its numbers there |
 | T-030 | done 0018 | M | The trucks and the market | D-052; DESIGN 7.13 | done when: L3, L4 and L5 have their numbers there |
 | T-031 | done 0019 | S | Repairs after the first rides of the sixth round | D-054, D-055; DESIGN 7.13 | done when: N1 to N5 have their numbers in `prototypes/02-busy-stream/README.md` |
-| T-032 | now | S | A goat that does not tremble, silence without a signal, a milder hard | D-056, D-057; DESIGN 7.13 | done when: N7, N8 and N9 have their numbers in `prototypes/02-busy-stream/README.md` |
-| T-033 | next | S | A setting for the picture: Auto, Low, High | D-058; DESIGN 7.13 | done when: N10 has its numbers there |
+| T-032 | done 0020 | S | A goat that does not tremble, silence without a signal, a milder hard | D-056, D-057; DESIGN 7.13 | done when: N7, N8 and N9 have their numbers in `prototypes/02-busy-stream/README.md` |
+| T-033 | done 0020 | S | A setting for the picture: Auto, Low, High | D-058; DESIGN 7.13 | done when: N10 has its numbers there |
 | T-022 | open | S | A picture named "duct tape" without the tape | journal 0012 | seen once with seed 12 in a whole `make check`, not again in 37 rides. Done when: a file `build/unseen-12-*.json` or a probe shows the reason, and a test holds the repair |
 | T-023 | waits on H-2 | S | The speed of the fourth to sixth round on a real phone | D-042, D-052, G11 | done when: the scenes dry, rain, crossing, trucks and market have their numbers from the Pixel 8a in `prototypes/02-busy-stream/README.md` |
 | T-021 | done 0017 | M | The repository is ready for everybody | D-038, D-050 | done when: README, CONTRIBUTING and SECURITY speak to strangers, the scan and the read-through leave nothing open, and H-4 asks the owner for the switch |

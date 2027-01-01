@@ -1,6 +1,7 @@
 // The planet, what stands on it, and how everything moves (DESIGN 7.3, 7.4, 7.8). figures.js makes the figures, look.js the comic look.
 import * as THREE from "./vendor/three/three.module.js";
 import { bicycle, figure, GROWS, LEG, neutral, train } from "./figures.js";
+import { gait, rests } from "./gait.js";
 import { bake, breeze, makeBits, makeSky, outlines, toon, windy } from "./look.js";
 import { ACTS, alongTo, axes, bend, bendTo, FLAGS, forkAt, FORKS, grade, ground, HEDGE, laneTo, LENGTH, LEVELS, middle, mix, pathOf, place, PAD, PLANET, random, RIDE, ROAD, roadOf, second, signal, STEP, SEAT, seatHigh, sunHeight, sunPoint, thingPoint, TRAIN, TRUCK, TUNNEL } from "./rules.js";
 
@@ -156,7 +157,7 @@ export function makeWorld({ light: easy = false } = {}) {
 
   const add = (thing) => {
     const kind = { fan: `fan${Math.abs(Math.round(thing.s)) % 4}`, rails: "beyond", party: "arch", truck: `truck${thing.load % 3}` }[thing.kind] ?? thing.kind, object = thing.kind === "train" ? train() : figure(kind); scene.add(object);
-    const p = { thing, object, x: thing.x, parts: {}, blobs: [] }; object.traverse((o) => { if (o.name === "blob") p.blobs.push(o); else if (o.name) (p.parts[o.name] ??= []).push(o); });
+    const p = { thing, object, parts: {}, blobs: [] }; object.traverse((o) => { if (o.name === "blob") p.blobs.push(o); else if (o.name) (p.parts[o.name] ??= []).push(o); });
     if (thing.kind === "rails") { p.track = track(thing.s); scene.add(p.track); }
     props.push(p);
   };
@@ -201,16 +202,16 @@ export function makeWorld({ light: easy = false } = {}) {
 
   // ---- how each kind moves
 
-  const swing = (p, walks, now, fast) => { for (const leg of p.parts.leg ?? []) leg.rotation.x = walks ? 0.65 * Math.sin(now * fast + leg.userData.phase) : 0; };
+  const swing = (p, walks, now, fast) => { for (const leg of p.parts.leg ?? []) leg.rotation.x = 0.65 * walks * Math.sin(now * fast + leg.userData.phase); }; // walks: 0 to 1
   const wave = (p, happy, now) => { for (const arm of p.parts.arm ?? []) { const { side } = arm.userData; arm.rotation.set(happy || side > 0 ? -0.35 : 2.7, 0, side * (happy ? -0.5 + 0.3 * Math.sin(now * 16) : -0.15 + 0.2 * Math.sin(now * 5))); } };
   const POSE = {
-    goat({ thing, object, parts }, ride, now, moved) {
-      const walks = Math.abs(moved) > 1e-5; stand(object, thing.s, thing.x, walks ? 0.1 * Math.abs(Math.sin(now * 14)) : 0, walks ? (moved > 0 ? 1.57 : -1.57) : thing.x > roadOf(thing) ? -1.2 : 1.2);
-      swing({ parts }, walks, now, 14); parts.head[0].rotation.set(0.25 * Math.sin(now * 2 + thing.s), 0.3 * Math.sin(now * 0.9 + thing.s), 0);
+    goat(p, ride, now, seconds) {
+      const { thing, object, parts } = p, rest = rests(thing, ride), { turn, legs } = (p.gait ??= gait(rest)).tell(thing, seconds, rest); stand(object, thing.s, thing.x, 0.1 * legs * Math.abs(Math.sin(now * 14)), turn);
+      swing({ parts }, legs, now, 14); parts.head[0].rotation.set(0.25 * Math.sin(now * 2 + thing.s), 0.3 * Math.sin(now * 0.9 + thing.s), 0);
     },
-    sheep({ thing, object, parts }, ride, now, moved) {
-      const walks = Math.abs(moved) > 1e-5, hop = thing.runs ? 0.4 : 0.07; stand(object, thing.s, thing.x, walks ? hop * Math.abs(Math.sin(now * 9 + thing.x)) : 0, walks ? (moved > 0 ? 1.57 : -1.57) : -1.57 * (thing.goes ? -thing.goes : 1));
-      swing({ parts }, walks, now, thing.runs ? 20 : 11); parts.head[0].rotation.x = walks ? 0.12 * Math.sin(now * 11) : 0.5 + 0.2 * Math.sin(now * 2 + thing.x);
+    sheep(p, ride, now, seconds) {
+      const { thing, object, parts } = p, rest = rests(thing, ride), { turn, legs } = (p.gait ??= gait(rest)).tell(thing, seconds, rest); stand(object, thing.s, thing.x, (thing.runs ? 0.4 : 0.07) * legs * Math.abs(Math.sin(now * 9 + thing.s)), turn);
+      swing({ parts }, legs, now, thing.runs ? 20 : 11); parts.head[0].rotation.x = 0.12 * legs * Math.sin(now * 11) + (1 - legs) * (0.5 + 0.2 * Math.sin(now * 2 + thing.s));
     },
     fan(p, ride, now) { const { thing } = p; stand(p.object, thing.s, thing.x, thing.happy ? 0.4 * Math.abs(Math.sin(now * 8)) : 0, Math.atan2(ride.x - thing.x, thing.s < ride.s ? 1 : -1)); wave(p, thing.happy, now); },
     soup({ thing, object, parts }, ride, now) {
@@ -280,7 +281,7 @@ export function makeWorld({ light: easy = false } = {}) {
     while (props.length < ride.things.length) add(ride.things[props.length]); // came along on the way
     for (const p of props) {
       const { thing, object } = p, d = thing.s - ride.s; object.visible = d > -44 && d < 78 && !thing.on && !thing.gone; if (p.track) p.track.visible = d > -60 && d < 90; if (!object.visible) continue;
-      const moved = thing.x - p.x; p.x = thing.x; for (const blob of p.blobs) blob.visible = !shadows; (POSE[thing.kind] ?? flat)(p, ride, now, moved);
+      for (const blob of p.blobs) blob.visible = !shadows; (POSE[thing.kind] ?? flat)(p, ride, now, seconds);
     }
     for (const bag of loose) {
       if (bag.still) continue; const low = bag.object.position.length(), floor = PLANET + ground(ride.s) + 0.2, down = bag.object.position.clone().normalize();

@@ -1,6 +1,8 @@
 // Which card stands on the screen (D-053). There is one place for all of them, and who spoke last used to win: that is how a puddle hid a
 // crossing. Now what has to be known stands there by itself, for as long as it is so, and news only goes over it for a moment. No words and no page in here.
 
+import { hears, teaches } from "./rules.js";
+
 const FOR = { won: 1.4, lost: 1.4, gift: 2.2, phone: 2.6, rescue: 2.8, way: 3.2 }; // seconds
 const FALL = ["phone", "mended"]; // what a fall asks for: the only news that may stand before the card of a crossing
 
@@ -8,8 +10,8 @@ const FALL = ["phone", "mended"]; // what a fall asks for: the only news that ma
 export function asks(ride) {
   if (ride.tape) return { what: "tape", look: "lesson" };
   if (ride.asked && !ride.took) return { what: "fork", fork: ride.fork, look: "lesson" };
-  if (ride.lesson && !ride.asked) return { what: "lesson", lesson: ride.lesson.what === "aim" && ride.lesson.side > 0 ? "other" : ride.lesson.what, look: "lesson" }; // it waits until the crossing is behind you (D-055)
-  return ride.act ? { what: "act", act: ride.act.what, kind: ride.act.kind, from: ride.act.from, look: "" } : null;
+  if (ride.lesson && teaches(ride)) return { what: "lesson", lesson: ride.lesson.what === "aim" && ride.lesson.side > 0 ? "other" : ride.lesson.what, look: "lesson" }; // it waits until the crossing is behind you (D-055), and the tunnel (D-056)
+  return ride.act && (ride.act.what !== "gift" || hears(ride)) ? { what: "act", act: ride.act.what, kind: ride.act.kind, from: ride.act.from, look: "" } : null;
 }
 
 /** What is new, or null: nothing that needs a card. */

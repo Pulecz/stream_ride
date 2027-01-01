@@ -1,7 +1,7 @@
 
 // PLACEHOLDER tones, made in code. People make the real sounds (D-018). M turns them off.
-export function makeSound() {
-  let air = null, out = null, noise = null, quiet = false;
+export function makeSound(quiet = false) {
+  let air = null, out = null, noise = null;
   const start = () => { // a browser lets a page sound only after a hand did something
     if (air) { air.resume?.(); return; }
     const Air = globalThis.AudioContext ?? globalThis.webkitAudioContext; if (!Air) return;
@@ -40,6 +40,6 @@ export function makeSound() {
     "dead air": () => rush(3000, 0.3, 0.2), back: () => tone(500, 1000, 0.15, 0.15),
     over: (e) => { if (e.why === "arrived") for (let i = 0; i < 9; i++) { tone(500, 1400, 0.3, 0.05, "sine", 0.5 * i); rush(900 + 200 * (i % 3), 0.5, 0.5, 0.3 + 0.5 * i); } (e.why === "arrived" ? [523, 659, 784, 1047] : [392, 330, 262]).forEach((f, i) => tone(f, f, 0.3, 0.22, "triangle", i * 0.14)); },
   };
-  return { start, hear: (event) => play[event.type]?.(event), stop: () => air?.suspend?.(), toggle: () => { quiet = !quiet; if (out) out.gain.value = quiet ? 0 : 0.35; return quiet; } };
+  return { start, hear: (event) => play[event.type]?.(event), stop: () => air?.suspend?.(), toggle: () => { quiet = !quiet; if (out) out.gain.value = quiet ? 0 : 0.35; return quiet; }, get quiet() { return quiet; } };
 }
 

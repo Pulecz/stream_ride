@@ -4,8 +4,9 @@ import { availableParallelism } from "node:os";
 import { test } from "node:test";
 import { Worker } from "node:worker_threads";
 import { gallop, hammer, metronome, monkey, person } from "./bots.js";
-import { makeCards } from "./cards.js";
-import { ACTS, AIM, aimAt, another, bend, BATTERY, bendTo, clock, CRASH, DISH, FLAGS, FORKS, goOn, guide, HEDGE, inFork, laneOf, LEVELS, middle, pathOf, reach, second, EASY, EVENTS, ground, inFrame, isLive, LENGTH, TRUCK, LESSONS, look, newRide, phone, phoneOf, PHONES, place, PLANET, RESCUE, RIDE, riderThing, ROAD, score, step, STEP, TAPE, thingPoint, time, TRAIN, VOICE } from "./rules.js";
+import { asks, makeCards } from "./cards.js";
+import { gait, rests } from "./gait.js";
+import { ACTS, AIM, aimAt, another, bend, BATTERY, bendTo, clock, CRASH, DISH, FLAGS, FORKS, goOn, guide, hears, HEDGE, inFork, laneOf, LEVELS, middle, pathOf, reach, second, EASY, EVENTS, ground, inFrame, isLive, LENGTH, TRUCK, LESSONS, look, newRide, phone, phoneOf, PHONES, place, PLANET, RESCUE, RIDE, riderThing, ROAD, roadOf, score, step, STEP, TAPE, thingPoint, time, TRAIN, TUNNEL, VOICE } from "./rules.js";
 
 const state = (ride) => JSON.stringify({ ...ride, events: [] });
 const none = { pushes: [], yaw: 0, pitch: 0 };
@@ -83,8 +84,8 @@ test("E2, L1 who never films loses the stream, on 300 of 300 on every level, als
   for (const kind of NEVER) for (const eyes of [kind, `${kind} normal`, `${kind} hard`]) { t.diagnostic(`${eyes}: arrived ${count(played[eyes], "arrived")} of ${RIDES}, the longest came ${Math.round(Math.max(...played[eyes].map((ride) => ride.s)))} of ${Math.round(LENGTH)} m`); assert.equal(count(played[eyes], "arrived"), 0, eyes); }
 });
 
-test("L1 three levels: a rider like the owner gets round on so many of 300, without a checkpoint, and a good one on hard too", (t) => {
-  for (const [level, least, most] of [["normal", 120, 165], ["hard", 30, 75]]) {
+test("L1, N9 three levels: a rider like the owner gets round on so many of 300, without a checkpoint, and a good one on hard too", (t) => {
+  for (const [level, least, most] of [["normal", 120, 165], ["hard", 80, 115]]) {
     const kind = "hand", rides = played[`${kind} ${level}`], arrived = count(rides, "arrived"), soon = rides.filter((ride) => ride.over !== "arrived" && ride.s < 200).length;
     t.diagnostic(`${kind} ${level}: ${arrived} of ${RIDES} arrive, ${soon} end before 200 m`); assert.ok(arrived >= least && arrived <= most, `${kind} ${level}: ${arrived}`);
   }
@@ -229,6 +230,14 @@ test("two pushes on one side make a curve to that side", () => {
   }
 });
 
+test("somebody right in front of the phone hides what is behind them, and from the safe road nobody films the band", () => {
+  const ride = newRide(12), put = (kind, ahead, aside) => ({ kind, s: ride.s + ahead, x: ride.x + aside, fresh: 1 }); ride.s = 300; ride.x = bend(300); ride.v = 5; const far = put("fan", 12, 0.6), to = aimAt(ride, thingPoint(far)); ride.yaw = to.yaw; ride.pitch = to.pitch;
+  const good = (...others) => { ride.things = [far, ...others]; return look(ride, far, phone(ride)).good; }, alone = good(); assert.ok(alone > 0);
+  assert.equal(good(put("fan", 0.9, -0.4)), 0); assert.equal(good(put("fan", 4, -1.5)), alone, "one a few metres away only what is straight behind"); assert.equal(good(put("fan", 6, 0.3)), 0);
+  const s = (FORKS[2].from + FORKS[2].to) / 2, band = { kind: "band", road: 2, s: s + 18, x: second(s + 18) - 4.3, fresh: 1 }; ride.things = [band]; ride.fork = 2;
+  for (const [way, x, seen] of [[2, second(s), true], [1, bend(s), false]]) { Object.assign(ride, { s, x, way }); Object.assign(ride, aimAt(ride, thingPoint(band))); assert.equal(look(ride, band, phone(ride)).good > 0, seen, `way ${way}`); }
+});
+
 test("only what is in the picture counts, near and in the middle more, and nothing without signal or battery", () => {
   const ride = newRide(5), goat = { kind: "goat", s: 5, x: ride.x, fresh: 1 }; ride.s = 0;
   const seen = (yaw, s = 5) => { ride.yaw = yaw; return inFrame(phone(ride), thingPoint({ ...goat, s }), 0.55).good; };
@@ -360,6 +369,49 @@ test("N3 the aim is held for two seconds on each side, and no lesson stands over
 test("N3 learning once more brings no more viewers", (t) => {
   const mean = (taught) => { let sum = 0; for (let seed = 1; seed <= 80; seed++) { const ride = newRide(seed, taught, "normal"), hands = person(ride, seed, "both"); while (!ride.over && ride.s < TRUCKS.from) { step(ride, hands()); ride.events.length = 0; } sum += ride.viewers / 80; } return sum; };
   const knows = mean(true), learns = mean(false); t.diagnostic(`80 rides on normal, viewers before the first crossing: ${knows.toFixed(0)} for who knows it, ${learns.toFixed(0)} for who is taught`); assert.ok(learns < 1.06 * knows && learns > 0.8 * knows);
+});
+
+test("N7 a goat shakes once when it has crossed the road, and otherwise no goat and no sheep turns round more than once within a second, on a screen of any speed", (t) => {
+  const screens = [60, 90, 100, 144, 165, 240, "a busy 165"], most = Object.fromEntries(screens.map((hz) => [hz, 0])), lasts = (hz, n) => (hz > 0 ? 1 / hz : n % 4 ? 1 / 165 : 1 / 40), shaken = []; let seconds = 0, turns = 0, across = 0, round = 0;
+  for (let n = 0; n < 48; n++) {
+    const ride = newRide(n + 1, n % 2 > 0, "normal"), hands = person(ride, n + 1, n % 4 < 2 ? "both" : "hand"), seen = new Map(), sides = new Set();
+    while (!ride.over && time(ride) < 100) {
+      step(ride, hands()); ride.events.length = 0; if (ride.lesson?.what === "aim") sides.add(Math.sign(ride.things[0].x - ride.x));
+      for (const o of ride.things) {
+        if (!["goat", "sheep"].includes(o.kind) || o.gone || o.on || o.s < ride.s - 2 || o.s > ride.s + 20) continue; seconds += STEP;
+        const rest = rests(o, ride), it = seen.get(o) ?? { on: screens.map((hz) => ({ hz, owed: 0, pictures: 0, walk: gait(rest), low: rest, high: rest, at: [], shakes: 0, way: 0, going: -9 })) }; seen.set(o, it);
+        for (const on of it.on) {
+          on.owed += STEP; while (on.owed >= lasts(on.hz, on.pictures)) { const long = lasts(on.hz, on.pictures); on.owed -= long; on.pictures += 1; on.walk.tell(o, long, rest); }
+          const { turn } = on.walk; on.low = Math.min(on.low, turn); on.high = Math.max(on.high, turn); const way = turn - on.low > 1 ? 1 : on.high - turn > 1 ? -1 : 0; if (!way) continue;
+          on.low = on.high = turn; const now = time(ride), more = way !== on.way || now - on.going > 0.5; on.way = way; on.going = now; if (!more) continue; // a long way round counts once, there and back counts twice
+          if (on.walk.shaking()) { on.shakes += 1; continue; } on.at = [...on.at.filter((then) => now - then < 1), now]; most[on.hz] = Math.max(most[on.hz], on.at.length); turns += 1 / screens.length;
+        }
+      }
+    }
+    for (const [o, it] of seen) if (o.there) { across += 1; for (const on of it.on) if (on.walk.shook > 1.2) shaken.push(on.shakes); } round += sides.size > 1;
+  }
+  t.diagnostic(`${seconds.toFixed(0)} s of goats and sheep at ${screens.join(", ")} pictures a second: turns round ${(turns / seconds).toFixed(2)} times a second, within one at most ${screens.map((hz) => most[hz]).join(", ")}; ${across} crossed the road and shook ${Math.min(...shaken)} to ${Math.max(...shaken)} times; ${round} of 24 ran round the rider`);
+  for (const hz of screens) assert.ok(most[hz] <= 1, `${hz}: ${most[hz]} times round within a second`); assert.ok(across > 5 && shaken.length > 20 && Math.min(...shaken) >= 2 && Math.max(...shaken) <= 3); assert.equal(round, 24);
+});
+
+test("N8 from one end of the tunnel to the other, and wherever no signal comes through, nobody hears or sees the rider", (t) => {
+  for (const kind of ["hand", "hand normal", "hand hard", "both hard", "wild", "danger"]) {
+    const sum = {}; for (const { unseen } of played[kind]) for (const k in unseen) sum[k] = (sum[k] ?? 0) + unseen[k];
+    t.diagnostic(`${kind}: ${sum.seconds.toFixed(0)} s without a signal in ${RIDES} rides, ${sum.falls} falls and ${sum.mends} repairs there; heard for ${sum.heard.toFixed(1)} s, brought ${sum.brought.toFixed(2)} viewers, ${sum.answered} answers, ${sum.lost} steps in which something ran out`);
+    assert.ok(sum.seconds > 300 && sum.falls > 0, kind); assert.equal(sum.heard, 0); assert.equal(sum.answered, 0); assert.ok(sum.brought < 1 && sum.lost < 10, kind); // the dish may find its satellite and lose it again within one step
+  }
+});
+
+test("N8 without a signal nobody is answered, and what the chat waits for is still there afterwards", () => {
+  const dark = () => { const ride = quiet(3); ride.s = (TUNNEL.from + TUNNEL.to) / 2; ride.x = middle(ride, ride.s); ride.v = 4; ride.interest = 1; assert.equal(hears(ride), false); return ride; }, leaves = (ride) => { ride.s = TUNNEL.to + 6; ride.x = middle(ride, ride.s); step(ride, none); assert.equal(hears(ride), true); ride.events.length = 0; };
+  const run = (ride, hands, seconds) => { const all = []; for (let i = 0; i < seconds / STEP; i++) { ride.s = (TUNNEL.from + TUNNEL.to) / 2; ride.x = middle(ride, ride.s); ride.lean = ride.leanTo = 0; step(ride, { ...none, voice: i === 60, ...hands }); all.push(...ride.events.splice(0)); } return all; };
+  const cheeky = dark(); cheeky.cheek = 2; const said = run(cheeky, {}, 5), scream = said.find((e) => e.type === "scream");
+  assert.ok(scream && !scream.cheeky, "a scream is only a scream"); assert.equal(cheeky.cheek, 2); assert.equal(cheeky.earned.scream, 0); leaves(cheeky); step(cheeky, { ...none, voice: true }); assert.ok(cheeky.events.find((e) => e.type === "scream").cheeky && cheeky.earned.scream > 0, "answered when they hear it");
+  for (const where of ["act", "also"]) {
+    const ride = dark(); ride[where] = { what: "gift", at: 1, from: 0 }; const all = run(ride, {}, ACTS.gift + 2);
+    assert.ok(!all.some((e) => e.type === "thanks" || e.type === "act over"), `${where}: neither thanked for nor lost`); assert.equal(ride[where].at, 1); assert.equal(asks(ride)?.act, undefined, "and no card asks for it"); leaves(ride); step(ride, { ...none, voice: true }); assert.ok(ride.events.some((e) => e.type === "thanks"));
+  }
+  for (const what of ["thanks", "scream"]) { const ride = dark(); ride.asked = false; ride.lessons = [what]; ride.lesson = { what, held: 0, age: 0, moved: 0, side: -1 }; run(ride, {}, 3); assert.deepEqual(ride.lessons, [what], "a lesson waits too"); assert.equal(asks(ride), null); }
 });
 
 test("K3 a bowl eaten anywhere stops nothing: what is due begins, and the yeti comes", (t) => {

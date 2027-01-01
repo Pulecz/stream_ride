@@ -1,6 +1,6 @@
 
 // Players without eyes, for the bar (README, C1 to C5) and for the pictures of the page test.
-import { aimAt, alongTo, bend, FORKS, guide, lineOf, middle, random, second, RIDE, riderThing, STEP, sunHeight, sunPoint, thingPoint, TRAIN, VALUE } from "./rules.js";
+import { aimAt, alongTo, bend, FORKS, guide, hears, lineOf, middle, random, second, RIDE, riderThing, STEP, sunHeight, sunPoint, thingPoint, TRAIN, VALUE } from "./rules.js";
 
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 
@@ -127,7 +127,7 @@ export function person(ride, seed, eyes = "both") {
     }
     let voice = false;
     if (talks) { // late by half a second, and never while something is near
-      const asks = ride.act?.what === "gift" ? "gift" : ride.cheek > 0 && ride.throat > 0.55 && !danger && !ride.crash && !ride.tape ? "cheek" : ride.rider && ride.rider.fresh < 0.4 ? "rider" : null;
+      const hear = hears(ride), asks = hear && ride.act?.what === "gift" ? "gift" : hear && ride.cheek > 0 && ride.throat > 0.55 && !danger && !ride.crash && !ride.tape ? "cheek" : ride.rider && ride.rider.fresh < 0.4 ? "rider" : null;
       if (asks !== heard) { heard = asks; speak = 0.45 + 0.35 * chance(); }
       else if (asks && (speak -= STEP) <= 0) { voice = true; speak = 1; }
     }

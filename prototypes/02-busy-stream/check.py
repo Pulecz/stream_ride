@@ -22,6 +22,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 from pathlib import Path
 from urllib.parse import urljoin
 
@@ -48,6 +49,7 @@ POLICY = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsa
 AT_ONCE = 3  # browsers; all of them at once took 12 GB and every processor, and the PC has other work too
 SEED = 7  # the bot gets round with it, see rules.test.js
 SEEDS = (3, 7, 12, 21)  # whose best moments are looked at (F1)
+DRAWN = """([screen, name]) => { const button = document.querySelector(`#${screen} .${name}`), { quality, state } = streamRide; return { state, says: button.textContent.trim(), crossed: button.classList.contains("off"), level: quality.level, shadows: quality.shadows, drawing: localStorage.getItem("stream-ride.drawing"), quiet: localStorage.getItem("stream-ride.quiet") }; }"""
 STATE = """() => { const g = streamRide, r = g.ride, d = document, box = (id) => { const e = d.getElementById(id), b = e.getBoundingClientRect(); return !b.width || getComputedStyle(e).visibility === "hidden" ? null : [b.left, b.top, b.right, b.bottom].map(Math.round); };
   return { state: g.state, brake: g.hands.now.brake, stands: r.still > 0, v: r.v, paused: g.paused, steps: r.steps, act: r.act?.what, owed: r.owed, s: r.s, x: r.x, yaw: g.hands.now.yaw, pitch: g.hands.now.pitch, pushes: r.pushes, voices: g.log?.voices, kind: d.body.dataset.kind, language: d.documentElement.lang, down: r.crash !== null, viewers: r.viewers, most: r.most, falls: r.falls.length, over: r.over, ride: g.log?.ride, heard: g.log?.pushes.length, device: g.hands.now.device,
     lesson: r.lesson?.what, lessons: r.lessons.length, chat: d.querySelectorAll("#chat li").length, trouble: d.getElementById("trouble").hidden ? "" : d.getElementById("trouble").textContent, inner: [innerWidth, innerHeight],
@@ -205,10 +207,19 @@ class Chromium:
         road = await page.evaluate("() => streamRide.ride.seed")
         await self.chooses(page, "end", "hard", phone, f"{where}-end")
         looks_right(await page.evaluate(STATE), f"{where}-end on hard")
+        await self.settings(page, "end", phone, f"{where}-end")
+        await self.shot(page, f"{where}-settings")
         await page.evaluate("() => document.getElementById('again').click()")
         await page.wait_for_function("() => streamRide.state === \"ride\" && streamRide.log.ride === 2")
         now = await page.evaluate("async () => { const R = await import('./rules.js'), r = streamRide.ride; return [r.seed, r.level, streamRide.log.difficulty, r.things.length > R.newRide(r.seed, true, 'easy').things.length]; }")
         must(now == [road, "hard", "hard", True], f"{where}: after hard was chosen the ride is {now}")
+        kept = await page.evaluate("() => [streamRide.log.graphics, streamRide.quality.level, !document.getElementById('muted').hidden]")
+        must(kept == ["low", 5 if phone else 6, True], f"{where}: a ride with Low and without sound has {kept}")
+        if phone:  # the letter was typed, so it thinks of keys now
+            await page.evaluate("() => { streamRide.hands.now.device = \"touch\"; dispatchEvent(new Event(\"resize\")); }")
+            await page.evaluate(FRAMES)
+        looks_right(await page.evaluate(STATE), f"{where} without sound")
+        await self.shot(page, f"{where}-muted")
         await page.context.close()
 
     async def chooses(self, page, screen: str, level: str, thumbs: bool, where: str) -> None:
@@ -217,6 +228,20 @@ class Chromium:
         await (button.tap() if thumbs else button.click())
         now = await page.evaluate("(screen) => [streamRide.state, [...document.querySelectorAll(`#${screen} [data-level]`)].filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.dataset.level), document.getElementById('level').textContent !== '']", screen)
         must(now == [screen, [level], True], f"{where}: {level} was pressed, and now it is {now}")
+
+    async def settings(self, page, screen: str, thumbs: bool, where: str) -> None:
+        """N10: each press changes how much is drawn or whether there is sound, says so, and starts nothing. Ends with Low and no sound."""
+        seen = []
+        for name, times in (("drawing", 4), ("sound", 3)):
+            button = page.locator(f"#{screen} .{name}")
+            for _ in range(times):
+                await (button.tap() if thumbs else button.click())
+                seen.append(await page.evaluate(DRAWN, [screen, name]))
+                looks_right(await page.evaluate(STATE), f"{where} {seen[-1]}")
+        least = 5 if thumbs else 6
+        must([(one["state"], one["drawing"], one["level"], one["shadows"]) for one in seen[:4]] == [(screen, "low", least, False), (screen, "high", 0, True), (screen, "auto", 0, True), (screen, "low", least, False)], f"{where}: {seen[:4]}")
+        must([(one["state"], one["quiet"], one["crossed"]) for one in seen[4:]] == [(screen, "yes", True), (screen, "no", False), (screen, "yes", True)], f"{where}: {seen[4:]}")
+        must(len({one["says"] for one in seen}) == 5, f"{where}: says {[one['says'] for one in seen]}")
 
     async def start(self, device: str) -> None:
         """The page knows what it runs on, fits in both languages, and changes when other hands are used."""
@@ -244,6 +269,15 @@ class Chromium:
         await page.reload()
         await page.wait_for_function("() => globalThis.streamRide?.state")
         must(await page.evaluate("() => document.querySelector('#start [aria-checked=true]').dataset.level") == "normal", f"{where}: forgot the level")
+        await self.settings(page, "start", thumbs, where)
+        await self.shot(page, f"settings-{device}")
+        await page.reload()
+        await page.wait_for_function("() => globalThis.streamRide?.state")
+        kept = [await page.evaluate(DRAWN, ["start", name]) for name in ("drawing", "sound")]
+        must(kept[0]["level"] == (5 if thumbs else 6) and not kept[0]["shadows"] and kept[1]["crossed"], f"{where}: forgot graphics or sound, {kept}")
+        for name, times in (("drawing", 2), ("sound", 1)):  # Auto and sound again
+            for _ in range(times):
+                await page.evaluate("(name) => document.querySelector(`#start .${name}`).click()", name)
         if not thumbs:
             await page.keyboard.press("Digit3")
             must(await page.evaluate("() => [streamRide.state, document.querySelector('#start [aria-checked=true]').dataset.level]") == ["start", "hard"], f"{where}: the key 3 does not choose hard")
@@ -388,6 +422,11 @@ class Chromium:
             await page.evaluate("() => { streamRide.hold = false; }")
         await page.wait_for_function("() => !streamRide.ride.crash")
         must((await page.evaluate("() => document.querySelectorAll(\"#cracks .on\").length")) == 3, f"{where}: the screen did not crack")
+        for metres, heard in ((400, True), (426.5, False), (465, False)):  # N8: in the tunnel nobody sees it, not even at its ends
+            before = await page.evaluate("async (s) => { const { bend } = await import(\"./rules.js\"), r = streamRide.ride; r.acts = []; r.act = r.crash = r.tape = null; r.nextCheek = 1e9; r.cheek = 0; r.rescued = 1; r.cracks = 0; r.battery = 2.5; r.viewers = 300; for (const o of r.things) o.gone = o.passed = true; r.s = s; r.x = bend(s); r.safe = 0; r.lean = 1.2; r.v = 3; const list = document.getElementById(\"chat\"); list.replaceChildren(); globalThis.lines = 0; (globalThis.counts ??= new MutationObserver((all) => { for (const one of all) globalThis.lines += one.addedNodes.length; })).observe(list, { childList: true }); return r.falls.length; }", metres)
+            await page.wait_for_function("(n) => streamRide.ride.falls.length > n && !streamRide.ride.crash && streamRide.ride.tape", arg=before)
+            lines, paid = await page.evaluate("() => [globalThis.lines, streamRide.ride.falls.at(-1).s]")
+            must((lines > 0) == heard, f"{where}: after a fall at {paid} m the chat says {lines} lines")
         await page.context.close()
 
     async def fork(self, device: str, n: int) -> None:
@@ -540,6 +579,18 @@ class Chromium:
         must(now["heard"] == 8 and now["s"] > 3 and now["yaw"] > 0.5 , f"{where}: did not ride {now}")
         looks_right(now, where)
         await self.shot(page, "chromium-keys")
+        said = "() => document.getElementById('muted').hidden ? '' : document.getElementById('muted').textContent"
+        must(await page.evaluate(said) == "", f"{where}: says something about the sound before anybody asked")
+        await page.keyboard.down("KeyM")
+        await page.keyboard.down("KeyM")  # held down: the browser sends it again and again
+        await page.keyboard.up("KeyM")
+        off = await page.evaluate(said)
+        looks_right(await page.evaluate(STATE), f"{where} without sound")
+        await self.shot(page, "chromium-muted")
+        await page.keyboard.press("KeyM")
+        on = await page.evaluate(said)
+        must("Off" in off and "On" in on, f"{where}: M says {off!r}, then {on!r}")
+        await page.wait_for_function("() => document.getElementById('muted').hidden")
         await page.keyboard.down("KeyS")
         await page.wait_for_function("() => streamRide.hands.now.brake && document.getElementById('brake').classList.contains('down')")
         await page.keyboard.press("KeyA")  # pedals and aim go on while the brake is held
@@ -842,6 +893,7 @@ class Chromium:
             await press("#send")
             await page.wait_for_function("(old) => document.getElementById('answer').textContent !== old", arg="")
             nothing = await page.locator("#answer").text_content()
+            loud = await page.evaluate(DRAWN, ["end", "sound"])
             wrote = "A sad mad goat DAMNS me, and Space  too."
             await press("#letter")
             await page.keyboard.type(wrote)
@@ -851,6 +903,7 @@ class Chromium:
             await page.evaluate(FRAMES)
             now = await page.evaluate(STATE)
             must(now["state"] == "end" and now["ride"] == 1, f"{where}: a letter started a ride {now['state']} {now['ride']}")
+            must(await page.evaluate(DRAWN, ["end", "sound"]) == loud, f"{where}: an m in a letter turned the sound off")
             wrote += "\nn"
             must(await page.locator("#letter").input_value() == wrote, f"{where}: the box holds {await page.locator('#letter').input_value()!r}")
             for mode in ("full", "many", "gone"):
@@ -1139,7 +1192,8 @@ async def chromium(part: str, link: str) -> None:
             jobs = CHROMIUM[part](each)
             for result in await asyncio.gather(*jobs, return_exceptions=True):
                 if isinstance(result, Exception):
-                    must(False, f"{part}: {type(result).__name__} {result}")
+                    at = [f"{step.name} {step.lineno}" for step in traceback.extract_tb(result.__traceback__) if step.filename == __file__]
+                    must(False, f"{part}: {type(result).__name__} {result}, in {at}")
             for page, where in list(each.open.items()):  # whoever failed left its page open: say what it was doing
                 must(False, f"{where}: stopped at {await page.evaluate(STATE)}")
             if part == "hands":

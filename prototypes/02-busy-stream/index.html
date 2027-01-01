@@ -13,6 +13,7 @@
 <canvas id="picture"></canvas>
 <div id="stream" aria-live="off">
   <p id="viewers"><span id="live"></span> <b id="count">100</b> <span data-word="watching"></span></p>
+  <p id="muted" hidden></p>
   <ol id="chat"></ol>
 </div>
 <div id="act" hidden><p id="ask"></p><p id="todo"></p><i id="clock"></i><i id="held"></i></div>
@@ -38,7 +39,8 @@
   <p class="small" id="level"></p>
   <p id="ready"></p>
   <p class="small"><span id="help"></span> <button id="teach" class="quiet" type="button" hidden><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.6c.2-3.6 5.6-3.4 5.4 0-.1 2-2.7 2-2.7 4.2M12 17v.1"/></svg><span data-word="teach"></span></button></p>
-  <p class="small"><span data-word="placeholder"></span> <button class="language" type="button"><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><span></span></button></p>
+  <p class="small" data-word="placeholder"></p>
+  <p class="small" id="corner"><button class="language" type="button"><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><span></span></button><button class="quiet drawing" type="button"><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM9 21h6M12 17v4"/></svg><span></span></button><button class="quiet sound" type="button"><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h4l5 4.5V5L8 9.5z"/><path class="waves" d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="cross" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg><span></span></button></p>
 </section>
 <section id="end">
   <div id="told">
@@ -50,7 +52,7 @@
     <p id="next"><button id="goOn" type="button" hidden></button><button id="again" type="button" data-word="again"></button><button id="another" type="button" data-word="another"></button></p>
     <p class="small" id="how"></p>
     <textarea id="text" rows="3" readonly hidden></textarea>
-    <p class="small" id="more"><button id="share" class="quiet" type="button"><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="5.5" r="2.6"/><circle cx="18" cy="18.5" r="2.6"/><path d="M8.4 10.8 15.6 6.8M8.4 13.2l7.2 4"/></svg><span></span></button><button id="today" class="quiet" type="button"><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><span data-word="today"></span></button><button id="feedback" class="quiet" type="button" hidden><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-5 4v-4H4zM8 9h8M8 12h5"/></svg><span></span></button><button class="language" type="button"><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><span></span></button></p>
+    <p class="small" id="more"><button id="share" class="quiet" type="button"><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="5.5" r="2.6"/><circle cx="18" cy="18.5" r="2.6"/><path d="M8.4 10.8 15.6 6.8M8.4 13.2l7.2 4"/></svg><span></span></button><button id="today" class="quiet" type="button"><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><span data-word="today"></span></button><button id="feedback" class="quiet" type="button" hidden><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-5 4v-4H4zM8 9h8M8 12h5"/></svg><span></span></button><button class="language" type="button"><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><span></span></button><button class="quiet drawing" type="button"><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM9 21h6M12 17v4"/></svg><span></span></button><button class="quiet sound" type="button"><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h4l5 4.5V5L8 9.5z"/><path class="waves" d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="cross" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg><span></span></button></p>
     <p class="small" id="links"><a id="news" data-word="news" target="_blank" rel="noopener"></a><a id="made" data-word="made" target="_blank" rel="noopener"></a><a id="wiki" data-word="wiki" target="_blank" rel="noopener"></a><a id="source" data-word="source" target="_blank" rel="noopener"></a></p>
   </div>
   <div id="kept">

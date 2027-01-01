@@ -2,7 +2,7 @@
 import { parentPort } from "node:worker_threads";
 import { person } from "./bots.js";
 import { makeCards } from "./cards.js";
-import { ACTS, EASY, filmed, FORKS, free, goOn, isLive, LEVELS, newRide, phoneOf, score, STEP, step, time } from "./rules.js";
+import { ACTS, EASY, filmed, FORKS, free, goOn, hears, isLive, LEVELS, newRide, phoneOf, score, STEP, step, time, TUNNEL } from "./rules.js";
 
 // What is played: how somebody rides, then perhaps a level, then perhaps "again" for twelve new streams from the last flag (K2): "hand left normal again"
 /** Seeds from to to - 1. rides: how each ended; firsts: with new streams, how the first stream of each ended, which is the same ride without them. */
@@ -10,10 +10,14 @@ function play({ kind, from, to }) {
   const rides = [], firsts = [], many = kind.endsWith(" again") ? 12 : 0, words = kind.replace(" again", "").split(" "), level = words.at(-1) in LEVELS ? words.pop() : "easy", eyes = words.join(" ");
   const brought = (ride) => filmed(ride) + Object.values(ride.earned).reduce((sum, n) => sum + n, 0);
   for (let seed = from; seed < to; seed++) {
-    let ride = newRide(seed, true, level), hands = person(ride, seed, eyes === "eats" ? "danger" : eyes), eats = eyes === "eats" ? EASY + 20 + ((seed * 37) % 560) : Infinity; let since = null, waits = 0, twice = 0, early = 0, dark = 0, rescues = 0, flat = false, without = 0, taping = false, slips = 0, mends = 0, at = 0, sign = null; const off = [], forks = [], cards = makeCards(); // forks: what each crossing was like (L2, L3)
-    const told = () => ({ seed, waits, again: ride.again, over: ride.over, s: ride.s, viewers: ride.viewers, seconds: time(ride), score: score(ride), falls: ride.falls, happened: ride.happened, twice, early, dark, without, off, slips, mends, forks, ways: ride.ways, repairs: ride.repairs, loose: ride.loose, tape: ride.filmed.tape, rescues, rescued: ride.rescued, phone: phoneOf(ride), battery: ride.battery });
+    let ride = newRide(seed, true, level), hands = person(ride, seed, eyes === "eats" ? "danger" : eyes), eats = eyes === "eats" ? EASY + 20 + ((seed * 37) % 560) : Infinity; let since = null, waits = 0, twice = 0, early = 0, dark = 0, rescues = 0, flat = false, without = 0, taping = false, slips = 0, mends = 0, at = 0, sign = null; const unseen = { seconds: 0, heard: 0, falls: 0, mends: 0, brought: 0, answered: 0, lost: 0 }, off = [], forks = [], cards = makeCards(); // forks: what each crossing was like (L2, L3)
+    const told = () => ({ seed, unseen, waits, again: ride.again, over: ride.over, s: ride.s, viewers: ride.viewers, seconds: time(ride), score: score(ride), falls: ride.falls, happened: ride.happened, twice, early, dark, without, off, slips, mends, forks, ways: ride.ways, repairs: ride.repairs, loose: ride.loose, tape: ride.filmed.tape, rescues, rescued: ride.rescued, phone: phoneOf(ride), battery: ride.battery });
     while (!ride.over) {
-      const before = ride.act, watched = ride.viewers, n = ride.fork, fork = FORKS[n], here = forks[n]; step(ride, hands());
+      const before = ride.act, watched = ride.viewers, n = ride.fork, fork = FORKS[n], here = forks[n], inside = () => ride.s >= TUNNEL.from && ride.s <= TUNNEL.to, hidden = inside() || !hears(ride), had = brought(ride), cheek = ride.cheek; step(ride, hands());
+      if (hidden && (inside() || !hears(ride))) { // nobody hears or sees this (N8)
+        unseen.seconds += STEP; if (hears(ride)) unseen.heard += STEP; unseen.brought += brought(ride) - had; if (ride.cheek < cheek) unseen.lost += 1;
+        for (const { type, what, off: called, cheeky } of ride.events) { if (type === "fall") unseen.falls += 1; if (type === "mended") unseen.mends += 1; if (type === "thanks" || cheeky) unseen.answered += 1; if (type === "act over" && what === "gift" && !called) unseen.lost += 1; }
+      }
       for (const event of ride.events) {
         cards.hear(event, ride, time(ride)); if (event.type === "fork") sign = { at: time(ride), shown: 0, over: {}, fell: false }; if (event.type === "fall" && sign) sign.fell = true;
         if (event.type === "way") { const { at: from, ...more } = sign ?? {}; forks[n] = { way: event.way, ...more, s: ride.s, brought: brought(ride), falls: 0, seconds: time(ride), trucks: 0 }; sign = null; }

@@ -255,10 +255,21 @@ In a browser Godot needs 39.5 MB for the engine alone, 10.1 MB compressed (templ
 - **Length:** 848 m, so that what happens has room before each crossing. The flags of 7.12 stand at 100, 294, 476 and 628 metres
   now: behind the lesson, behind the trucks, behind the tunnel and behind the wild way.
 - **A truck is worth half as much from the safe road.** Otherwise the safe road brought more viewers than the one beside them.
+- **From the safe road nobody films the band:** it plays behind stalls and bushes. People and bowls on the other road stick out
+  above them and can be filmed.
+- **People in the market street step out faster** than elsewhere, 1.2 metres a second instead of 0.75. After D-056 the left way
+  was a little too easy.
 - **The aim is learnt on both sides** (D-055). The goat walks on the left until the phone has held it for two seconds, then runs
   round to the right for two more, with a bar that fills. Its picture is worth an eighth, or learning again would bring the best
   scores. From the sign of a crossing to its end a lesson waits. Nobody leaves while somebody learns, up to the first crossing.
 - **"Show me how"** on the start screen teaches once more, for whoever has learnt it on this device already.
+- **Without a signal nobody hears or sees the rider** (D-056): in the whole tunnel, on the wild way without the satellite, with
+  empty banks. No line in the chat, no viewers for anything, and what somebody waits for waits on. One viewer may still throw a
+  bank. In the tunnel only three quarters of those leave who would leave elsewhere, since it is 7 metres longer for the phone.
+- **Animals turn by where they went in the last tenth of a second,** never by what moved since the last picture, and only so
+  fast. A goat behind the road shakes once, then looks at the rider. Every third goat sets out early enough to be seen doing it.
+- **Graphics** (D-058) are Auto, Low or High, sound is on or off, both by a button on both screens, both remembered. The buttons
+  stand in the corner of the start screen, since a tap in its middle starts the ride. Auto takes nothing back during a ride.
 - **Feedback** (D-054) is a button in every copy: a program on the site, a form on GitHub, a file on the PC of whoever makes the
   game. "Challenge a friend" opens the share menu on a phone; elsewhere it copies the text and shows it.
 

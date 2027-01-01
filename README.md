@@ -36,8 +36,9 @@ make play-phone    # for a phone in the same home network, prints a QR code
 | easy, normal, hard, before or after a ride | `1`, `2`, `3` | cross, left and right | the three buttons |
 | after the end: go on from the last flag, not on hard | space | lower button | the large yellow button |
 
-After a fall the two pedals wind the duct tape. `M` turns the sound off. After the end `R` starts the same road from the
-beginning and `N` another one.
+After a fall the two pedals wind the duct tape. `M` turns the sound off and on, and the screen says which. After the end
+`R` starts the same road from the beginning and `N` another one. If the picture stutters, press the button "Graphics" until it
+says Low.
 
 The game sends nothing by itself. "Feedback" at the end sends what you write and send off to the site you play on, if that
 site has a program for it; on GitHub the button opens the form for an issue. `make play` writes a log of each ride, and your
