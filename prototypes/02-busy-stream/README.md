@@ -153,18 +153,22 @@ eight seconds to understand each card is still learning at the first crossing, w
 | N3 lesson (headless) | nobody passes the aim without two seconds on each side; no lesson covers a sign, also for somebody who needs 12 seconds for each card | the goat is held two seconds on each side; whoever presses anything gets through in 47 of 60 rides, by luck; no lesson over a sign in 60 rides with delays of 1 to 20 seconds. At 20 seconds a card nobody finishes within one ride | PASS |
 | N4 once more (headless) | "Show me how" teaches all five to somebody who has learnt them; without it a returning player gets none | all five on a PC and a small phone, and the next ride teaches nothing. Learning once more brings a good rider 1.3 percent more viewers before the first crossing; at the end 3593 points against 3654, a weaker one 1083 against 1035 (300 rides each) | PASS |
 | N5 balance (headless) | L1 to L4 hold | round without flags: 235 of 300 on easy, 154 on normal, 67 on hard; the good rider 277 on hard; whoever never films 0. A sign comes 4.4 s before the roads part and stands 8.9 s, at least. 900 trucks hit nobody on the path | PASS |
-| N6 the owner | two more rides on hard: not round both times | the first of them ended after 239 m with nobody left, on the safe way; so it is not both, whatever the second one brings | PASS |
+| N6 the owner | two more rides on hard: not round both times | one ride since, over after 239 m; the owner calls the loss of viewers too brutal, so hard is made milder (N9) and the two rides come after that | open |
 
-### Two more repairs (D-056; written before their code)
+### Five more repairs (D-056 to D-058; written before their code)
 
-The goat turns left and right within milliseconds. The drawing asks whether it has moved since the last picture, and a fast screen
-shows pictures between two steps of the rules, in which nothing moves. At 60 pictures a second, as in every test so far, it turns
-round 0.1 to 0.4 times a second; at 144 and 165 up to 121 times in one second. And in the tunnel a scream still answers the chat.
+After four more rides the owner names a goat that flips left and right, a chat that answers in the tunnel, a pothole in there that
+still brings comments and viewers, a loss of viewers on hard that is too brutal, and a picture that jumps between shaded and plain.
+Measured on the version they rode, 40 rides, in the worst second: a goat that has crossed the road turns round 61 to 81 times at 90
+and 100 pictures a second, since it trembles around its goal; at 144 every goat does, since the drawing asks whether it moved since the
+last picture. Of 28 falls in the tunnel all brought comments and 4 brought viewers: its first 2.5 and last 4.5 metres had a signal.
 
 | Check | Target | Measured | Verdict |
 |---|---|---|---|
-| N7 goat (headless) | at 60, 144, 165 and 240 pictures a second no goat and no sheep turns round more than once within a second; a goat still crosses the road, and still runs round you in the lesson | | |
-| N8 no signal (headless) | 300 rides: while no signal reaches the phone the chat says nothing, and no cheeky remark and no present is answered or runs out; both are still there afterwards. L1 to L4 hold | | |
+| N7 goat (headless) | at 60, 90, 100, 144, 165 and 240 pictures a second: one shake of at most three turns after it has crossed the road, otherwise no goat and no sheep turns round more than once within a second; a goat still crosses, and still runs round you in the lesson | | |
+| N8 no signal (headless) | 300 rides: while no signal reaches the phone, and from one end of the tunnel to the other, the chat says nothing, falls and repairs bring nobody, and no cheeky remark and no present is answered or runs out; both are still there afterwards | | |
+| N9 hard (headless) | the bot `hand` gets round in 80 to 115 of 300 rides, the good bot in at least 150, whoever never films in none; easy and normal stay in the ranges of L1 | | |
+| N10 graphics (headless) | Low and High never change by themselves; Auto never draws more again during a ride; the choice survives a reload; five devices, both languages: nothing covered, nothing scrolls | | |
 
 ## Fallback plan (pre-written)
 
