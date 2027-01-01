@@ -9,7 +9,7 @@ committed with the work.
 
 | # | date | title | commits | IDs | DESIGN refs |
 |---|---|---|---|---|---|
-| 0019 | 2027-01-01 | What three rides showed | (this commit) | P2, L6, N1 to N6, T-031 | D-054, D-055 |
+| 0019 | 2027-01-01 | What three rides showed | b4c89b2 | P2, L6, N1 to N6, T-031 | D-054, D-055 |
 | 0018 | 2027-01-01 | Three levels, three crossings | 044b479 | P2, L1 to L6, T-028 to T-030 | D-051 to D-053 |
 | 0017 | 2026-12-31 | The door opens | 4ed4b8b | P2, C8, K6, R6 to R9, T-004, T-021 | D-038, D-050 |
 | 0016 | 2026-12-31 | Why a good PC got the poorest picture | 8759c04 | P2, C8, T-027 | D-049 |
