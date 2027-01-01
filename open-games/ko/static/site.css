@@ -1,0 +1,32 @@
+/* What the guide adds to Quartz's own styles. Colours come from quartz.config.yaml. */
+body, h1, h2, h3, h4, h5, h6, .page-title { font-family: system-ui, sans-serif; }
+:root[lang="ko"] body, :root[lang="ko"] :is(h1, h2, h3, h4, h5, h6, .page-title) {
+  font-family: system-ui, "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+}
+:root[lang="ko"] body { word-break: keep-all; overflow-wrap: break-word; }
+article { font-size: 16px; line-height: 1.65; }
+article table, article table * { font-size: 14px; line-height: 1.45; }
+/* The blocks are texts to paste, not programs: they wrap, and nobody counts their lines. */
+article pre, article pre > code { white-space: pre-wrap; overflow-wrap: anywhere; }
+article pre > code [data-line]::before { content: none !important; }
+
+/* Quartz gives a picture no height until it is near the screen: the page would jump, and a link to a heading would miss. */
+article img { content-visibility: visible; }
+
+.og-pages ol { list-style: none; margin: 0; padding: 0; counter-reset: page; }
+.og-pages li { counter-increment: page; margin: 0; }
+.og-pages a { display: block; padding: 0.35rem 0.5rem; border-radius: 4px; line-height: 1.35; font-weight: 400; }
+.og-pages a::before { content: counter(page) ". "; color: var(--gray); }
+.og-pages a[aria-current] { background: var(--highlight); font-weight: 600; }
+.og-switch { float: right; margin: 0 0 0.5rem 1rem; padding: 0.3rem 0.7rem; border: 1px solid var(--gray);
+  border-radius: 4px; font-weight: 600; white-space: nowrap; }
+.og-switch:is(:hover, :focus-visible) { border-color: var(--secondary); }
+.og-next { margin: 2rem 0 0; font-weight: 600; }
+.og-foot { color: var(--gray); font-size: 14px; padding: 0 0 2rem; }
+
+/* On a phone Quartz puts the left column above the text: the list of pages would push the text off the screen, and
+   the start page has it anyway. */
+@media (max-width: 800px) { .og-pages { display: none; } }
+
+/* the word that was searched for: Quartz sets grey on grey */
+.search .highlight { background: var(--textHighlight) !important; color: var(--dark) !important; }
