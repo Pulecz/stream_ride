@@ -18,7 +18,8 @@ the stream is boring it dies (D-008, D-012). The pedals steer (D-009). PC and ph
 **Status (2027-01-01):** the second prototype has its sixth round: three levels and three crossings (D-051 to D-053), repaired
 after the owner's rides (D-054 to D-058). People who did not make the game have not ridden at all
 (T-006, H-2). The repository is public since 2026-12-31, and the game opens at https://pulecz.github.io/stream_ride/ (D-050).
-Next: the owner rides twice on hard (N6) and pushes.
+**The new version** is ruled (D-059 to D-064, DESIGN 7.14) and has its gate (`REWRITE.md`), and no code yet: it begins with one
+small ride in `game/` when the owner says go (H-5).
 
 ## Self-test (before the first edit of a session)
 Answer from the docs, not from memory; a miss means re-read, not edit.
@@ -37,8 +38,8 @@ Answer from the docs, not from memory; a miss means re-read, not edit.
 - A prototype has one question and a bar in its README before any code, and the bar is not softened afterwards. Reason: D-001.
 - The rules (`rules.js`) never touch the page, a clock or `Math.random`; chance comes from the seed. Reason: the bots prove the
   bar, and a ride has to happen the same way twice (P1, A1).
-- Art, sound and words that players meet are never a model's output; boxes, tones made in code and lines marked PLACEHOLDER
-  until people make them. Reason: D-018.
+- Art, sound and words that players meet are never a model's output: free packs made by people, and where none fits shapes and
+  tones made in code; lines stay marked PLACEHOLDER until people write them. Reason: D-018, D-061.
 - The page loads nothing from another server and has no script inside the HTML. Reason: the site that shows it forbids both.
 - Web pages are read one at a time, slowly, and never again when a copy is there. Reason: a fast loop once got the owner
   throttled.
@@ -120,7 +121,7 @@ re-read a file before acting on it, a `*_handoff.md` above all.
   scan before a release accepts, a reason each; the branch `gh-pages` is only ever made by `make pages` (D-050).
   `docs/pictures/`: pictures of the game, both by `make -C prototypes/02-busy-stream pictures`.
 - `CHANGELOG.md`: a line for whatever players notice, in the same commit (D-037).
-- `DESIGN.md` (ledgers), `RESEARCH.md` (claims `R<n>`), `POSTMORTEM.md`, `JOURNAL.md` + `docs/journal/`, `TASKS.md`,
+- `DESIGN.md` (ledgers), `RESEARCH.md` (claims `R<n>`), `POSTMORTEM.md`, `REWRITE.md` (what the prototype taught), `JOURNAL.md` + `docs/journal/`, `TASKS.md`,
   `TODO_human.md`, `spikes/`, `prototypes/NN-slug/`.
 - `standard.toml` (settings, `make settings`), `standard.mk`, `release.mk`, `scripts/check-standard.sh`,
   `scripts/commit-msg.sh`, `docs/rules.md`: the standard's own files, never edited here. `scripts/readers_check.py`: ours.

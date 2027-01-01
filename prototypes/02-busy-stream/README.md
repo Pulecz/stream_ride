@@ -153,7 +153,7 @@ eight seconds to understand each card is still learning at the first crossing, w
 | N3 lesson (headless) | nobody passes the aim without two seconds on each side; no lesson covers a sign, also for somebody who needs 12 seconds for each card | the goat is held two seconds on each side; whoever presses anything gets through in 47 of 60 rides, by luck; no lesson over a sign in 60 rides with delays of 1 to 20 seconds. At 20 seconds a card nobody finishes within one ride | PASS |
 | N4 once more (headless) | "Show me how" teaches all five to somebody who has learnt them; without it a returning player gets none | all five on a PC and a small phone, and the next ride teaches nothing. Learning once more brings a good rider 1.3 percent more viewers before the first crossing; at the end 3593 points against 3654, a weaker one 1083 against 1035 (300 rides each) | PASS |
 | N5 balance (headless) | L1 to L4 hold | round without flags: 235 of 300 on easy, 154 on normal, 67 on hard; the good rider 277 on hard; whoever never films 0. A sign comes 4.4 s before the roads part and stands 8.9 s, at least. 900 trucks hit nobody on the path | PASS |
-| N6 the owner | two more rides on hard: not round both times | one ride since, over after 239 m; the owner calls the loss of viewers too brutal, so hard is made milder (N9) and the two rides come after that | open |
+| N6 the owner | two more rides on hard: not round both times | one ride since, over after 239 m; the owner calls the loss of viewers too brutal, so hard is made milder (N9) and the two rides come after that. After N7 to N10: okay for now, maybe too easy; how the rides ended was not said | open, what other people write will show |
 
 ### Five more repairs (D-056 to D-058; written before their code)
 

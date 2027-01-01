@@ -54,3 +54,10 @@ A heading DESIGN puts after everything else ends `(outside the total, D-nnn)`: i
 | T-009 | done 0003 | S | The owner's new ideas for the game | the owner, 2026-12-28 | ask first; each idea goes into DESIGN 7.7 with its cost and what speaks against it. Done when: the owner has chosen what the next round builds, and its bar stands in a README before any code |
 | T-008 | open | L | S1, a bicycle with real physics | D-032; DESIGN 7.9 | Godot 4.8 with Jolt, in `spikes/S1-two-wheels/`. Done when: `RESULTS.md` there opens with a verdict and has a number for W1 to W5 and the owner's word for W6 |
 | T-004 | done 0017 | S | A patent search, before anything is public | DESIGN section 1 | for scoring a picture taken in a game, and for pedalling with two buttons; done when: a journal entry names where was searched and what was found |
+
+## The new version
+| id | status | size | title | source | what |
+|----|--------|------|-------|--------|------|
+| T-034 | done 0021 | S | The gate of the rewrite | D-059; DESIGN 7.14 | done when: every line of the gate in `REWRITE.md` is closed |
+| T-035 | waits on H-5 | S | The models of the first planet in one file | D-061; DESIGN 7.14 | a tool that reads the packs and writes triangles with colours. Done when: `game/ASSETS.md` names source and licence of each model, and the file is under 1 MB |
+| T-036 | waits on H-5 | M | One small ride on the flat land | D-059, D-060; DESIGN 7.14 | done when: J1 to J5 have their numbers in `game/README.md`, and H-5 or its follower asks the owner for J6 |

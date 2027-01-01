@@ -174,6 +174,15 @@ used for the next bar.
 
 ---
 
+## 2027-01-01 - a prototype that knows only one planet (short)
+- What failed: nothing that a player sees. The prototype cannot become the game: its one planet is written into the rules, and a
+  ride ends with other numbers in another browser, so no friend's ride can be shown as a ghost.
+- Caught by: the plan for five planets and a ghost by link, after the owner had chosen both.
+- Cause: it was made to answer one question, whether pedalling and filming at once is funny, and grew for six rounds.
+- Fix: a new version in `game/`, written fresh (D-059, `REWRITE.md`); the prototype stays online until the new one is better.
+- Lesson: what every later feature stands on comes first, here planets as data and the same ride everywhere. And the first thing
+  built is one small ride, since a whole planet before anybody rides it would repeat the mistake of building without playing.
+
 ## 2026-12-31 - tests that took the whole PC (short)
 - What failed: the tests slowed down everything else on the PC. The rules ran on 14 processors, and `make check` opened every
   browser at once, until it reached the limit of 12 GB for one session and the system ended four of the test's own browsers.

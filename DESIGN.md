@@ -273,6 +273,46 @@ In a browser Godot needs 39.5 MB for the engine alone, 10.1 MB compressed (templ
 - **Feedback** (D-054) is a button in every copy: a program on the site, a form on GitHub, a file on the PC of whoever makes the
   game. "Challenge a friend" opens the share menu on a phone; elsewhere it copies the text and shows it.
 
+### 7.14 The new version: a tour of five planets (D-059 to D-064; BUILD -> M1)
+
+Written fresh in `game/`, with the prototype's numbers and without its code (`REWRITE.md`).
+
+- **A tour.** Five planets with invented names: flat land with canals and windmills, the seaside, islands with long bridges,
+  the cold north, the big city at night. Each has one rule that changes how one rides, a short cut among trucks on a narrow
+  path, and three stars. Two planets are open, stars open the rest. Easy, normal and hard on each. One can ride a single
+  planet, close the page and go on another day. Cups hold planets together. Later the same five planets as a career over
+  several days.
+- **Planet by planet.** The next one comes when the last one is good, the second only when three people who did not make the
+  game have ridden.
+- **The look** comes from free packs that people made (CC0), all under the same outline and shading. Where no pack has a
+  thing, it is a shape made in code.
+- **The chat** is a text file, one line for each comment, and anybody can add some on GitHub.
+- **The voice** is recorded by whoever plays: a scream, a thank you, a "good enough", a fall. It stays on the device.
+- **With others:** a friend's ride as a ghost, sent as a link, and a table of the day with drawn names, where each entry carries
+  its ride, so that anybody can watch it and a server can ride it again.
+- **Also in:** a raid, a postcard at the end, hats, bells and paint. Later: gear, a clip of the best seconds, music that follows
+  what happens. Open: police, a rival, thieves, stream titles, a sponsor, a chat that votes, two people on one bicycle.
+
+**First, one small ride** on the flat land, about two minutes:
+
+- pedals, steering, phone, chat, scream and thank you, falls, one battery, three difficulties; a goat, sheep, fans, a windmill,
+  a party on a houseboat and the sunset to film.
+- **One crossing at the big canal.** Right: the long way over the bridge for cars, safe and dull. Left: a drawbridge that
+  opens while one rides up to it. Fast enough, and the bicycle flies over the gap. Whoever brakes at the barrier waits, and
+  meanwhile the houseboat goes through, which is worth filming. Too slow for the one and too fast for the other ends in the
+  canal, and a boat pulls the rider out.
+- **Three stars:** for getting round, for enough viewers, for filming while one flies.
+- Not in it: lesson, album, duct tape, spare phones, presents, checkpoints, feedback, Korean, map, voice, playing offline.
+
+| Check | Target |
+|---|---|
+| J1 same ride (headless) | 20 rides end with exactly the same numbers in Chromium, Firefox and Node |
+| J2 size | a ride can start after at most 4 MB |
+| J3 speed | one picture takes at most 2.5 ms on the PC on which the prototype takes 1.4 to 1.7; on the phone no more late pictures than the prototype: under 1 percent when cool, under 2.5 when hot |
+| J4 balance (headless) | of 300 rides the bot `hand` gets round in 210 to 250 on easy, 120 to 170 on normal, 80 to 115 on hard; whoever never films in none |
+| J5 bridge (headless) | of those who try the jump the good bot makes at least 8 of 10, the bot `hand` 4 to 7; whoever waits loses nobody as long as they film the boat |
+| J6 the owner | wants to ride it again, and likes the look at least as much as the prototype's; if not, it ends here |
+
 ## Scope ladder
 
 In this order; no step before the one above is fun.
@@ -325,10 +365,9 @@ now pays a part of those who watch, and only while the phone has shown something
 
 ## Milestones
 
-None yet: they come when a prototype has shown that the game is worth building.
-
 | Milestone | Goal | Fun oracle | Fail branch |
 |---|---|---|---|
+| M1 | one small ride on the flat land, in the look of the new version (7.14, J1 to J6) | the owner wants to ride it again and likes the look at least as much as the prototype's | no more is built; another look, or the prototype stays the game |
 
 ## Walkthroughs
 
@@ -370,16 +409,15 @@ RESOLVED <date> by <P<n> PASS|FAIL|KILLED | owner | R<n>> -> D-nnn, journal NNNN
 
 - **Q-2** OPEN, owner - Which is the real home of this game, the PC or the phone? Lean - both, one gets the care. Evidence - ->
   P2, the owner and the team play both. Refs - P1.
-- **Q-3** OPEN, owner - Who writes the chat? A chat that repeats itself is dead after two minutes. Lean - somebody who watches
-  such streams. Evidence - -> owner, after P2. Refs - R3.
-- **Q-6** OPEN, owner - Does the whole game move to Godot? Lean - not before P2 has its verdict and S1 its answer; the team
-  plays in a browser and on phones. Evidence - S1, P2. Refs - D-003, D-032.
-
 ### Resolved
 
 - **Q-1** RESOLVED 2026-12-28 by P1 PASS -> D-020, journal 0000. The pedals steer well enough; the road does not have to help.
 - **Q-1** RESOLVED anew 2026-12-31 by owner -> D-035, journal 0005. They did not: an uneven rhythm drifted. The road now
   helps a little.
+- **Q-3** RESOLVED 2026-12-31 by owner -> D-063, journal 0021. Anybody: the chat becomes a text file to which people add lines
+  on GitHub. What stands there today stays marked PLACEHOLDER until somebody has written better.
+- **Q-6** RESOLVED 2026-12-31 by owner -> D-060, journal 0021. Not now. Godot is measured against the browser when something
+  more demanding is built.
 - **Q-5** RESOLVED 2026-12-31 by owner -> D-038, journal 0017. The name stays Stream Ride. No game with that title was found
   (R9); the registers of trade marks were not searched.
 
@@ -447,6 +485,12 @@ One row per ruling; ids never reused. Superseded rows stay, marked `superseded b
 | D-056 | 2027-01-01 | Where no signal reaches the phone nobody hears or sees the rider: in the whole tunnel, on the wild way without the satellite, and with empty banks. The chat is silent, falls and repairs bring nobody, a scream is only a scream, and a cheeky remark, a present or a lesson waits until the signal is back. Ruled out: calling a remark and a present off at the entrance, which takes viewers away for no mistake. Against it: a remark is answered up to ten seconds late. Not covered: the viewer who throws a bank when the stream is nearly over still does, or some rides would end in the dark | 7.13 | the owner, 2027-01-01, after riding |
 | D-057 | 2027-01-01 | On hard viewers leave more slowly: 200 bored ones in about 8 seconds instead of 6. No flags, more holes and two things at once stay. Changes the numbers of D-051. Ruled out: leaving it, as the owner calls the loss too brutal. Against it: one person, two rides | 7.13 | the owner, 2027-01-01, after riding |
 | D-058 | 2027-01-01 | A setting for the picture: Auto, Low, High, remembered on the device. Auto draws less during a ride and more again only between two rides. Changes D-036 and D-049, by which it came back while riding, and on a busy computer went to and fro. Ruled out: Auto alone with longer waits, which still changes while somebody looks. Against it: a picture may stay plain to the end of a ride although the computer has calmed down | 7.13 | the owner, 2027-01-01, after riding |
+| D-059 | 2027-01-01 | The new version begins now, written fresh, while people try the prototype. P2 keeps its bar and its open verdict. Changes D-001 (a prototype is thrown away after its verdict) for this one. Ruled out: waiting for the first testers, since nobody knows when they ride; going on with the prototype, which knows one planet and ends differently in each browser (`REWRITE.md`). Against it: if others do not find it funny, this work is lost too | 7.14 | the owner, 2026-12-31 and 2027-01-01 |
+| D-060 | 2027-01-01 | It lives in `game/` in this repository, in plain JavaScript modules without a build step, for the browser. A planet is a file with data only. The rules use their own sine, so that a ride ends the same everywhere. Ruled out: Godot now, whose engine alone is about 10 MB to load. Against it: real physics and programs for each system would be easier there | 7.14 | the owner, 2026-12-31 |
+| D-061 | 2027-01-01 | The look comes from packs under CC0, turned once by a tool into one file for each planet: triangles and colours, no pictures. Where no pack fits, a better shape made in code. Changes D-018, by which such shapes were only placeholders. Ruled out: models drawn by an AI. Against it: many games use these packs, and somebody will recognise them | 7.14 | the owner, 2026-12-31 |
+| D-062 | 2027-01-01 | A tour of five planets with cups and stars, later a career; invented names; one planet after the other. Ruled out: all five at once, which nobody could ride for a long time; names of real places (D-016). Against it: with one or two planets a tour looks small | 7.14 | the owner, 2026-12-31 |
+| D-063 | 2027-01-01 | Words and voices come from people: the chat from a text file anybody can add to, screams and thanks from whoever plays, recorded in the game and kept on the device. Against it: somebody has to read what strangers add, and a recording can be rude | 7.14 | the owner, 2026-12-31 |
+| D-064 | 2027-01-01 | With others: a friend's ride as a ghost by link, and a table of the day with drawn names, where each entry carries its ride. Ruled out: names that people type, which somebody would have to watch. Against it: the table needs a server | 7.14 | the owner, 2026-12-31 |
 
 ## Parity verdicts (from RESEARCH)
 
