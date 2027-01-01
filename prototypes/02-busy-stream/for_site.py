@@ -16,7 +16,7 @@ OUT = HERE / "build" / "stream-ride"
 NOT = {"bots.js"}  # only this PC lets a bot ride
 CODE = "https://github.com/Pulecz/stream_ride"
 # What lies beside the game on the site, seen from its folder.
-SITE = {"WIKI": "../open-games/", "CODE": CODE, "NEWS": "../../news.html", "SEND": "../../send/", "PAGE": "extra/stream-ride/"}
+SITE = {"HOME": "../../index.html", "WIKI": "../open-games/", "CODE": CODE, "LICENCE": "LICENSE.txt", "NEWS": "../../news.html", "SEND": "../../send/", "PAGE": "extra/stream-ride/"}
 
 
 def wanted() -> dict[str, Path]:

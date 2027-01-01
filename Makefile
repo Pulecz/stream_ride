@@ -1,7 +1,7 @@
 # Stream Ride. Bare `make` prints this list and does nothing else.
 SHELL := bash
 .DEFAULT_GOAL := help
-.PHONY: help play play-phone site pages rides test check readers-check proto-new proto-list proto-run proto-check proto-test
+.PHONY: help play play-phone site pages rides test check webkit readers-check proto-new proto-list proto-run proto-check proto-test
 NOW := prototypes/02-busy-stream
 
 # release-check, for whoever publishes; the head of the file says where it looks for llm_slop_rules.
@@ -35,6 +35,9 @@ test: readers-check ## the readers' check, the rules, the bots, the page without
 
 check: ## whole rides in Chromium and Firefox without a window
 	@$(MAKE) --no-print-directory -C $(NOW) headless-check
+
+webkit: ## the engine of Safari in the size of an iPhone; needs podman and an image, and says which
+	@$(MAKE) --no-print-directory -C $(NOW) webkit
 
 readers-check: ## refuse what readers shall not find: addresses, paths, names (DESIGN D-031)
 	@python -B scripts/readers_check.py

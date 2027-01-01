@@ -9,3 +9,9 @@
 *.ogg   binary
 *.wav   binary
 *.aseprite binary
+
+# For the bar of languages on GitHub. Its program takes every .js file below a folder whose name begins with "prototype" for
+# somebody else's library of that name, and files with long lines for generated ones. Only the library in vendor/ is not ours.
+prototypes/**/*.js linguist-vendored=false linguist-generated=false
+prototypes/**/*.css linguist-generated=false
+prototypes/**/vendor/** linguist-vendored

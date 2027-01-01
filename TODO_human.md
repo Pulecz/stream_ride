@@ -30,7 +30,7 @@ another session asks the owner for itself (a bench service's plan) is not an ite
   1. Step 1 of 2: give the link to three people who did not make the game. Look over the shoulder of one, and say nothing.
      you should see: they get past 100 metres without asking you.
   2. Step 2 of 2: put the Pixel 8a onto the cable, unlocked, and say so to the session. It has not measured the last three
-     rounds there.
+     rounds there, and not the zoom with two fingers.
      you should see: the phone rides by itself for a few minutes.
   Report back: where the three people got stuck, whether they rode again, whether hard was hard for them, and what anybody
   laughed at.

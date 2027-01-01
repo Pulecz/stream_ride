@@ -1,6 +1,7 @@
 
 // Three kinds of hands, one result: pushes since the last look, where the phone is aimed, and whether the brake is held (D-008, D-010, D-026).
 // The first device that does something starts the first ride; from the first push of a ride on it stays with the hands that pushed.
+import { pageHigh, pageWide } from "./device.js";
 import { AIM } from "./rules.js";
 
 const REACH = 2.3; // radians to the side at the edge of the window, and at the end of the stick
@@ -33,26 +34,31 @@ export function makeHands(target, onPush = () => {}, onVoice = () => {}, onBrake
   addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && e.button === 0 && !e.target.closest?.("button, a, textarea")) voice("keys"); });
   addEventListener("keydown", (e) => { const side = KEYS[e.code]; if (!side || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (!e.repeat) push("keys", side); });
   addEventListener("keydown", (e) => { if (!BRAKES.includes(e.code) || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (!e.repeat) squeeze("keys", e.code, true); });
-  addEventListener("keydown", (e) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || ["Tab", "KeyM", "Escape", ...NUMBERS].includes(e.code) || /^F\d|Shift|Control|Alt|Meta/.test(e.code) || e.target.closest?.("button") || !use("keys")) return; woke = true; }); // any key at all starts the first ride
+  addEventListener("keydown", (e) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || ["Tab", "KeyM", "Escape", ...NUMBERS].includes(e.code) || /^F\d|Shift|Control|Alt|Meta/.test(e.code) || e.target.closest?.("button, a") || !use("keys")) return; woke = true; }); // any key at all starts the first ride
   addEventListener("keyup", (e) => { if (BRAKES.includes(e.code)) squeeze("keys", e.code, false); });
   addEventListener("blur", letGo); // a key let go in another window is never heard of
   addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse" || (now.device && now.device !== "keys")) return;
-    const x = (e.clientX / innerWidth) * 2 - 1, y = (e.clientY / innerHeight) * 2 - 1;
+    const x = (e.clientX / pageWide()) * 2 - 1, y = (e.clientY / pageHigh()) * 2 - 1;
     if (!use("keys")) return;
     now.yaw = Math.sign(x) * Math.abs(x) ** 1.15 * REACH; now.pitch = -y * 0.85; limit();
   });
 
   // Touch: the left part of the screen is two pedals, the rest aims. Every finger is followed by itself.
-  const side = (x) => (x < innerWidth * 0.2 ? -1 : x < innerWidth * 0.42 ? 1 : 0);
+  const side = (x) => (x < pageWide() * 0.2 ? -1 : x < pageWide() * 0.42 ? 1 : 0), theirs = (e) => e.target.closest?.("button, a, textarea, #trouble");
+  // Where nobody rides the fingers belong to the browser, which enlarges the page with two of them (D-065). Only a tap of one finger counts there.
+  const STILL = 12; let tap = null; // pixels; where the one finger went down
   target.addEventListener("touchstart", (e) => {
-    if (e.target.closest?.("button, a, textarea")) return;
+    if (!rides) { tap = e.touches.length === 1 && !theirs(e) ? [e.touches[0].clientX, e.touches[0].clientY] : null; return; }
+    if (theirs(e)) return;
     e.preventDefault(); // else the browser waits whether this becomes a scroll or a double tap
     if (e.target.closest?.("#voice")) { voice("touch"); return; }
     if (e.target.closest?.("#brake")) { for (const t of e.changedTouches) squeeze("touch", t.identifier, true); return; }
     for (const t of e.changedTouches) { const s = side(t.clientX); if (s) { thumbs.set(t.identifier, null); push("touch", s); } else if (use("touch")) { woke = true; thumbs.set(t.identifier, [t.clientX, t.clientY]); } }
   }, { passive: false });
   target.addEventListener("touchmove", (e) => {
+    if (!rides) { const [t] = e.touches; if (tap && Math.hypot(t.clientX - tap[0], t.clientY - tap[1]) > STILL) tap = null; return; }
+    if (theirs(e)) return;
     e.preventDefault();
     for (const t of e.changedTouches) {
       const from = thumbs.get(t.identifier); if (!from || now.device !== "touch") continue;
@@ -60,7 +66,10 @@ export function makeHands(target, onPush = () => {}, onVoice = () => {}, onBrake
       now.yaw += dx * TOUCH; now.pitch -= dy * TOUCH; limit();
     }
   }, { passive: false });
-  for (const end of ["touchend", "touchcancel"]) target.addEventListener(end, (e) => { for (const t of e.changedTouches) { thumbs.delete(t.identifier); squeeze("touch", t.identifier, false); } });
+  for (const end of ["touchend", "touchcancel"]) target.addEventListener(end, (e) => {
+    for (const t of e.changedTouches) { thumbs.delete(t.identifier); squeeze("touch", t.identifier, false); }
+    if (tap && !rides && end === "touchend" && use("touch")) woke = true; tap = null;
+  });
 
   const poll = () => { // every gamepad, since the first in the list need not be the one in the hand
     for (const pad of navigator.getGamepads?.() ?? []) {

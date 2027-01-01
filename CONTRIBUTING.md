@@ -16,6 +16,9 @@ Everything that players read, see and hear shall be made by people in the end (D
 sounds and Korean sentences are the most welcome thing you can send. Say that they are your own and that they may be used under
 CC BY-SA 4.0.
 
+**Do you speak Korean?** [docs/korean.md](docs/korean.md) shows every sentence beside the English. Write into an issue
+which one is wrong or stiff, and how you would say it.
+
 What players read is in two files, `prototypes/02-busy-stream/words.js` (English) and `words.ko.js` (Korean). The chat is in
 `chat.js`. Change a line there and send it, or write it into an issue.
 
@@ -23,7 +26,8 @@ What players read is in two files, `prototypes/02-busy-stream/words.js` (English
 Every pull request is first looked over by a check that runs nothing, before a session reads it or anybody starts it. It is
 merged when it has all of these:
 
-1. `make test` passes, and new rules come with a test. `make check` plays whole rides in Chromium and Firefox.
+1. `make test` passes, and new rules come with a test. `make check` plays whole rides in Chromium and Firefox. After a
+   change of words: `make -C prototypes/02-busy-stream korean`.
 2. The rules in `rules.js` know nothing of the page, the clock or `Math.random`.
 3. The page loads nothing from another server and has no script inside the HTML.
 4. It says what you tried by hand, and in which browser. A claim about speed carries numbers from before and after.

@@ -1,7 +1,7 @@
 // Which card stands on the screen (D-053). There is one place for all of them, and who spoke last used to win: that is how a puddle hid a
 // crossing. Now what has to be known stands there by itself, for as long as it is so, and news only goes over it for a moment. No words and no page in here.
 
-import { hears, teaches } from "./rules.js";
+import { hears, teaches, time } from "./rules.js";
 
 const FOR = { won: 1.4, lost: 1.4, gift: 2.2, phone: 2.6, rescue: 2.8, way: 3.2 }; // seconds
 const FALL = ["phone", "mended"]; // what a fall asks for: the only news that may stand before the card of a crossing
@@ -12,6 +12,15 @@ export function asks(ride) {
   if (ride.asked && !ride.took) return { what: "fork", fork: ride.fork, look: "lesson" };
   if (ride.lesson && teaches(ride)) return { what: "lesson", lesson: ride.lesson.what === "aim" && ride.lesson.side > 0 ? "other" : ride.lesson.what, look: "lesson" }; // it waits until the crossing is behind you (D-055), and the tunnel (D-056)
   return ride.act && (ride.act.what !== "gift" || hears(ride)) ? { what: "act", act: ride.act.what, kind: ride.act.kind, from: ride.act.from, look: "" } : null;
+}
+
+const TURN = 0.7; // seconds each pedal is lit as long as nobody has pushed one
+/** Which pedal lights up: -1 the left one, 1 the right one, 0 none. Before the first push both take turns, for whoever does not read the
+ * card; while pedalling is learnt, and while tape is wound, it is the one that comes next. */
+export function nextPedal(ride) {
+  if (ride.tape) return -ride.tape.last || -1;
+  if (ride.pushes === 0) return Math.floor(time(ride) / TURN) % 2 ? 1 : -1;
+  return ride.lesson?.what === "pedal" && teaches(ride) ? -ride.lastSide : 0;
 }
 
 /** What is new, or null: nothing that needs a card. */

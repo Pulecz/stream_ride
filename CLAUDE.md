@@ -17,7 +17,7 @@ the stream is boring it dies (D-008, D-012). The pedals steer (D-009). PC and ph
 
 **Status (2027-01-01):** the second prototype has its sixth round: three levels and three crossings (D-051 to D-053), repaired
 after the owner's rides (D-054 to D-058). Nobody who did not make the game is known to have ridden since it teaches
-while one rides (D-045; T-006, H-2). Seven repairs from outside are being made (T-037 to T-043). The repository is public since 2026-12-31, and the game opens at https://pulecz.github.io/stream_ride/ (D-050).
+while one rides (D-045; T-006, H-2). Seven repairs from outside are in (V1 to V7, D-065, D-066); nobody has tried it on an iPhone. The repository is public since 2026-12-31, and the game opens at https://pulecz.github.io/stream_ride/ (D-050).
 **The new version** is ruled (D-059 to D-064, DESIGN 7.14) and has its gate (`REWRITE.md`), and no code yet: it begins with one
 small ride in `game/` when the owner says go (H-5).
 
@@ -101,7 +101,7 @@ One line per rule; the text that binds is in `docs/rules.md`, read before the wo
 
 ## Tests
 - `make test`: the readers' check, the rules with 300 rides of each bot, the page without a browser, the servers; about 280 s.
-  `make check`: whole rides in Chromium and Firefox, about 250 s and 2 GB. Both only when the code of the game or a test
+  `make check`: whole rides in Chromium and Firefox, about 250 s and 2 GB. `make webkit`: Safari's engine, 40 s, needs podman. All only when the code of the game or a test
   changed, one after the other; every other commit runs `make docs-check readers-check`.
 - They take four processors and three browsers at most, at the lowest priority. Never raise that to be faster. Reason: with
   every processor and all browsers they slowed down everything else on the PC (`POSTMORTEM.md`, 2026-12-31).
@@ -119,6 +119,7 @@ re-read a file before acting on it, a `*_handoff.md` above all.
 ## Layout
 - `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `AGENTS.md`, `.github/`, `repo.toml`: for readers. `.release-check`: what the
   scan before a release accepts, a reason each; the branch `gh-pages` is only ever made by `make pages` (D-050).
+  `docs/korean.md`: made by `make -C prototypes/02-busy-stream korean` after each change of words (D-066).
   `docs/pictures/`: pictures of the game, both by `make -C prototypes/02-busy-stream pictures`.
 - `CHANGELOG.md`: a line for whatever players notice, in the same commit (D-037).
 - `DESIGN.md` (ledgers), `RESEARCH.md` (claims `R<n>`), `POSTMORTEM.md`, `REWRITE.md` (what the prototype taught), `JOURNAL.md` + `docs/journal/`, `TASKS.md`,

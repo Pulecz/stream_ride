@@ -32,6 +32,13 @@ export const words = {
   ], lean: "안테나가 위성을 놓쳤어요. 똑바로 타요!",
   tape: "뭔가 떨어지려고 해요. 테이프로 감아요!", tapeHow: { keys: "A와 D를 번갈아", gamepad: "숄더 버튼을 번갈아", touch: "L과 R을 번갈아" }, mended: "평생 가겠어요!", enough: "이만하면 됐어요.", comesOff: "안 됐네요. 떨어졌어요.",
   done: "성공!", missed: "늦었어요.", lost: { toilet: "늦었어요. 이런.", scooter: "손을 흔들며 지나가요.", train: "차단기에 부딪혔어요." },
+  home: "사이트로 돌아가기", licence: "라이선스", retry: "페이지 다시 열기",
+  trouble: {
+    no3d: ["이 브라우저에서는 3D 그래픽이 안 보여요", "이 게임은 3D로 그려져요. 브라우저 설정에서 그래픽 가속을 켜거나 다른 브라우저로 이 페이지를 열어 보세요."],
+    lost: ["그래픽 카드를 쓸 수 없게 됐어요", "다른 프로그램이 가져갔거나 컴퓨터가 잠들었을 수 있어요. 페이지를 다시 열어 주세요. 점수와 사진은 남아 있어요."],
+    other: ["문제가 생겼어요", "게임의 오류예요. 페이지를 다시 열어 주세요. 점수와 사진은 남아 있어요."],
+    report: "제보용: 프로그램이 남긴 내용",
+  },
   paused: "잠시 멈췄어요. 페달을 밟으면 계속해요.", sideways: "폰을 가로로 돌려 주세요.",
   ends: { bored: "이제 아무도 안 봐요", cracked: "폰 세 개가 모두 깨졌어요", arrived: "행성 한 바퀴 완주!" },
   score: "점수", newBest: "신기록!", roadBest: "이 길의 내 최고 기록!", road: { today: "오늘의 길", day: (day) => `${day}의 길`, other: (n) => `${n}번 길` }, tries: (n, best) => (n === 1 ? "첫 도전" : `${n}번째 도전, 이전 최고: ${best}`), numbers: (ride) => `최고 ${ride.most}명, 마지막 ${ride.viewers}명 시청. ${ride.length}m 중 ${ride.metres}m, 넘어진 횟수: ${ride.falls}${ride.tape ? `, 덕트 테이프 ${ride.tape}m` : ""}${ride.again ? `, 새 방송 ${ride.again}번` : ""}.`,

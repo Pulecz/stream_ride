@@ -25,7 +25,7 @@ FILES = {
     f"/{name}": HERE / name
     for name in (
         "index.html", "style.css", "game.js", "look.js", "figures.js", "world.js", "rules.js", "hands.js", "chat.js", "cards.js", "sound.js", "album.js", "pace.js", "gait.js", "device.js",
-        "scores.js", "feedback.js", "words.js", "words.ko.js", "place.js", "bots.js",
+        "scores.js", "feedback.js", "words.js", "words.ko.js", "place.js", "trouble.js", "bots.js",
         "vendor/three/three.module.js", "vendor/three/three.core.js",
     )
 }  # fmt: skip

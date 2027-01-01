@@ -1,11 +1,13 @@
 // The parts of the page that need no browser: what it runs on, the scores, the two languages, the best pictures.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { nextPedal } from "./cards.js";
 import { device } from "./device.js";
 import { proofOf } from "./feedback.js";
+import { page, written } from "./korean.js";
 import { addPictures, addScore, dayOf, DRAWN, readAlbum, readScores, savedDrawing, savedLanguage, savedLevel, savedQuiet, saveDrawing, saveLanguage, saveLevel, saveQuiet, today } from "./scores.js";
 import { pacer } from "./pace.js";
-import { ACTS, EVENTS, FORKS, LESSONS, LEVELS, newRide, random, VALUE } from "./rules.js";
+import { ACTS, EVENTS, FORKS, LESSONS, LEVELS, newRide, random, STEP, step, VALUE } from "./rules.js";
 import { words as english } from "./words.js";
 import { words as korean } from "./words.ko.js";
 
@@ -104,6 +106,16 @@ test("N10 the page says difficulty, never level, and what it remembers of graphi
   for (const words of [english, korean]) { assert.deepEqual(Object.keys(words.drawing), ["auto", "low", "high"]); assert.equal(new Set([...Object.values(words.drawing), ...Object.values(words.sound), words.difficulty]).size, 6); }
 });
 
+test("V3 the pedals show which one is next: both in turn before the first push, then the other one, and none when it is learnt", () => {
+  const ride = newRide(1, false), hands = (pushes = []) => ({ pushes, yaw: 0, pitch: 0, brake: false, voice: false });
+  const seen = []; for (let i = 0; i < 4 / STEP; i++) { step(ride, hands()); const lit = nextPedal(ride); if (seen.at(-1)?.lit !== lit) seen.push({ lit, for: 0 }); seen.at(-1).for += STEP; }
+  assert.deepEqual(seen.map((one) => one.lit), [-1, 1, -1, 1, -1, 1]); for (const one of seen.slice(0, -1)) assert.ok(Math.abs(one.for - 0.7) < 2 * STEP, `lit for ${one.for}`);
+  let side = 1; while (ride.lesson?.what === "pedal") { step(ride, hands([side])); if (ride.lesson) assert.equal(nextPedal(ride), -side); side = -side; for (let i = 0; i < 40; i++) step(ride, hands()); }
+  assert.ok(ride.pushes >= 4); assert.equal(nextPedal(ride), 0);
+  const taught = newRide(1, true); step(taught, hands()); assert.equal(nextPedal(taught), -1, "also for whoever has learnt it: nobody has pushed yet"); step(taught, hands([1])); assert.equal(nextPedal(taught), 0);
+  assert.equal(nextPedal({ ...taught, tape: { last: 0 } }), -1); assert.equal(nextPedal({ ...taught, tape: { last: -1 } }), 1);
+});
+
 test("both languages say the same things", () => {
   const compare = (a, b, path) => {
     assert.equal(typeof a, typeof b, path);
@@ -115,6 +127,12 @@ test("both languages say the same things", () => {
   const told = { most: 11, viewers: 22, metres: 33, length: 44, falls: 55 }, sent = { score: 66, road: "ROAD", level: "LEVEL", metres: 77, length: 88, falls: 99, tries: 111 };
   for (const words of [english, korean]) for (const what of Object.values(sent)) assert.ok(words.text(sent).includes(what), `${words.code} ${what}`);
   for (const words of [english, korean]) { for (const n of Object.values(told)) assert.ok(words.numbers(told).includes(n), `${words.code} ${n}`); for (const gift of words.gifts) assert.ok(gift("toast").includes("toast")); assert.ok(words.rides(7).includes("7")); }
+});
+
+test("V6 the page with both languages side by side holds every sentence of today", () => {
+  const sentences = (words) => Object.values(words).reduce((n, w) => n + (typeof w === "object" ? sentences(w) : w === "" ? 0 : 1), 0);
+  assert.equal(page().split("\n").filter((line) => line.startsWith("| `")).length, sentences(english) - 2, "all but the code and the name of the language");
+  assert.ok(!/undefined|NaN|=>/.test(page())); assert.equal(written(), page(), "docs/korean.md is old: make -C prototypes/02-busy-stream korean");
 });
 
 test("whatever the rules can ask for has words", () => {

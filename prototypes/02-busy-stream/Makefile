@@ -1,7 +1,7 @@
 # P2. Bare `make` prints help. Everything here also runs from the root: make proto-run|proto-check|proto-test P=02-busy-stream
 SHELL := bash
 .DEFAULT_GOAL := help
-.PHONY: help run phone phone-speed rides site pages pictures bot-rides test headless-check
+.PHONY: help run phone phone-speed rides site pages pictures bot-rides korean test headless-check webkit
 PORT ?=
 ADDRESS ?=
 # seconds; twice what the tests take. -k kills for good: node catches the first signal, and a test that loops may never act on it
@@ -38,6 +38,9 @@ bot-rides: ## twelve whole rides of the bots with pictures, chat and numbers: bu
 phone-speed: ## how smooth it is on a phone at the USB cable (C8), about a minute: make phone-speed ASK="--serial NAME"
 	@uv run --quiet --script phone.py $(ASK)
 
+korean: ## docs/korean.md: every sentence in English and Korean side by side
+	@node korean.js
+
 test: ## the rules, the bots, the page without a browser, the server and the folder for the site
 	@$(LOW) timeout -k 5 $(LIMIT) node --test --test-reporter=spec rules.test.js page.test.js || { s=$$?; [ $$s -lt 124 ] || echo "stopped after $(LIMIT) s: a test never ends"; exit $$s; }
 	@python test_serve.py
@@ -45,4 +48,7 @@ test: ## the rules, the bots, the page without a browser, the server and the fol
 
 headless-check: ## whole rides in Chromium and Firefox without a window; pictures in build/
 	@$(LOW) uv run --quiet --script check.py
+
+webkit: ## the engine of Safari in the size of an iPhone, about 40 s; needs podman and an image, and says which
+	@$(LOW) python -B webkit.py
 

@@ -9,10 +9,12 @@ Treat it as potentially dangerous: it may contain hallucinated code.
 
 ![The rider on the dangerous road, a yeti waving behind the rocks; the phone in the corner films it](docs/pictures/crossing.jpg)
 
-It is an early version. **Shapes, sounds and chat are placeholders** until people make them, and nobody has checked the Korean.
-The streamer is made up, and so is everybody in the chat.
+It is an early version. **Shapes, sounds and chat are placeholders** until people make them. Nobody has checked the Korean: if
+you speak it, [this page](docs/korean.md) shows every sentence beside the English. The streamer is made up, and so is everybody
+in the chat.
 
-Tested with Chromium and Firefox on Linux and with Chrome on one Android phone. Licence: GPL-3.0-or-later for the code, CC BY-SA
+Tested with Chromium and Firefox on Linux and with Chrome on one Android phone; **nobody has tried it on an iPhone yet**, see
+[below](#what-was-tried-and-how). Licence: GPL-3.0-or-later for the code, CC BY-SA
 4.0 for pictures and texts. The design and every decision: `DESIGN.md`.
 
 ## Play
@@ -56,6 +58,18 @@ Because nobody was found who joins pedalling and filming. The searches, six on 2
 | [Pedal Pedal Pedal](https://store.steampowered.com/app/5339140) | two riders on one bicycle who have to agree, and a race; it is played together | one rider with two jobs ([RESEARCH.md](RESEARCH.md), R4) |
 | [IRL Streaming Simulator](https://lazymanzoid.itch.io/irl-streamer-simulator) | a prototype: a street, a stream, and viewers for shoving and shooting people | nobody is hurt but the rider ([RESEARCH.md](RESEARCH.md), R5) |
 
+## What was tried, and how
+
+| where | how |
+|---|---|
+| Chromium and Firefox, Linux | whole rides by themselves before each change, with keys, a made-up gamepad and made-up thumbs, in five sizes |
+| Chrome on a Pixel 8a | by hand, and by itself for speed and heat; the last three rounds not yet |
+| Safari on an iPhone | **never.** Only its engine, WebKit 26.6, on Linux, in the size of two iPhones: start, pedals, aim, end. That says nothing about speed, touch or sound |
+| Safari on a Mac, Windows, other phones | never |
+
+Do you have an iPhone? Ride once and [write what happened](https://github.com/Pulecz/stream_ride/issues/new?template=fun.md):
+whether it starts, whether both thumbs work at the same time, whether there is sound. "It works" helps, too.
+
 ## Tell us
 
 [Write an issue](https://github.com/Pulecz/stream_ride/issues), in English or Korean: **what made you laugh, what bored you,
@@ -73,6 +87,7 @@ goes the private way in `SECURITY.md`.
 | `POSTMORTEM.md` | what went wrong, and what it taught |
 | `TASKS.md` | what comes next |
 | `docs/journal/` | how it came about, in plain English |
+| `docs/korean.md` | every sentence in English and Korean, for somebody who speaks Korean |
 
 `rules.js` holds the whole game without any drawing. That is why the computer can play 300 rides in seconds, and `make test`
 checks that somebody who films nothing does not get round.

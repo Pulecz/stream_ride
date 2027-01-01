@@ -60,6 +60,7 @@ FULL = """() => { const canvas = Object.assign(document.createElement("canvas"),
   for (const [i, kind] of "goat fan soup puddle sunset rider sheep scooter train ufo rocket yeti truck band tape party crash".split(" ").entries()) { for (let n = 0; n < 700; n++) { pen.fillStyle = `hsl(${i * 27 + n % 40} 60% ${30 + n % 50}%)`; pen.fillRect((n * 73) % 320, (n * 41) % 201, 26, 17); } album[kind] = { brought: 1.5, picture: canvas.toDataURL("image/jpeg", 0.7) }; }
   localStorage.setItem("stream-ride.album.1", JSON.stringify(album)); localStorage.setItem("stream-ride.scores.4.easy", JSON.stringify({ rides: 1234, best: Array.from({ length: 10 }, (_, i) => ({ score: 1000 - i, viewers: 100, metres: 848, falls: 10, at: 1.79e12 })) })); }"""
 ALBUM = "() => ({ large: document.querySelectorAll('#album figure').length, full: [...document.querySelectorAll('#frames li.full img')].filter((i) => i.complete && i.naturalWidth === 320).length, fresh: document.querySelectorAll('#frames li.fresh').length, all: document.querySelectorAll('#frames li').length, size: (localStorage.getItem('stream-ride.album.1') ?? '').length, pictures: [...document.querySelectorAll('#frames img')].map((i) => i.src) })"
+LIT = "(side) => { const lit = [...document.querySelectorAll('#pedals .next')]; return lit.length === 1 && Number(lit[0].dataset.side) === side; }"  # V3: this pedal and no other
 WROTE = "The goat made me laugh, and N did not start a ride."
 EMPTY = "() => { const r = streamRide.ride; r.s = Math.max(r.s, 101); r.lessons = []; r.lesson = null; r.things = []; r.acts = []; r.act = null; r.cheek = r.owed = 0; r.nextCheek = 1e9; r.viewers = 0.001; }"  # nothing left to film, so nobody comes back; behind the first 100 metres, where they may leave
 # K4: shortly before flag n with little left; what there is after the new stream; and how long the press took to get there.
@@ -656,11 +657,19 @@ class Chromium:
         await (touch(width * 0.6, height * 0.4) if thumbs else page.keyboard.press("KeyX"))
         await page.wait_for_function("() => streamRide.state === \"ride\"")
         await waits("pedal")
+        for side in (-1, 1, -1):  # V3: both take turns until somebody pushes one
+            await page.wait_for_function(LIT, arg=side)
+            if side > -1:
+                await page.evaluate("() => { document.getElementById('act').style.visibility = 'hidden'; }")
+                await self.shot(page, f"next-{device}")
+                await page.evaluate("() => { document.getElementById('act').style.visibility = ''; }")
         for turn in range(12):
             await pedal(turn % 2)
+            await page.wait_for_function(f"(side) => streamRide.ride.lesson?.what !== 'pedal' || ({LIT})(side)", arg=-1 if turn % 2 else 1)
             steps = await page.evaluate("() => streamRide.ride.steps")
             await page.wait_for_function("(n) => streamRide.ride.steps > n + 30", arg=steps)
         await waits("aim")
+        must(await page.locator("#pedals .next").count() == 0, f"{where}: a pedal is still lit after pedalling was learnt")
         await page.wait_for_function("() => !document.getElementById('look').hidden && document.getElementById('look').dataset.way === 'left'")  # the goat has come over, and the arrow points to it
         await self.shot(page, f"lesson-{device}-aim")
         for _ in range(2 if thumbs else 1):
@@ -799,10 +808,12 @@ class Chromium:
         box = (await page.evaluate(STATE))["squeeze"]
         squeeze = {"x": (box[0] + box[2]) / 2, "y": (box[1] + box[3]) / 2, "id": 7}
         await touch("touchStart", aim)
+        await touch("touchEnd")
         await page.wait_for_function("() => streamRide.state === \"ride\"")
+        await touch("touchStart", aim)
         await touch("touchMove", aim | {"x": aim["x"] - 40})
         aim["x"] -= 40
-        for turn in range(12):  # the aiming thumb stays down and moves while the other one pedals; its first touch only starts
+        for turn in range(12):  # the aiming thumb stays down and moves while the other one pedals
             steps = await page.evaluate("() => streamRide.ride.steps")
             await touch("touchStart", aim, left if turn % 2 else right)
             aim["x"] += 12
@@ -855,7 +866,7 @@ class Chromium:
         where = f"beside {device}"
         with tempfile.TemporaryDirectory(prefix="beside", dir=BUILD) as top, serving(Path(top)) as server:
             for_site.build(Path(top) / PLACE, for_site.SITE | {"CODE": "../../code.html"})
-            for name in ("news.html", "code.html", *(f"extra/open-games/{part}{page}.html" for part in ("", "ko/") for page in ("index", "example-stream-ride"))):
+            for name in ("index.html", "news.html", "code.html", *(f"extra/open-games/{part}{page}.html" for part in ("", "ko/") for page in ("index", "example-stream-ride"))):
                 file = Path(top) / "streams" / name
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_text(f"<!doctype html><link rel=icon href=data:,><title>{name}</title>", "utf-8")
@@ -869,9 +880,16 @@ class Chromium:
                 await page.evaluate(EMPTY)
                 await page.wait_for_function("() => streamRide.state === 'end' && !document.getElementById('feedback').hidden")
 
+            for _ in range(2):  # V2: the way out of the start screen
+                now = await page.evaluate(STATE)
+                looks_right(now, f"{where} start {now['language']}")
+                await self.shot(page, f"beside-{device}-start-{now['language']}")
+                await press("#start .language")
+            await self.leads(page, "#out", press, where, not thumbs)
+            must((await page.evaluate(STATE))["state"] == "start", f"{where}: a link started a ride")
             must(server.asked == [], f"{where}: asked before the end {server.asked}")
             if thumbs:
-                await page.touchscreen.tap(width * 0.6, height * 0.4)
+                await page.touchscreen.tap(width * 0.95, height * 0.5)  # beside the words, where no link stands
             else:
                 await page.keyboard.press("KeyA")
             await ends(1)
@@ -927,6 +945,132 @@ class Chromium:
             await ends(2)
             must(server.asked == ["proof", "feedback", "proof", "feedback"] and await page.locator("#feedback").is_enabled(), f"{where}: the second end asked again {server.asked}")
             await page.context.close()
+
+    async def leads(self, page, within: str, press, where: str, keys: bool) -> None:
+        """V2: back to the site, the code and the licence, each of them pressed, and once by Enter."""
+        for name, title in (("code.html", "code.html"), ("LICENSE.txt", "")):
+            for by_key in (False, True) if keys else (False,):
+                async with page.context.expect_page() as opened:
+                    if by_key:
+                        await page.locator(f"{within} a[href*='{name}']").focus()
+                        await page.keyboard.press("Enter")
+                    else:
+                        await press(f"{within} a[href*='{name}']")
+                other = await opened.value
+                await other.wait_for_load_state()
+                must(other.url.endswith(name) and await other.title() == title and (title or "GNU GENERAL PUBLIC LICENSE" in await other.locator("body").text_content()), f"{where}: {name} leads to {other.url}")
+                await other.close()
+        here = page.url
+        await press(f"{within} a[href='../../index.html']")
+        await page.wait_for_url("**/streams/index.html")
+        must(await page.title() == "index.html", f"{where}: the way back leads to {page.url}")
+        await page.goto(here)
+        await page.wait_for_function("() => globalThis.streamRide?.state || !document.getElementById('trouble').hidden")
+
+    async def trouble(self, kind: str, device: str) -> None:
+        """V1, V2: no 3D graphics (this browser was started without), a lost graphics card, any other fault: a sentence in the language of the page, nothing of a stack, and a way out."""
+        width, height, thumbs, _ = DEVICES[device]
+        with tempfile.TemporaryDirectory(prefix="trouble", dir=BUILD) as top, serving(Path(top), "none") as server:
+            for_site.build(Path(top) / PLACE, for_site.SITE | {"CODE": "../../code.html"})
+            for name in ("index.html", "code.html"):
+                (Path(top) / "streams" / name).write_text(f"<!doctype html><link rel=icon href=data:,><title>{name}</title>", "utf-8")
+            for language in ("en-US", "ko-KR"):
+                where = f"trouble {kind} {device} {language[:2]}"
+                context = await self.browser.new_context(viewport={"width": width, "height": height}, has_touch=thumbs, is_mobile=thumbs, device_scale_factor=2 if thumbs else 1, locale=language)
+                page = await context.new_page()
+                page.set_default_timeout(30_000)
+                self.open[page] = where
+                page.on("close", lambda p: self.open.pop(p, None))
+                press = (lambda name, page=page: page.locator(name).tap()) if thumbs else (lambda name, page=page: page.locator(name).click())
+
+                async def fails(page=page) -> None:
+                    if kind != "no3d":
+                        await page.wait_for_function("() => globalThis.streamRide?.state")
+                        await page.evaluate("() => streamRide.renderer.forceContextLoss()" if kind == "lost" else "() => { setTimeout(() => { throw new Error('made up by a test'); }); setTimeout(() => { throw new Error('the second one'); }); }")
+                    await page.wait_for_function("() => !document.getElementById('trouble').hidden")
+
+                await page.goto(f"http://127.0.0.1:{server.server_address[1]}/{PLACE}/")
+                await fails()
+                say = await page.evaluate("async ([kind, file]) => { const { words } = await import(file); return [...words.trouble[kind], words.trouble.report, words.retry, words.home, words.source, words.licence]; }", [kind, f"./words{'.ko' if language == 'ko-KR' else ''}.js"])
+                seen = await page.evaluate("() => { const box = document.getElementById('trouble'); return { text: box.innerText, lang: document.documentElement.lang, fits: box.scrollHeight <= box.clientHeight && box.scrollWidth <= box.clientWidth, links: box.querySelectorAll('a').length, over: document.elementFromPoint(innerWidth / 2, 9) === box }; }")
+                must(seen["text"].split() == " ".join(say).split() or sorted(seen["text"].split()) == sorted(" ".join(say).split()), f"{where}: it says {seen['text']!r}")
+                must(seen["lang"] == language[:2] and seen["fits"] and seen["links"] == 4 and seen["over"], f"{where}: {seen}")
+                await self.shot(page, where.replace(" ", "-"))
+                await press("#trouble summary")
+                stack = await page.locator("#trouble pre").inner_text()
+                must({"no3d": "WebGL", "lost": "webglcontextlost", "other": "made up by a test"}[kind] in stack, f"{where}: for a report there is {stack[:200]!r}")
+                await self.shot(page, where.replace(" ", "-") + "-open")
+                await self.leads(page, "#trouble", press, where, False)
+                await fails()
+                await press("#trouble a >> nth=0")
+                await page.wait_for_function("() => document.getElementById('trouble').hidden === false" if kind == "no3d" else "() => globalThis.streamRide?.state === 'start' && document.getElementById('trouble').hidden")
+                await context.close()
+
+    async def zoom(self, device: str) -> None:
+        """V4: two fingers enlarge the start, the end and an error, and start nothing. The ride has its normal size, and keeps it."""
+        width, height, _, language = DEVICES[device]
+        where = f"zoom {device}"
+        page = await self.page(where, width, height, phone=True, language=language)
+        wire = await page.context.new_cdp_session(page)
+        scale = "() => visualViewport.scale"
+
+        async def pinch(state: str, enlarges: bool) -> None:
+            for far in (40, 40, *range(50, 120, 10)):  # one finger, two, then apart; the gesture that DevTools can make by itself enlarges no page at all
+                fingers = [{"x": width * 0.5 + side * far, "y": height * 0.5, "id": n} for n, side in enumerate((-1, 1))]
+                await wire.send("Input.dispatchTouchEvent", {"type": "touchStart" if far == 40 else "touchMove", "touchPoints": fingers})
+            await wire.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            await page.evaluate(FRAMES)
+            now = await page.evaluate("() => [document.body.dataset.state, visualViewport.scale]")
+            must(now[0] == state and (now[1] > 1.5 if enlarges else now[1] == 1), f"{where}: two fingers at {state}, and now it is {now}")
+
+        async def whole() -> bool:
+            return await page.evaluate("() => document.fullscreenElement !== null")
+
+        async def tap(x: float, y: float, to: float = 0) -> None:
+            await wire.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+            for n in range(1, 5 if to else 1):
+                await wire.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + to * n / 4, "y": y}]})
+            await wire.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+        async def normal(ride: int) -> None:
+            await page.wait_for_function("(n) => streamRide.state === 'ride' && streamRide.log.ride === n && visualViewport.scale === 1", arg=ride)
+            await page.evaluate(FRAMES)
+            looks_right(await page.evaluate(STATE), f"{where} ride {ride}")
+
+        await tap(width * 0.5, height * 0.5, 60)
+        await page.evaluate(FRAMES)
+        must((await page.evaluate(STATE))["state"] == "start", f"{where}: a swipe started a ride")
+        await pinch("start", True)
+        await self.shot(page, f"zoom-{device}-start")
+        await tap(width * 0.5, height * 0.5)
+        await normal(1)
+        await page.wait_for_function("() => document.fullscreenElement")
+        await pinch("ride", False)
+        must(await whole(), f"{where}: two fingers left the whole glass during the ride")
+        await page.evaluate(EMPTY)
+        await page.wait_for_function("() => streamRide.state === 'end'")
+        await page.evaluate(WAIT)
+        for _ in range(2):  # two quick taps enlarge an ordinary page
+            await tap(width * 0.5, height * 0.06)
+        await page.evaluate(FRAMES)
+        must(await page.evaluate(scale) == 1, f"{where}: a double tap enlarged the end")
+        must(await whole(), f"{where}: the end has not the whole glass, so this test proves less than it says")
+        await pinch("end", True)  # Chrome enlarges nothing on the whole glass, so it is left first
+        must(not await whole(), f"{where}: still the whole glass")
+        await self.shot(page, f"zoom-{device}-end")
+        await page.evaluate("() => document.getElementById('again').click()")
+        await normal(2)
+        await page.evaluate("() => dispatchEvent(new ErrorEvent('error', { message: 'made up by a test' }))")
+        await page.wait_for_function("() => !document.getElementById('trouble').hidden")
+        await pinch("trouble", True)
+        await page.reload()
+        await page.wait_for_function("() => globalThis.streamRide?.state")
+        await page.set_viewport_size({"width": height, "height": width})  # upright: a tap asks for the whole glass, which turns the phone
+        await page.wait_for_function("() => getComputedStyle(document.getElementById('sideways')).display !== 'none'")
+        await tap(height * 0.5, width * 0.5)
+        await page.wait_for_function("() => document.fullscreenElement")
+        must((await page.evaluate(STATE))["state"] == "start", f"{where}: a ride began on an upright phone")
+        await page.context.close()
 
     async def site(self) -> None:
         """C7: a whole visit to the finished folder, where no program takes a text."""
@@ -1173,6 +1317,9 @@ CHROMIUM = {
     "phones": lambda c: [c.phones(device) for device in ("pc", "laptop", "phone-small", "tablet")],
     "site": lambda c: [c.site(), c.pages(), c.fall(), c.slow()],
     "beside": lambda c: [c.beside(device) for device in DEVICES],
+    "zoom": lambda c: [c.zoom("phone"), c.zoom("phone-small")],
+    "trouble": lambda c: [c.trouble("lost", "pc"), c.trouble("other", "phone-small"), c.trouble("other", "tablet")],
+    "no3d": lambda c: [c.trouble("no3d", "pc"), c.trouble("no3d", "phone-small")],
     "roads-pc": lambda c: [c.roads("pc")],  # a browser each: all pages of one share its clipboard
     "roads-phone": lambda c: [c.roads("phone-small")],
     "acts": lambda c: [c.acts("pc"), c.acts("phone-small")],
@@ -1187,7 +1334,7 @@ DRAWS = ["--use-angle=vulkan", "--enable-features=Vulkan", "--ignore-gpu-blockli
 async def chromium(part: str, link: str) -> None:
     with tempfile.TemporaryDirectory(prefix="ride") as folder:
         async with async_playwright() as play:
-            browser = await play.chromium.launch(executable_path="/usr/bin/chromium", args=DRAWS, env=os.environ | {"TMPDIR": folder})
+            browser = await play.chromium.launch(executable_path="/usr/bin/chromium", args=["--disable-3d-apis"] if part == "no3d" else DRAWS, env=os.environ | {"TMPDIR": folder})
             each = Chromium(browser, link)
             jobs = CHROMIUM[part](each)
             for result in await asyncio.gather(*jobs, return_exceptions=True):
@@ -1331,7 +1478,7 @@ async def main(only: list[str]) -> None:
             sys.exit(f"only {only}: {found or 'nothing found'}")
         letters = (Path(logs) / "feedback.txt").read_text("utf-8") if (Path(logs) / "feedback.txt").exists() else ""
         must(letters.count(WROTE) == 1 and len(letters.splitlines()) == 3 and "here?seed=" in letters, f"N1: the file for feedback holds {letters!r}")
-        must(len(rides) == 54, f"54 streams ended, {len(rides)} were written")
+        must(len(rides) == 56, f"56 streams ended, {len(rides)} were written")
         onward = [ride for ride in rides if ride["again"]]
         must(len(onward) == 20 and all(ride["flag"] in (1, 2, 3, 4) and ride["from"] > 0 for ride in onward), f"20 of them began at a flag, {len(onward)} say so")
         must({ride["device"] for ride in rides} == {"keys", "gamepad", "touch", "bot both", "bot road"}, "a device is missing in the logs")

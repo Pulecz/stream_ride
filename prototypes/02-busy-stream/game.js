@@ -1,25 +1,34 @@
 // One screen: it draws the ride twice, once for the player and once for the phone. Everything the player reads comes from words.js.
 import * as THREE from "./vendor/three/three.module.js";
 import { makeAlbum } from "./album.js";
-import { makeCards } from "./cards.js";
+import { makeCards, nextPedal } from "./cards.js";
 import { pacer } from "./pace.js";
 import { makeChat, nameOf } from "./chat.js";
-import { device, low, onDevice } from "./device.js";
+import { device, low, onDevice, pageHigh, pageWide } from "./device.js";
 import { makeFeedback } from "./feedback.js";
 import { makeHands } from "./hands.js";
 import { CODE, LOGS, NEWS, WIKI } from "./place.js";
 import { ACTS, along, another, alongTo, axes, BATTERY, clock, dot, FLAGS, goOn, guide, hears, isLive, KINDS, LEARN, LENGTH, LENS, LEVELS, mix, newRide, phone, phoneOf, PHONES, place, reach, riderThing, score, signal, STEP, TAPE, tapeThing, thingPoint, time } from "./rules.js";
 import { addPictures, addScore, dayOf, DRAWN, savedLanguage, savedLevel, saveDrawing, savedDrawing, savedQuiet, saveLanguage, saveLevel, saveQuiet, saveTaught, today, wasTaught } from "./scores.js";
 import { makeSound } from "./sound.js";
+import { showTrouble, wayOut } from "./trouble.js";
 import { words as english } from "./words.js";
 import { words as korean } from "./words.ko.js";
 import { makeWorld } from "./world.js";
 
 const $ = (id) => document.getElementById(id), V = (a) => new THREE.Vector3(...a), page = document.body, ask = new URLSearchParams(location.search);
-const fail = (what) => { $("trouble").hidden = false; $("trouble").textContent = `This went wrong:\n${what?.stack ?? what}`; };
+const LANGUAGES = [english, korean]; let words = LANGUAGES.find((w) => w.code === (savedLanguage() ?? (navigator.language ?? "").slice(0, 2))) ?? english;
+const sight = document.querySelector("meta[name=viewport]"), free = sight.content;
+/** Two fingers enlarge every screen but the ride, where two thumbs lie on the glass (D-065). Off: the page has its normal size again at once. */
+const zoom = (on) => { sight.content = on ? free : `${free}, maximum-scale=1, user-scalable=no`; };
+const fail = (what, kind = "other") => { zoom(true); page.dataset.state = "trouble"; document.documentElement.lang = words.code; showTrouble($("trouble"), words, kind, what); };
 addEventListener("error", (e) => fail(e.error ?? e.message)); addEventListener("unhandledrejection", (e) => fail(e.reason));
 
-const canvas = $("picture"), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+const canvas = $("picture");
+function draws() {
+  try { return new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); } catch (error) { fail(error, "no3d"); throw error; } // without it there is nothing to play
+}
+const renderer = draws();
 renderer.autoClear = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; // drawn once, seen by both pictures
 const world = makeWorld({ light: device() === "touch" }), eyes = new THREE.PerspectiveCamera(60, 1, 0.1, 700), lens = new THREE.PerspectiveCamera((2 * Math.atan(LENS.y) * 180) / Math.PI, LENS.x / LENS.y, 0.1, 700);
 eyes.layers.enable(world.RIDER);
@@ -33,7 +42,7 @@ const touch = () => (hands.now.device ? hands.now.device === "touch" : device() 
 const means = () => hands.now.device ?? (device() === "touch" ? "touch" : "keys"); // before anybody did anything: what this device is made for
 const quality = { level: 0, sharp: 1, shadows: true, outlines: true, half: ask.has("half") || device() === "touch" };
 function size() {
-  const w = innerWidth, h = innerHeight, thumbs = touch(), small = low();
+  const w = pageWide(), h = pageHigh(), thumbs = touch(), small = low();
   page.dataset.device = means(); page.dataset.kind = thumbs ? "touch" : "desktop";
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, device() === "touch" ? 1.5 : 2) * quality.sharp); renderer.setSize(w, h, false); eyes.aspect = w / h;
   eyes.setViewOffset(w, h, w * (thumbs ? -0.03 : 0.08), 0, w, h); // the bicycle rides beside the phone, between it and the thumb
@@ -69,11 +78,10 @@ const gpu = () => { const gl = renderer.getContext(), more = gl.getExtension("WE
 
 // ---- words
 
-const LANGUAGES = [english, korean]; let words = LANGUAGES.find((w) => w.code === (savedLanguage() ?? (navigator.language ?? "").slice(0, 2))) ?? english;
 function speak() {
   document.documentElement.lang = words.code; for (const item of document.querySelectorAll("[data-word]")) item.textContent = words[item.dataset.word];
   const other = LANGUAGES.find((w) => w !== words); for (const button of document.querySelectorAll(".language")) { button.lastElementChild.textContent = other.name; button.lang = other.code; }
-  shown = {}; said = ""; levels(); settings(); if (state === "end") told(); // the box of the feedback lies over the button that changes the language
+  $("out").replaceChildren(...wayOut(words)); shown = {}; said = ""; levels(); settings(); if (state === "end") told(); // the box of the feedback lies over the button that changes the language
 }
 for (const button of document.querySelectorAll(".language")) button.addEventListener("click", () => { words = LANGUAGES.find((w) => w !== words); saveLanguage(words.code); speak(); });
 
@@ -114,7 +122,7 @@ function showStart() {
 /** from: a ride that is over, for a new stream from its last flag. What was asked there is asked again. teach: once more from the first card on, for a friend with this device in their hands. */
 function begin(seed, how, from = null, teach = false) {
   if (drawing === "auto") { const level = pace.between(); if (level !== quality.level) drawAt(level); }
-  ride = from ? goOn(from) : newRide(seed, bot ? !ask.has("teach") : wasTaught() && !teach, level); rides += 1; world.reset(ride); chat.clear(); if (from) album.goOn(ride); else album.clear(); cards.clear(); hands.take(); hands.shouted(); hands.lock(true); state = page.dataset.state = "ride"; paused = false; wasLive = true; shown = {}; page.classList.remove("paused"); $("act").hidden = $("bubble").hidden = true; size();
+  ride = from ? goOn(from) : newRide(seed, bot ? !ask.has("teach") : wasTaught() && !teach, level); rides += 1; world.reset(ride); chat.clear(); if (from) album.goOn(ride); else album.clear(); cards.clear(); hands.take(); hands.shouted(); hands.lock(true); state = page.dataset.state = "ride"; paused = false; wasLive = true; shown = {}; zoom(false); if (!bot && means() === "touch") full(); page.classList.remove("paused"); $("act").hidden = $("bubble").hidden = true; size();
   said = ""; showStart(); // the names of the keys, now that the device is known
   log = { ride: rides, seed, difficulty: ride.level, graphics: drawing, started: how, flag: from ? ride.flag : 0, again: ride.again, from: ride.steps, learnt: {}, device: bot ? `bot ${bot}` : hands.now.device, kind: device(), language: words.code, pad: hands.now.padName, screen: [innerWidth, innerHeight, devicePixelRatio], renderer: gpu(), frames: 0, slow: 0, worst: 0, work: 0, busiest: 0, heavy: 0, late: [], by: {}, voices: 0, brakes: 0, drawn: ride.drawn, pushes: [], aim: [], voiced: [], braked: [] }; // the last four with their steps, so that a ride can be ridden again exactly
   const each = robot ? robot(ride, seed) : null;
@@ -164,7 +172,7 @@ async function share() {
   try { await navigator.clipboard.writeText(text); say(words.copied); } catch { say(words.copyIt); $("text").focus({ preventScroll: true }); $("text").select(); } // a page without https may not copy
 }
 function finish() {
-  state = page.dataset.state = "end"; endedAt = performance.now(); hands.lock(false); $("act").hidden = $("bubble").hidden = true; const n = Math.round;
+  state = page.dataset.state = "end"; endedAt = performance.now(); zoom(true); hands.lock(false); $("act").hidden = $("bubble").hidden = true; const n = Math.round;
   const numbers = { score: score(ride), road: ride.seed, level: ride.level, most: n(ride.most), viewers: n(ride.viewers), metres: n(Math.min(ride.s, LENGTH)), length: n(LENGTH), falls: ride.falls.length, again: ride.again, tape: n(TAPE.metre * ride.repairs.reduce((sum, r) => sum + r.turns, 0)) };
   const pictures = album.taken(), result = addScore({ ...numbers, at: Date.now() }, undefined, ride.again ? ended?.result : null); // the scores first: they need little room
   ended = { over: ride.over, numbers, pictures, result, kept: addPictures(pictures.map(({ kind, brought, canvas: picture }) => ({ kind, brought, picture: picture.toDataURL("image/jpeg", 0.7) })), FRAMES) }; feedback.fresh(); told(); $(flagged() ? "goOn" : "again").focus({ preventScroll: true });
@@ -187,11 +195,15 @@ $("share").addEventListener("click", share); $("teach").addEventListener("click"
 hands.now.onStart = () => onward("gamepad"); hands.now.onOther = () => again("gamepad", 900, other);
 addEventListener("keydown", (e) => { if (e.code === "KeyM" && !e.repeat && !e.target.closest?.("textarea")) hush(); if (e.repeat || !["Space", "KeyN", "KeyR"].includes(e.code)) return; sound.start(); if (e.code === "KeyN") again("key", 900, other); else if (e.code === "KeyR") again("key"); else if ([flagged() ? "goOn" : "again", undefined].includes(e.target.closest?.("button")?.id)) onward("space"); }); // on another button Space presses that one
 for (const type of ["pointerdown", "keydown", "touchend"]) addEventListener(type, () => sound.start());
-document.addEventListener("touchend", (e) => { if (e.target.closest?.(".language, .drawing, .sound, #share, #feedback, #text, a") || document.fullscreenElement) return; document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape")).catch(() => {}); });
+/** The ride takes the whole glass. Asked for when it begins, and again by the next finger when somebody has left it. */
+function full() { if (!document.fullscreenElement && navigator.userActivation?.isActive !== false) document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape")).catch(() => {}); }
+document.addEventListener("touchend", (e) => { if (page.dataset.state === "ride" || e.target.closest?.("#sideways")) full(); }); // it also turns a phone that does not turn by itself
+// Chrome enlarges nothing while a page has the whole glass, so two fingers leave that first (D-065).
+document.addEventListener("touchstart", (e) => { if (e.touches.length > 1 && page.dataset.state !== "ride" && document.fullscreenElement) document.exitFullscreen().catch(() => {}); });
 const pause = () => { if (state === "ride" && !bot) { paused = true; page.classList.add("paused"); sound.stop(); } };
-addEventListener("blur", pause); document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); }); document.addEventListener("contextmenu", (e) => e.preventDefault()); document.addEventListener("gesturestart", (e) => e.preventDefault());
+addEventListener("blur", pause); document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); }); document.addEventListener("contextmenu", (e) => e.preventDefault()); document.addEventListener("gesturestart", (e) => { if (page.dataset.state === "ride") e.preventDefault(); }); // Safari does not ask the page whether it may be enlarged
 addEventListener("resize", size); onDevice(() => { said = ""; size(); });
-canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); fail("The graphics card was taken away. Load the page again."); });
+canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); fail("webglcontextlost: the browser took the graphics card away", "lost"); });
 
 // ---- what the player reads during a ride
 
@@ -235,7 +247,7 @@ function show(now) {
   if (hears(ride)) chat.quiet(ride, now); set("means", means(), () => { said = ""; showStart(); settings(); }); // other hands took over before the first push
   const card = cards.see(ride, now); set("card", card ? JSON.stringify([card, means(), ride.tape !== null]) : "", (v) => { $("act").hidden = !v; if (v) { [$("ask").textContent, $("todo").textContent] = says(card); $("act").className = card.look; $("act").dataset.what = card.what; } }); if (now > bubbleEnds) $("bubble").hidden = true;
   const limit = act?.waits || ["rain", "rider", "train"].includes(act?.what) ? 0 : ACTS[act?.what];
-  set("clock", act && limit ? Math.ceil(50 * (1 - act.at / limit)) : 0, (v) => { $("clock").style.width = `${Math.max(0, 2 * v)}%`; }); set("next", ride.tape ? -ride.tape.last || -1 : 0, (v) => { for (const pedal of document.querySelectorAll("#pedals span")) pedal.classList.toggle("next", Number(pedal.dataset.side) === v); }); // which side winds
+  set("clock", act && limit ? Math.ceil(50 * (1 - act.at / limit)) : 0, (v) => { $("clock").style.width = `${Math.max(0, 2 * v)}%`; }); set("next", nextPedal(ride), (v) => { for (const pedal of document.querySelectorAll("#pedals span")) pedal.classList.toggle("next", Number(pedal.dataset.side) === v); });
   set("held", ride.tape ? Math.round(20 * ride.tape.turns / TAPE.turns) : guide(ride) ? Math.min(20, Math.ceil(20 * ride.lesson.held / LEARN.shows)) : act?.held && LASTS[act.what] ? Math.min(20, Math.ceil(20 * act.held / LASTS[act.what])) : 0, (v) => { $("held").style.width = `${5 * v}%`; });
   const heard = hears(ride); set("voice", heard && (act?.what === "gift" || ride.also) ? "thanks" : ride.tape ? "enough" : heard && ride.cheek > 0 ? "cheek" : "", (v) => { $("voice").dataset.asks = v; $("voice").firstElementChild.textContent = words.voice[v] ?? words.voice.scream; });
   set("count", Math.ceil(ride.viewers), (v) => { $("count").textContent = v; }); set("mood", ride.viewers < 40 ? "low" : ride.gain > 4 ? "up" : "", (v) => { $("viewers").className = v; });
@@ -252,7 +264,7 @@ function show(now) {
 // ---- drawing
 
 let turn = 0, tilt = 0, lane = 0, wide = 60, odd = false, slate = null;
-const at = (height) => { const p = V(place(ride.s, ride.x, height)).project(eyes); return [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight]; };
+const at = (height) => { const p = V(place(ride.s, ride.x, height)).project(eyes); return [((p.x + 1) / 2) * pageWide(), ((1 - p.y) / 2) * pageHigh()]; };
 const OLD = 132; // points across the picture of the old phone
 /** The picture of the phone kept from one frame to the next, for devices that cannot draw it every time, and for the old phone, whose picture is coarse. */
 function drawSlate(wanted) { // wanted: the album takes this one, so it has to be what is there now
@@ -271,7 +283,7 @@ function draw(seconds, now) {
   eyes.position.copy(V(mix([1, place(s, middle, 0)], [-5.6, forward], [3.1 + jolt, up], [rattle + lane, side]))); eyes.up.copy(V(mix([Math.cos(tilt), up], [Math.sin(tilt), side]))); eyes.lookAt(V(mix([1, place(s, middle, 1.35)], [4.5, forward]))); eyes.updateMatrixWorld();
   const p = phone(ride); lens.position.copy(V(p.eye)); const m = new THREE.Matrix4().makeBasis(V(p.right), V(p.up), V(p.look).negate()); lens.quaternion.setFromRotationMatrix(m); lens.updateMatrixWorld();
   if (!$("bubble").hidden) { const [x, y] = at(2.5); $("bubble").style.translate = `calc(${x.toFixed(0)}px - 50%) calc(${y.toFixed(0)}px - 100%)`; }
-  const w = innerWidth, h = innerHeight, films = state === "ride" && !$("phone").classList.contains("dark"), half = quality.half || phoneOf(ride) === 1, wants = films && album.wants(ride, now) && !(ride.inPicture === "sunset" && world.sunHidden(ride, lens.position)); if (films && half) drawSlate(wants);
+  const w = pageWide(), h = pageHigh(), films = state === "ride" && !$("phone").classList.contains("dark"), half = quality.half || phoneOf(ride) === 1, wants = films && album.wants(ride, now) && !(ride.inPicture === "sunset" && world.sunHidden(ride, lens.position)); if (films && half) drawSlate(wants);
   renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); renderer.clear(); renderer.shadowMap.needsUpdate = quality.shadows && !(films && half && odd); /* in the picture between two of the phone's */ renderer.info.autoReset = false; renderer.info.reset(); renderer.render(world.scene, eyes);
   if (!films) return;
   const y = h - frame.y - frame.h; renderer.setScissorTest(true); renderer.setScissor(frame.x, y, frame.w, frame.h); renderer.setViewport(frame.x, y, frame.w, frame.h); renderer.clear(); if (half) renderer.render(slate.scene, slate.camera); else renderer.render(world.scene, lens); renderer.setScissorTest(false);

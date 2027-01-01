@@ -5,6 +5,14 @@ For people who play. Newest day first. How and why each thing was done stands in
 
 ## 2027-01-01
 
+- **The pedals show you which one is next.** L and R light up in turn until you push one, then always the other one, until you
+  know how it goes. On a keyboard it is A and D.
+- **Two fingers enlarge the page,** at the start, at the end and when something goes wrong. During a ride they do not, and it
+  begins in the normal size. On a phone the ride starts now when your finger leaves the screen.
+- **When something goes wrong, the game says what.** A browser without 3D graphics used to show a red page full of code. Now
+  there is a sentence on what helps, and links to get away or to try again.
+- **A way back from the start screen,** to the site, to the code and to the licence.
+- **The end fits on an iPhone,** where the browser keeps its bar. The title and the last links were cut off.
 - **Easy, normal and hard.** Easy is the game as it was. On normal a new stream starts with half of your viewers, and the
   chat is bored sooner. On hard there are no checkpoints, there are more holes, and a present can come while something else
   goes on. Choose at the start or at the end, or with 1, 2 and 3. The road is the same on all three; each has its own list

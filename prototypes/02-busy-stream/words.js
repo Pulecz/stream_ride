@@ -32,6 +32,13 @@ export const words = {
   ], lean: "The dish has lost its satellite. Ride upright!",
   tape: "Something came loose. Tape it!", tapeHow: { keys: "A and D in turn", gamepad: "Shoulder buttons in turn", touch: "L and R in turn" }, mended: "That holds for ever!", enough: "Good enough.", comesOff: "It was not good enough.",
   done: "Done!", missed: "Too late.", lost: { toilet: "Too late. Oh no.", scooter: "They wave and ride on.", train: "That was the barrier." },
+  home: "Back to the site", licence: "Licence", retry: "Load the page again",
+  trouble: {
+    no3d: ["This browser shows no 3D graphics", "The game is drawn in 3D. Switch on graphics acceleration in the settings of the browser, or open this page in another one."],
+    lost: ["The graphics card is gone", "Another program took it, or the computer was asleep. Load the page again: scores and pictures are kept."],
+    other: ["Something went wrong", "That is a fault in the game, not yours. Load the page again: scores and pictures are kept."],
+    report: "For a report: what the program says",
+  },
   paused: "Paused. Push a pedal to go on.", sideways: "Turn the phone sideways.",
   ends: { bored: "Nobody is watching any more", cracked: "All three phones are broken", arrived: "Once round the planet!" },
   score: "Score", newBest: "New best!", roadBest: "Your best on this road!", road: { today: "Today's road", day: (day) => `The road of ${day}`, other: (n) => `Road ${n}` }, tries: (n, best) => (n === 1 ? "first try" : `try ${n}, your best before: ${best}`), numbers: (ride) => `${ride.most} watching at the best moment, ${ride.viewers} at the end. ${ride.metres} of ${ride.length} metres, falls: ${ride.falls}${ride.tape ? `, duct tape: ${ride.tape} m` : ""}${ride.again ? `, new streams: ${ride.again}` : ""}.`,
