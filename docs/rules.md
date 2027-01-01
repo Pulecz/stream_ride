@@ -1,6 +1,6 @@
 # Rules of the standard, full text
 
-Written by `make adopt` and `make upgrade` from llm_vibecoding_standard v2.43.4, never by hand: an
+Written by `make adopt` and `make upgrade` from llm_vibecoding_standard v2.44.2, never by hand: an
 upgrade rewrites it, and refuses while the sum on its last line does not match (FORCE=1 overwrites). A
 project's own rules go in CLAUDE.md's hard rules or in DESIGN. CLAUDE.md names each rule in one line; the
 text here is the rule. Never import this file into CLAUDE.md with `@` and never put it under
@@ -764,4 +764,4 @@ text here is the rule. Never import this file into CLAUDE.md with `@` and never 
   Reason: plans ending in a "Session close block" step left the progress band short of done, and final
   messages ran a median 52 rows (2026-10-07, 2026-12-04).
 <!-- /rule -->
-<!-- sum: 17cf618bf63ad89bb645bf3c98d46973f076abed8e750236ef09a4519f63e259 -->
+<!-- sum: f78cbf378004fa6e48ac370f54ea06489ce62459cf14f2624e7145f8775335bd -->

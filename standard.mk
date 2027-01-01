@@ -31,6 +31,12 @@ handoff-done: export STANDARD_HANDOFF_SHA = $(value SHA)
 handoff-done: ## remove an applied handoff: FILE=<name> SHA=<its sha256 at the read applied from>; a changed file is kept
 	@sh scripts/check-standard.sh --handoff-done "$$STANDARD_HANDOFF_FILE" "$$STANDARD_HANDOFF_SHA"
 
+# TAG is release.mk's, for a project that includes that file after this one: the $(shell ...) below runs before make has read it
+# (2.43.5, auditer's review).
+ifneq ($(filter release-files,$(MAKECMDGOALS)),)
+unexport TAG
+endif
+
 # A project that has a `start` of its own keeps it; `sh scripts/check-standard.sh --start` prints the same.
 ifeq ($(shell grep -lE '^([^\#:=]* )?start( [^:=]*)?:([^=]|$$)' \
     $(filter-out %standard.mk,$(MAKEFILE_LIST)) Makefile 2>/dev/null),)
