@@ -16,8 +16,8 @@ the stream is boring it dies (D-008, D-012). The pedals steer (D-009). PC and ph
 (D-038), an original game (D-006). **Everything in this repository is written for strangers and read by everybody (D-038).**
 
 **Status (2027-01-01):** the second prototype has its sixth round: three levels and three crossings (D-051 to D-053), repaired
-after the owner's rides (D-054 to D-058). People who did not make the game have not ridden at all
-(T-006, H-2). The repository is public since 2026-12-31, and the game opens at https://pulecz.github.io/stream_ride/ (D-050).
+after the owner's rides (D-054 to D-058). Nobody who did not make the game is known to have ridden since it teaches
+while one rides (D-045; T-006, H-2). Seven repairs from outside are being made (T-037 to T-043). The repository is public since 2026-12-31, and the game opens at https://pulecz.github.io/stream_ride/ (D-050).
 **The new version** is ruled (D-059 to D-064, DESIGN 7.14) and has its gate (`REWRITE.md`), and no code yet: it begins with one
 small ride in `game/` when the owner says go (H-5).
 

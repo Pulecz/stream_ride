@@ -68,6 +68,10 @@ Status: `test <where>`, `not applicable <D-nnn>`, or `open`. Everything is open 
 | `1bc3d28` | a button never stands where a tap starts the ride | open |
 | journal 0020 | differences of ten rides in 300 on the same roads are chance; fresh roads tell | open |
 | journal 0018 | who takes the dangerous way has to gain more than who rides beside it | open |
+| D-045, T-039 | somebody who has never seen the game looks at the road and not at a card; the pedals themselves show which one is next | open |
+| T-037, T-038 | what goes wrong is said in a sentence, in the language of the page, with a way out; the stack lies below | open |
+| D-065 | two fingers enlarge every screen except the ride, and its beginning takes that back | open |
+| T-043 | lines of code stay under 110 characters on average, or GitHub takes the file for a generated one, and nobody can read it | open |
 | `1053e02`, CLAUDE.md | the page loads nothing from elsewhere and has no script inside the HTML | open |
 | D-016, D-031 | nobody real and no real place in code, data, tests and pictures | test `scripts/readers_check.py` |
 

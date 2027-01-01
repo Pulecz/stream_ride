@@ -170,6 +170,23 @@ last picture. Of 28 falls in the tunnel all brought comments and 4 brought viewe
 | N9 hard (headless) | the bot `hand` gets round in 80 to 115 of 300 rides, the good bot in at least 150, whoever never films in none; easy and normal stay in the ranges of L1 | hard: 93 of 300, the good bot 287, whoever never films 0; 200 bored viewers are gone after 8 seconds instead of 6. Easy: 223 on the right way, 244 on the left. Normal: 137 | PASS |
 | N10 graphics (headless) | Low and High never change by themselves; Auto never draws more again during a ride; the choice survives a reload; five devices, both languages: nothing covered, nothing scrolls | four made-up computers and a phone, up to 300 seconds each: nothing comes back during a ride, a busy computer has everything again at the next one, a slow one is tried once more and then left alone. Low, High and the sound survive a reload on five devices, and the next ride has them. Both screens, both languages: nothing covered, nothing scrolls. `M` says what it did, and an m in a letter does nothing. The old version fails at the first picture that comes back | PASS |
 
+### Seven repairs from outside (D-065, D-066; written before their code)
+
+Somebody who had never seen the game could not start: that was before it taught while one rides (D-045), and one thing is left of
+it, the card has to be read. Somebody else went through the page and the repository from outside and wrote a list. Looked at
+in the code, all of it holds: without 3D graphics the page shows a stack on red and no link; the start leads nowhere; zoom is off
+everywhere; no Safari has seen the game; nobody has read the Korean; GitHub shows a repository without JavaScript.
+
+| Check | Target | Measured | Verdict |
+|---|---|---|---|
+| V1 no 3D (headless) | a Chromium without 3D graphics, a PC and a small phone, both languages: what is missing and what helps, in the language of the page; no line of a stack is seen before somebody opens it; the same for a lost graphics card and for any other fault | | |
+| V2 way out (headless) | the start and every error lead to the site the copy stands on, to the code and to the licence; each link is pressed; Enter on a link starts no ride; five devices, both languages: nothing covered, nothing scrolls | | |
+| V3 pedals (headless, and looked at) | before the first push both take turns, 0.7 s each; after a push the other one, until the lesson is over; then none. In a picture without the card one sees which one is next, on a PC and on a small phone | | |
+| V4 zoom (headless) | two fingers make the start, the end and an error more than 1.5 times as large, and start nothing; the ride that begins then has its normal size, and two fingers change nothing there | | |
+| V5 Safari's engine (headless) | the WebKit of Playwright with the profile of an iPhone held sideways, and as low as with Safari's bar: start, pedals with a thumb, aim, end and the error page, without a fault in the console, nothing covered | | |
+| V6 Korean (headless) | every sentence of `words.js` stands beside that of `words.ko.js` on one page, and a test fails when the page is out of date | | |
+| V7 GitHub's bar | git gives every file of ours the mark that it is neither somebody else's nor generated, and the library keeps its own; after the push the bar begins with JavaScript | | |
+
 ## Fallback plan (pre-written)
 
 If it is only stress: donations and dares stop while something is near on the road, then dares go first. If the voice button is

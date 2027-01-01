@@ -47,6 +47,13 @@ A heading DESIGN puts after everything else ends `(outside the total, D-nnn)`: i
 | T-031 | done 0019 | S | Repairs after the first rides of the sixth round | D-054, D-055; DESIGN 7.13 | done when: N1 to N5 have their numbers in `prototypes/02-busy-stream/README.md` |
 | T-032 | done 0020 | S | A goat that does not tremble, silence without a signal, a milder hard | D-056, D-057; DESIGN 7.13 | done when: N7, N8 and N9 have their numbers in `prototypes/02-busy-stream/README.md` |
 | T-033 | done 0020 | S | A setting for the picture: Auto, Low, High | D-058; DESIGN 7.13 | done when: N10 has its numbers there |
+| T-037 | next | S | No 3D graphics, said like a person | a report from outside, 2027-01-01, by handoff; DESIGN 7.13 | done when: V1 has its numbers in `prototypes/02-busy-stream/README.md` |
+| T-038 | open | S | A way out from the start and from every error | the same report; DESIGN 7.13 | done when: V2 has its numbers there |
+| T-039 | open | S | The pedals show which one is next | the same handoff; D-045, DESIGN 7.13 | done when: V3 has its numbers there |
+| T-040 | open | S | Zoom, except during a ride | the same report; D-065 | done when: V4 has its numbers there |
+| T-041 | open | S | The game in the engine of Safari | the same report; DESIGN 7.13 | no iPhone is at hand. Done when: V5 has its numbers there, and the README says what was tested how and asks who has an iPhone |
+| T-042 | open | S | One page with English and Korean side by side | the same report; D-066 | done when: V6 has its numbers there |
+| T-043 | open | S | GitHub counts the JavaScript | the same report | it takes the folder `prototypes` for somebody else's code, and long lines for generated ones. Done when: V7 has its numbers there |
 | T-022 | open | S | A picture named "duct tape" without the tape | journal 0012 | seen once with seed 12 in a whole `make check`, not again in 37 rides. Done when: a file `build/unseen-12-*.json` or a probe shows the reason, and a test holds the repair |
 | T-023 | waits on H-2 | S | The speed of the fourth to sixth round on a real phone | D-042, D-052, G11 | done when: the scenes dry, rain, crossing, trucks and market have their numbers from the Pixel 8a in `prototypes/02-busy-stream/README.md` |
 | T-021 | done 0017 | M | The repository is ready for everybody | D-038, D-050 | done when: README, CONTRIBUTING and SECURITY speak to strangers, the scan and the read-through leave nothing open, and H-4 asks the owner for the switch |

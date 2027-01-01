@@ -272,6 +272,13 @@ In a browser Godot needs 39.5 MB for the engine alone, 10.1 MB compressed (templ
   stand in the corner of the start screen, since a tap in its middle starts the ride. Auto takes nothing back during a ride.
 - **Feedback** (D-054) is a button in every copy: a program on the site, a form on GitHub, a file on the PC of whoever makes the
   game. "Challenge a friend" opens the share menu on a phone; elsewhere it copies the text and shows it.
+- **Nothing goes wrong without a sentence and a way out.** Without 3D graphics, when the graphics card is taken away, and after
+  any other fault the page says in its own language what happened and what helps. What a programmer needs lies folded below.
+  Start and errors lead back to the site the copy stands on, to the code and to the licence.
+- **The pedals show which one is next** as long as pedalling is being learnt: both take turns until the first push, then
+  the other one lights up each time. Whoever looks at the road or reads the chat misses the card at the top.
+- **Two fingers enlarge every screen except the ride** (D-065). When a ride begins, the page has its normal size again.
+- **The Korean is open to be checked** (D-066): one page shows both languages side by side.
 
 ### 7.14 The new version: a tour of five planets (D-059 to D-064; BUILD -> M1)
 
@@ -302,6 +309,8 @@ Written fresh in `game/`, with the prototype's numbers and without its code (`RE
   meanwhile the houseboat goes through, which is worth filming. Too slow for the one and too fast for the other ends in the
   canal, and a boat pulls the rider out.
 - **Three stars:** for getting round, for enough viewers, for filming while one flies.
+- In it from the first day, since the prototype had to learn it: pedals that show which one is next, a sentence and a way
+  out when something goes wrong, and zoom outside the ride (7.13).
 - Not in it: lesson, album, duct tape, spare phones, presents, checkpoints, feedback, Korean, map, voice, playing offline.
 
 | Check | Target |
@@ -491,6 +500,8 @@ One row per ruling; ids never reused. Superseded rows stay, marked `superseded b
 | D-062 | 2027-01-01 | A tour of five planets with cups and stars, later a career; invented names; one planet after the other. Ruled out: all five at once, which nobody could ride for a long time; names of real places (D-016). Against it: with one or two planets a tour looks small | 7.14 | the owner, 2026-12-31 |
 | D-063 | 2027-01-01 | Words and voices come from people: the chat from a text file anybody can add to, screams and thanks from whoever plays, recorded in the game and kept on the device. Against it: somebody has to read what strangers add, and a recording can be rude | 7.14 | the owner, 2026-12-31 |
 | D-064 | 2027-01-01 | With others: a friend's ride as a ghost by link, and a table of the day with drawn names, where each entry carries its ride. Ruled out: names that people type, which somebody would have to watch. Against it: the table needs a server | 7.14 | the owner, 2026-12-31 |
+| D-065 | 2027-01-01 | Two fingers enlarge the start, the end and every error; during a ride they do not, and its beginning takes the page back to its normal size. Ruled out: no zoom at all, as until now, since people who see badly cannot read the small lines, and Safari ignores the ban anyway; zoom during the ride, where two thumbs lie on the glass all the time. Against it: a ride starts when the finger leaves the screen, a moment later than before | 7.13 | the session, from a report from outside; the owner approved the plan |
+| D-066 | 2027-01-01 | The Korean is checked by whoever comes along: a page with both languages side by side, linked from the README. Ruled out: asking one person for the favour; taking the Korean out until somebody has read it, since most of it can probably be understood. Against it: maybe nobody ever does | 7.13 | the owner, 2027-01-01 |
 
 ## Parity verdicts (from RESEARCH)
 

@@ -9,7 +9,7 @@ committed with the work.
 
 | # | date | title | commits | IDs | DESIGN refs |
 |---|---|---|---|---|---|
-| 0021 | 2027-01-01 | A new version begins with one small ride | this commit, 1972eb3 | P2, N6, Q-3, Q-6, T-034 to T-036, M1 | D-059 to D-064 |
+| 0021 | 2027-01-01 | A new version begins with one small ride | a976f2f, 1972eb3 | P2, N6, Q-3, Q-6, T-034 to T-036, M1 | D-059 to D-064 |
 | 0020 | 2027-01-01 | Nobody hears you in the tunnel | 1bc3d28 | P2, C8, N6 to N10, T-032, T-033 | D-056 to D-058 |
 | 0019 | 2027-01-01 | What three rides showed | b4c89b2 | P2, L6, N1 to N6, T-031 | D-054, D-055 |
 | 0018 | 2027-01-01 | Three levels, three crossings | 044b479 | P2, L1 to L6, T-028 to T-030 | D-051 to D-053 |
