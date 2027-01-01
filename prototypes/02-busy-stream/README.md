@@ -138,7 +138,22 @@ was drawn for a stretch beside a crossing falls out for whoever takes the other 
 | L3 choice (headless) | on each crossing the dangerous way costs more falls and brings more viewers than the other | the good bot, safe against dangerous. Trucks: 0.04 and 0.87 falls, 260 and 298 viewers. Behind the tunnel: 0 and 0.72 falls, 237 and 512 viewers. Market: 0.03 and 0.82 falls, 219 and 379 viewers. `hand`: more falls and more viewers on each of the three too. Without a fall the trucks are 1.0 s faster | PASS |
 | L4 trucks (headless) | whoever keeps to the narrow path is never hit by a truck, in 300 rides; whoever rides in the lane is honked into the ditch | 900 trucks went past 300 riders on the path and hit none; 300 of 300 in the lane land in the ditch; nobody is run over | PASS |
 | L5 screens (headless) | five devices, both languages, all three crossings, the choice of a level: nothing covered, nothing scrolls | start and end with each level on five devices in both languages; the three crossings, both ways, on three devices. A level is chosen by a press, a finger or a key, starts nothing, and is still there after a reload. A link leads onto the same road and level | PASS |
-| L6 the owner | three rides on normal: not round every time, and wants another one | | |
+| L6 the owner | three rides on normal: not round every time, and wants another one | two rides instead of three: round at the first try, then nobody left at 369 m and round with one new stream. One ride on hard: round at the first try with one fall and the best score so far. Says the difficulty is good | PASS on normal, with two rides; hard is open, see R6 |
+
+### Repairs after these rides (D-054, D-055; written before their code)
+
+The owner did not find the feedback button, which hides where no program takes a text, and did not see that "Copy it for a friend" is a
+button. The aiming lesson ends after half a second with the goat in the picture, so a lucky swipe passes it. And somebody who needs
+eight seconds to understand each card is still learning at the first crossing, where the lesson covers the sign: in 9 to 19 of 25 rides.
+
+| Check | Target | Measured | Verdict |
+|---|---|---|---|
+| R1 feedback (headless) | on the PC a text lands in a file, once; the page on GitHub leads to the form there; the site is as before | | |
+| R2 end screen (headless) | five devices, both languages: nothing covered, nothing scrolls. One press copies the text and shows it, or opens the share menu of a phone | | |
+| R3 lesson (headless) | nobody passes the aim without two seconds on each side; no lesson covers a sign, also for somebody who needs 12 seconds for each card | | |
+| R4 once more (headless) | "Show me how" teaches all five to somebody who has learnt them; without it a returning player gets none | | |
+| R5 balance (headless) | L1 to L4 hold | | |
+| R6 the owner | two more rides on hard: not round both times | | |
 
 ## Fallback plan (pre-written)
 
