@@ -239,6 +239,21 @@ In a browser Godot needs 39.5 MB for the engine alone, 10.1 MB compressed (templ
 - **The dish** needs half as much power, and nobody leaves faster in the tunnel than elsewhere. Boredom drives away more of them
   than before. The second fall and the second repair pay much less than the first, or falling would replace filming.
 
+### 7.13 Harder, and three crossings (D-051 to D-053; PROTOTYPE -> P2, sixth round)
+
+- **Three levels.** Easy is the game of 7.12. On normal a new stream keeps half of the viewers, and boredom drives away more of
+  them. On hard there are no flags and more holes, people are bored sooner, and a present can come while something else goes on.
+  The road is the same on all three, apart from the added holes, so today's road stays one road. Each level has its own list.
+- **The crossing speaks first.** Its card comes at least four seconds before the road begins to part and stays until somebody
+  has chosen. Nothing new begins shortly before it, and what still runs then is called off without costing anything.
+- **Three crossings,** the dangerous way always on the left. Before the hill: the road with the trucks. They come from behind,
+  their wind pushes aside and then pulls along, so it is the fast way, on a path at the edge that is hardly wider than the
+  bicycle. Whoever leaves it is honked into the ditch; nobody is run over. Behind the tunnel: the way of 7.11. Before the
+  finish: the market street, where everything is worth filming and everybody is in the way, with a band at its end.
+- **Right is not always empty.** Beside the trucks and beside the market the usual things happen; only behind the tunnel the
+  safe way is as dull as it says.
+- **Length:** about 850 m, so that what happens has room before each crossing.
+
 ## Scope ladder
 
 In this order; no step before the one above is fun.
@@ -405,6 +420,9 @@ One row per ruling; ids never reused. Superseded rows stay, marked `superseded b
 | D-048 | 2026-12-31 | The phone films the duct tape by itself while somebody winds. Changes D-041, by which the other hand films it. Ruled out: an arrow to the edge of the screen, one more thing to read right after a fall. Against it: the second hand has nothing to do for two seconds | 7.12 | the owner, 2026-12-31 |
 | D-049 | 2026-12-31 | On a computer the page draws everything again when drawing less has not made a frame at least 8 percent faster, and what went after a real load comes back, each time after a longer wait. Changes D-028 for computers; phones stay with D-036, since less drawing cools them. Ruled out: never drawing less on a computer, since a weak one needs it. Against it: a weak computer whose frames are late for two reasons may get the full picture and stay jerky | 7.8 | the session, from the owner's logs of 2026-12-31 (C8) |
 | D-050 | 2026-12-31 | GitHub Pages shows the game to everybody, with the wiki beside it, from the branch `gh-pages`; `make pages` fills it from committed files and pushes nothing. There the end leads to the change log and the code on GitHub, and there is no feedback button, since GitHub runs no program that takes a text. Ruled out: an action of GitHub that builds it, since the wiki is built elsewhere and nothing should appear before the owner pushes. Against it: two places to keep up to date, the site and this one, and the branch grows by up to 2 MB each time | 2 | the plan of 2026-12-31, approved by the owner |
+| D-051 | 2027-01-01 | P2 gets a sixth round, with L1 to L6 as its bar: three levels to choose, easy, normal and hard, easy being today's game. Ruled out: planets that only get harder, since good riders are bored on the first and weak ones stuck on the last; a game that adapts by itself, since scores could not be compared. Against it: every road has to be balanced three times, and the code is thrown away when the game is written anew, so only numbers stay | 7.13, Prototype ladder | the owner, 2026-12-31, after riding |
+| D-052 | 2027-01-01 | Two more crossings, a road with trucks before the hill and a market street before the finish, and a planet of about 850 m. Changes D-029 and D-042 (one crossing); the list of best rides starts anew. Ruled out: a longer trip round the planet on one side, since both ways end at the same place. Against it: a ride takes half a minute longer, and three choices in one ride are two more signs to read | 7.13 | the owner, 2026-12-31 |
+| D-053 | 2027-01-01 | The card of a crossing goes before every other card, and dares keep away from it. What still runs when it comes is called off, at no cost. Ruled out: a second card beside the first, for which a small phone has no room. Against it: a dare that was nearly done is lost | 7.13 | the owner, 2026-12-31, from a ride on which a dare hid the crossing |
 
 ## Parity verdicts (from RESEARCH)
 

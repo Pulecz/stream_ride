@@ -120,6 +120,24 @@ more.
 | K5 tape (headless) | a whole repair brings at least 60 viewers with the first phone, wherever the hand points | 68 to 91 viewers for 30 ways to hold the phone; afterwards it points where the hand does. By keys and by thumbs on three devices too | PASS |
 | K6 the owner | three rides: gets round at least once, and says whether it is still too hard | one ride on a PC, not three: round at the first try, 158 s, two falls, at best 795 viewers, 1222 points. Then the owner put it onto the site; whether it is too easy now was not said | PASS, on one ride |
 
+## Sixth round (from D-051 on)
+
+The owner enjoys it and finds it too easy now, above all with the checkpoints. On one ride a dare's card came over the card that
+announces the crossing, so the way was chosen without knowing it. K6 says that the easy level is right as it is; everything new is
+measured against it. Written before the code.
+
+**This changes:** K1 holds for the level "easy" and on the longer road. E4 asks for 75 to 240 rides as before, but an event that
+was drawn for a stretch beside a crossing falls out for whoever takes the other way. G3 is asked of each of the three crossings.
+
+| Check | Target | Measured | Verdict |
+|---|---|---|---|
+| L1 levels (headless) | the bot `hand` gets round without a checkpoint in 210 to 250 of 300 rides on easy, 120 to 165 on normal, 30 to 75 on hard; the bot that does everything well in at least 150 on hard; whoever never films in none, on any level | | |
+| L2 card (headless) | in 300 rides the card of each crossing comes at least four seconds before the road begins to part, stays at least three, and nothing covers it but what a fall asks for; afterwards it comes back | | |
+| L3 choice (headless) | on each crossing the dangerous way costs more falls and brings more viewers than the other | | |
+| L4 trucks (headless) | whoever keeps to the narrow path is never hit by a truck, in 300 rides; whoever rides in the lane is honked into the ditch | | |
+| L5 screens (headless) | five devices, both languages, all three crossings, the choice of a level: nothing covered, nothing scrolls | | |
+| L6 the owner | three rides on normal: not round every time, and wants another one | | |
+
 ## Fallback plan (pre-written)
 
 If it is only stress: donations and dares stop while something is near on the road, then dares go first. If the voice button is

@@ -41,6 +41,9 @@ A heading DESIGN puts after everything else ends `(outside the total, D-nnn)`: i
 | T-025 | done 0014 | S | A normal player gets round | D-046, D-048; DESIGN 7.12 | done when: K1, K2 and K5 have their numbers there |
 | T-026 | done 0015 | S | Four checkpoints | D-047; DESIGN 7.12 | done when: K4 has its numbers there |
 | T-027 | done 0016 | S | Why a good PC drew the lowest quality | C8, the owner's rides of 2026-12-31 | 7 percent of the pictures of the first ride were late, and the quality never came back. Done when: the reason is named with numbers, and a repair or a reason for none stands in a journal entry |
+| T-028 | next | S | Three levels | D-051; DESIGN 7.13 | done when: L1 has its numbers in `prototypes/02-busy-stream/README.md` |
+| T-029 | open | S | The card of a crossing is never covered | D-053; DESIGN 7.13 | done when: a test repeats the ride on which a dare hid it, and L2 has its numbers there |
+| T-030 | open | M | The trucks and the market | D-052; DESIGN 7.13 | done when: L3, L4 and L5 have their numbers there |
 | T-022 | open | S | A picture named "duct tape" without the tape | journal 0012 | seen once with seed 12 in a whole `make check`, not again in 37 rides. Done when: a file `build/unseen-12-*.json` or a probe shows the reason, and a test holds the repair |
 | T-023 | waits on H-2 | S | The speed of the fourth and fifth round on a real phone | D-042, G11 | done when: the scenes dry, rain and crossing have their numbers from the Pixel 8a in `prototypes/02-busy-stream/README.md` |
 | T-021 | done 0017 | M | The repository is ready for everybody | D-038, D-050 | done when: README, CONTRIBUTING and SECURITY speak to strangers, the scan and the read-through leave nothing open, and H-4 asks the owner for the switch |
