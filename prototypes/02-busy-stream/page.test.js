@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { device } from "./device.js";
 import { proofOf } from "./feedback.js";
-import { addPictures, addScore, dayOf, DRAWN, readAlbum, readScores, savedLanguage, saveLanguage, today } from "./scores.js";
+import { addPictures, addScore, dayOf, DRAWN, readAlbum, readScores, savedLanguage, savedLevel, saveLanguage, saveLevel, today } from "./scores.js";
 import { pacer } from "./pace.js";
-import { ACTS, EVENTS, LESSONS, newRide, random, VALUE } from "./rules.js";
+import { ACTS, EVENTS, FORKS, LESSONS, LEVELS, newRide, random, VALUE } from "./rules.js";
 import { words as english } from "./words.js";
 import { words as korean } from "./words.ko.js";
 
@@ -30,6 +30,11 @@ test("the ten best rides are kept in order, all rides are counted", () => {
 test("K4 a new stream is the same ride: one line in the list, no new try", () => {
   const store = shelf(), first = addScore({ ...ride(50, 1), road: 9 }, store); assert.equal(first.at, 1); const next = addScore({ ...ride(80, 2), road: 9, again: 1 }, store, first);
   assert.deepEqual([next.tries, next.before, next.rides, next.place], [1, 0, 1, 0]); assert.deepEqual(next.best.map((r) => [r.score, r.again]), [[80, 1]]); const other = addScore({ ...ride(60, 3), road: 9 }, store); assert.deepEqual([other.tries, other.before, other.rides], [2, 80, 2]);
+});
+
+test("L1 each level has its own list, and its own tries on a road", () => {
+  const store = shelf(), on = (score, level) => addScore({ ...ride(score), road: 9, level }, store); on(50, "easy"); on(20, "hard"); const next = on(30, "hard"); assert.deepEqual([next.tries, next.before, next.place, next.best.length], [2, 20, 0, 2]); assert.deepEqual(readScores(store).best.map((r) => r.score), [50]);
+  assert.equal(savedLevel(store), null); saveLevel("hard", store); assert.equal(savedLevel(store), "hard"); assert.equal(savedLevel(null), null); saveLevel("hard", null);
 });
 
 test("G7 today's road is the same everywhere until midnight at Greenwich, and each road counts its own tries", () => {
@@ -98,7 +103,7 @@ test("both languages say the same things", () => {
     assert.deepEqual(Object.keys(a), Object.keys(b), path); for (const key of Object.keys(a)) compare(a[key], b[key], `${path}.${key}`);
   };
   compare(english, korean, "words");
-  const told = { most: 11, viewers: 22, metres: 33, length: 44, falls: 55 }, sent = { score: 66, road: "ROAD", metres: 77, length: 88, falls: 99, tries: 111 };
+  const told = { most: 11, viewers: 22, metres: 33, length: 44, falls: 55 }, sent = { score: 66, road: "ROAD", level: "LEVEL", metres: 77, length: 88, falls: 99, tries: 111 };
   for (const words of [english, korean]) for (const what of Object.values(sent)) assert.ok(words.text(sent).includes(what), `${words.code} ${what}`);
   for (const words of [english, korean]) { for (const n of Object.values(told)) assert.ok(words.numbers(told).includes(n), `${words.code} ${n}`); for (const gift of words.gifts) assert.ok(gift("toast").includes("toast")); assert.ok(words.rides(7).includes("7")); }
 });
@@ -110,6 +115,8 @@ test("whatever the rules can ask for has words", () => {
     for (const what of [...EVENTS, "toilet"]) assert.ok(words.acts[what], `${words.code} ${what}`);
     for (const kind of Object.keys(VALUE)) assert.ok(words.kinds[kind], `${words.code} ${kind}: a picture of it needs a name`);
     for (const lesson of LESSONS) for (const how of ["keys", "gamepad", "touch"]) assert.ok(words.lessons[lesson] && words.how[how][lesson], `${words.code} ${lesson} ${how}`);
+    for (const level of Object.keys(LEVELS)) assert.ok(words.levels[level] && words.levelsHow[level] && words.best(words.levels[level]).includes(words.levels[level]), `${words.code} ${level}`);
+    assert.equal(words.forks.length, FORKS.length); for (const { sign, left, right } of words.forks) for (const said of [sign, left, right]) assert.ok(said.length === 2 && said.every(Boolean), `${words.code}: a crossing says nothing`);
     for (const over of ["bored", "cracked", "arrived"]) assert.ok(words.ends[over], over);
     assert.ok(words.acts.film.goat.includes(String(ACTS.filmFor)), "the seconds in the words are those of the rules");
   }

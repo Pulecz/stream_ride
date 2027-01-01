@@ -33,7 +33,8 @@ make play-phone    # for a phone in the same home network, prints a QR code
 | aim the phone | mouse | right stick | drag with the right thumb |
 | brake, hold it | `S` | left stick back | "Brake" |
 | scream, say thank you | space or click | lower button | the big button |
-| after the end: go on from the last flag | space | lower button | the large yellow button |
+| easy, normal, hard, before or after a ride | `1`, `2`, `3` | cross, left and right | the three buttons |
+| after the end: go on from the last flag, not on hard | space | lower button | the large yellow button |
 
 After a fall the two pedals wind the duct tape. `M` turns the sound off. After the end `R` starts the same road from the
 beginning and `N` another one.

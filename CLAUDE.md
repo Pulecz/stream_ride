@@ -15,9 +15,9 @@ You ride an overloaded bicycle once round a small planet, one hand on the pedals
 the stream is boring it dies (D-008, D-012). The pedals steer (D-009). PC and phone (D-010). The name stays Stream Ride
 (D-038), an original game (D-006). **Everything in this repository is written for strangers and read by everybody (D-038).**
 
-**Status (2026-12-31):** the second prototype has its fifth round (D-046 to D-049). The owner got round at the first try; people
-who did not make it have not ridden yet (T-006, H-2). The repository is public since that day, and the game opens at
-https://pulecz.github.io/stream_ride/ (T-021, D-050). Next: a bicycle with real physics as spike S1 (T-008).
+**Status (2027-01-01):** the second prototype has its sixth round: three levels and three crossings (D-051 to D-053). Nobody has
+ridden it yet; people who did not make the game have not ridden at all (T-006, H-2). The repository is public since 2026-12-31,
+and the game opens at https://pulecz.github.io/stream_ride/ (D-050). Next: the owner rides on normal (L6).
 
 ## Self-test (before the first edit of a session)
 Answer from the docs, not from memory; a miss means re-read, not edit.
@@ -98,8 +98,8 @@ One line per rule; the text that binds is in `docs/rules.md`, read before the wo
 - Every prototype verdict and spike result gets a journal entry too, in plain teaching English, with its assumptions + risks.
 
 ## Tests
-- `make test`: the readers' check, the rules with 300 rides of each bot, the page without a browser, the servers; about 160 s.
-  `make check`: whole rides in Chromium and Firefox, about 200 s and 2 GB. Both only when the code of the game or a test
+- `make test`: the readers' check, the rules with 300 rides of each bot, the page without a browser, the servers; about 280 s.
+  `make check`: whole rides in Chromium and Firefox, about 250 s and 2 GB. Both only when the code of the game or a test
   changed, one after the other; every other commit runs `make docs-check readers-check`.
 - They take four processors and three browsers at most, at the lowest priority. Never raise that to be faster. Reason: with
   every processor and all browsers they slowed down everything else on the PC (`POSTMORTEM.md`, 2026-12-31).

@@ -24,7 +24,7 @@ KINDS = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
 FILES = {
     f"/{name}": HERE / name
     for name in (
-        "index.html", "style.css", "game.js", "look.js", "figures.js", "world.js", "rules.js", "hands.js", "chat.js", "sound.js", "album.js", "pace.js", "device.js",
+        "index.html", "style.css", "game.js", "look.js", "figures.js", "world.js", "rules.js", "hands.js", "chat.js", "cards.js", "sound.js", "album.js", "pace.js", "device.js",
         "scores.js", "feedback.js", "words.js", "words.ko.js", "place.js", "bots.js",
         "vendor/three/three.module.js", "vendor/three/three.core.js",
     )

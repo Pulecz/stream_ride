@@ -29,16 +29,16 @@ PICTURES = check.HERE.parents[1] / "docs" / "pictures"
 CARD = (1280, 720)
 MOST = 150_000  # bytes of the card
 WINDOW = (864, 486)  # smaller than the card and drawn finer, so that the chat is still seen as chat on a card 230 wide; lower than 481 it would be the layout of a phone
-MOMENT = {"seed": 9, "metres": 75, "steps": 60}  # of eight tries the one with the rider on the road and nothing under the chat but sky and a tree
-CROSSING = {"seed": 30, "metres": 60, "steps": 330}  # the yeti in full height, in the phone too, and both roads
+MOMENT = {"seed": 16, "metres": 75, "steps": 60}  # of eight tries the one with no rails and nothing under the chat but sky and trees
+CROSSING = {"seed": 2, "metres": 60, "steps": 420}  # the yeti in full height, in the phone too, and both roads
 HIDE = "(ids) => { for (const id of ids) document.getElementById(id).style.visibility = \"hidden\"; }"
 # Sheep have been on the road for so many steps: then they are behind the rider and in the phone, and the ride stands still.
 FLOCK = """(steps) => { const r = streamRide.ride, a = r.act; if (r.crash) throw new Error("fell"); if (a?.what !== "sheep") return false;
   if (globalThis.since === undefined) { if (!a.flock.some((o) => Math.abs(o.x - r.x) < 2)) return false; globalThis.since = r.steps; }
   if (r.steps < globalThis.since + steps) return false; streamRide.hold = true; return true; }"""
 # On the dangerous way, short before the rocks begin; and then the yeti has been there for so many steps.
-FORK = """async () => { const R = await import("./rules.js"), r = streamRide.ride; Object.assign(r, { act: null, acts: [], rest: 0, viewers: 420, battery: 2.6, rescued: 1, crash: null, lean: 0, leanTo: 0, v: 5, belly: null, wet: 0, cracks: 0, rider: null, s: R.PARTED.from - 6, way: 2, asked: true }); r.x = R.second(r.s) - 0.3;
-  for (const o of r.things) if (o.kind === "hole" && o.s < R.PARTED.from + 24) o.passed = o.gone = true; }"""
+FORK = """async () => { const R = await import("./rules.js"), r = streamRide.ride; Object.assign(r, { act: null, acts: [], rest: 0, viewers: 420, battery: 2.6, rescued: 1, crash: null, lean: 0, leanTo: 0, v: 5, belly: null, wet: 0, cracks: 0, rider: null, s: R.FORKS[1].parted.from - 6, fork: 1, way: 2, asked: true }); r.x = R.second(r.s) - 0.3;
+  for (const o of r.things) if (o.kind === "hole" && o.s < R.FORKS[1].parted.from + 24) o.passed = o.gone = true; }"""
 YETI = """(steps) => { const r = streamRide.ride, a = r.act; if (r.crash) throw new Error("fell"); if (a?.what !== "yeti" || a.at * 120 < steps || r.inPicture !== "yeti") return false; streamRide.hold = true; return true; }"""
 
 BOTS = ("both", "calm", "wild", "loud", "phone", "road")

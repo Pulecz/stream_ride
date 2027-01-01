@@ -252,7 +252,9 @@ In a browser Godot needs 39.5 MB for the engine alone, 10.1 MB compressed (templ
   finish: the market street, where everything is worth filming and everybody is in the way, with a band at its end.
 - **Right is not always empty.** Beside the trucks and beside the market the usual things happen; only behind the tunnel the
   safe way is as dull as it says.
-- **Length:** about 850 m, so that what happens has room before each crossing.
+- **Length:** 848 m, so that what happens has room before each crossing. The flags of 7.12 stand at 100, 294, 476 and 628 metres
+  now: behind the lesson, behind the trucks, behind the tunnel and behind the wild way.
+- **A truck is worth half as much from the safe road.** Otherwise the safe road brought more viewers than the one beside them.
 
 ## Scope ladder
 

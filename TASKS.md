@@ -41,13 +41,13 @@ A heading DESIGN puts after everything else ends `(outside the total, D-nnn)`: i
 | T-025 | done 0014 | S | A normal player gets round | D-046, D-048; DESIGN 7.12 | done when: K1, K2 and K5 have their numbers there |
 | T-026 | done 0015 | S | Four checkpoints | D-047; DESIGN 7.12 | done when: K4 has its numbers there |
 | T-027 | done 0016 | S | Why a good PC drew the lowest quality | C8, the owner's rides of 2026-12-31 | 7 percent of the pictures of the first ride were late, and the quality never came back. Done when: the reason is named with numbers, and a repair or a reason for none stands in a journal entry |
-| T-028 | next | S | Three levels | D-051; DESIGN 7.13 | done when: L1 has its numbers in `prototypes/02-busy-stream/README.md` |
-| T-029 | open | S | The card of a crossing is never covered | D-053; DESIGN 7.13 | done when: a test repeats the ride on which a dare hid it, and L2 has its numbers there |
-| T-030 | open | M | The trucks and the market | D-052; DESIGN 7.13 | done when: L3, L4 and L5 have their numbers there |
+| T-028 | done 0018 | S | Three levels | D-051; DESIGN 7.13 | done when: L1 has its numbers in `prototypes/02-busy-stream/README.md` |
+| T-029 | done 0018 | S | The card of a crossing is never covered | D-053; DESIGN 7.13 | done when: a test repeats the ride on which a dare hid it, and L2 has its numbers there |
+| T-030 | done 0018 | M | The trucks and the market | D-052; DESIGN 7.13 | done when: L3, L4 and L5 have their numbers there |
 | T-022 | open | S | A picture named "duct tape" without the tape | journal 0012 | seen once with seed 12 in a whole `make check`, not again in 37 rides. Done when: a file `build/unseen-12-*.json` or a probe shows the reason, and a test holds the repair |
-| T-023 | waits on H-2 | S | The speed of the fourth and fifth round on a real phone | D-042, G11 | done when: the scenes dry, rain and crossing have their numbers from the Pixel 8a in `prototypes/02-busy-stream/README.md` |
+| T-023 | waits on H-2 | S | The speed of the fourth to sixth round on a real phone | D-042, D-052, G11 | done when: the scenes dry, rain, crossing, trucks and market have their numbers from the Pixel 8a in `prototypes/02-busy-stream/README.md` |
 | T-021 | done 0017 | M | The repository is ready for everybody | D-038, D-050 | done when: README, CONTRIBUTING and SECURITY speak to strangers, the scan and the read-through leave nothing open, and H-4 asks the owner for the switch |
-| T-006 | waits on H-2 | S | The owner and the team play P2, fifth round | D-021, D-025, D-046 | done when: C8, D1, D2, D3, G9 and K6 have an answer in the README |
+| T-006 | waits on H-2 | S | The owner and the team play P2, sixth round | D-021, D-025, D-046, D-051 | done when: C8, D1, D2, D3, G9, K6 and L6 have an answer in the README |
 | T-009 | done 0003 | S | The owner's new ideas for the game | the owner, 2026-12-28 | ask first; each idea goes into DESIGN 7.7 with its cost and what speaks against it. Done when: the owner has chosen what the next round builds, and its bar stands in a README before any code |
 | T-008 | open | L | S1, a bicycle with real physics | D-032; DESIGN 7.9 | Godot 4.8 with Jolt, in `spikes/S1-two-wheels/`. Done when: `RESULTS.md` there opens with a verdict and has a number for W1 to W5 and the owner's word for W6 |
 | T-004 | done 0017 | S | A patent search, before anything is public | DESIGN section 1 | for scoring a picture taken in a game, and for pedalling with two buttons; done when: a journal entry names where was searched and what was found |

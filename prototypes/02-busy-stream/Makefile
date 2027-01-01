@@ -7,7 +7,9 @@ ADDRESS ?=
 # seconds; twice what the tests take. -k kills for good: node catches the first signal, and a test that loops may never act on it
 LIMIT ?= 400
 # the tests wait for whatever else the PC does, and never the other way round
-LOW := nice -n 19
+# The lowest priority, and four processors: node starts helpers of its own beside the four it is asked for, and took six. The
+# last four, since everything else on a PC crowds onto the first ones.
+LOW := nice -n 19 $(shell n=$$(nproc 2>/dev/null || echo 0); command -v taskset >/dev/null && [ "$$n" -gt 4 ] && echo taskset -c $$((n - 4))-$$((n - 1)))
 
 help: ## list targets
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | sed -E 's/^([a-z-]+):.*## /  \1\t/'

@@ -20,14 +20,25 @@ another session asks the owner for itself (a bench service's plan) is not an ite
 
 ## Run now
 
-- **H-2** (2026-12-28, unblocks T-006, T-023) The fifth round with other people, and on the Pixel.
-  1. Step 1 of 2: let somebody ride who has never played, look over their shoulder and say nothing. Then give the link to the
-     team.
+- **H-2** (2026-12-28, unblocks T-006, T-023) The sixth round: you, then other people, then the Pixel.
+  1. Step 1 of 4: ride three times on normal.
+     ```
+     make play
+     ```
+     Open the address it prints and press 2, then any other key.
+     you should see: you do not get round every time, and you want another ride.
+  2. Step 2 of 4: put it online.
+     ```
+     make pages && git push origin gh-pages
+     ```
+     you should see: a minute later the page has three buttons, Easy, Normal and Hard.
+  3. Step 3 of 4: give the link to three people who did not make the game. Look over the shoulder of one, and say nothing.
      you should see: they get past 100 metres without asking you.
-  2. Step 2 of 2: put the Pixel 8a onto the cable, unlocked, and say so to the session. It has not measured the last two rounds
-     there.
+  4. Step 4 of 4: put the Pixel 8a onto the cable, unlocked, and say so to the session. It has not measured the last three
+     rounds there.
      you should see: the phone rides by itself for a few minutes.
-  Report back: where the person of step 1 got stuck, whether anybody laughed and at what, and whether it is too easy now.
+  Report back: how your three rides ended and whether normal is right, where the three people got stuck, and what anybody
+  laughed at.
 
 ## Parked
 

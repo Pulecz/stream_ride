@@ -20,6 +20,8 @@ Ladder row: DESIGN.md `## Prototype ladder`. It starts as a copy of `../01-one-h
   fills up from ride to ride (DESIGN 7.10).
 - Fourth round: the first metres teach, three phones and three battery banks, duct tape, a crossing with a dish and a yeti,
   today's road, an end screen that leads on (DESIGN 7.11).
+- Sixth round: three levels, a card for the crossing that nothing covers, a road with trucks, a market street, 848 m
+  (DESIGN 7.13).
 - The page finds out whether it is a phone or a desktop; English and Korean; on the site it sends nothing but a text that
   somebody writes into "Feedback" and sends off.
 - Figure, shapes, tones, chat and dares are placeholders. Not in it: gear, days, a real chat, a table for the team.
@@ -131,11 +133,11 @@ was drawn for a stretch beside a crossing falls out for whoever takes the other 
 
 | Check | Target | Measured | Verdict |
 |---|---|---|---|
-| L1 levels (headless) | the bot `hand` gets round without a checkpoint in 210 to 250 of 300 rides on easy, 120 to 165 on normal, 30 to 75 on hard; the bot that does everything well in at least 150 on hard; whoever never films in none, on any level | | |
-| L2 card (headless) | in 300 rides the card of each crossing comes at least four seconds before the road begins to part, stays at least three, and nothing covers it but what a fall asks for; afterwards it comes back | | |
-| L3 choice (headless) | on each crossing the dangerous way costs more falls and brings more viewers than the other | | |
-| L4 trucks (headless) | whoever keeps to the narrow path is never hit by a truck, in 300 rides; whoever rides in the lane is honked into the ditch | | |
-| L5 screens (headless) | five devices, both languages, all three crossings, the choice of a level: nothing covered, nothing scrolls | | |
+| L1 levels (headless) | the bot `hand` gets round without a checkpoint in 210 to 250 of 300 rides on easy, 120 to 165 on normal, 30 to 75 on hard; the bot that does everything well in at least 150 on hard; whoever never films in none, on any level | `hand` gets round in 235 of 300 on easy (245 on the dangerous ways), 154 on normal, 67 on hard; the good bot in 300 on easy and 277 on hard; three bots that never film in 0 of 300 on each level. The road is the same on all three, apart from five more holes on hard | PASS |
+| L2 card (headless) | in 300 rides the card of each crossing comes at least four seconds before the road begins to part, stays at least three, and nothing covers it but what a fall asks for; afterwards it comes back | before, another card stood there in 131 of 232 rides that got so far, 4.7 s after the sign on average. Now, over 12085 crossings: at least 4.4 s before, at least 8.9 s long, and instead of it only what a fall brings with it (duct tape, its end, another phone), 4.0 s at most. The ride with the puddle dare is a test, and is ridden in the browser as well | PASS |
+| L3 choice (headless) | on each crossing the dangerous way costs more falls and brings more viewers than the other | the good bot, safe against dangerous. Trucks: 0.04 and 0.87 falls, 260 and 298 viewers. Behind the tunnel: 0 and 0.72 falls, 237 and 512 viewers. Market: 0.03 and 0.82 falls, 219 and 379 viewers. `hand`: more falls and more viewers on each of the three too. Without a fall the trucks are 1.0 s faster | PASS |
+| L4 trucks (headless) | whoever keeps to the narrow path is never hit by a truck, in 300 rides; whoever rides in the lane is honked into the ditch | 900 trucks went past 300 riders on the path and hit none; 300 of 300 in the lane land in the ditch; nobody is run over | PASS |
+| L5 screens (headless) | five devices, both languages, all three crossings, the choice of a level: nothing covered, nothing scrolls | start and end with each level on five devices in both languages; the three crossings, both ways, on three devices. A level is chosen by a press, a finger or a key, starts nothing, and is still there after a reload. A link leads onto the same road and level | PASS |
 | L6 the owner | three rides on normal: not round every time, and wants another one | | |
 
 ## Fallback plan (pre-written)

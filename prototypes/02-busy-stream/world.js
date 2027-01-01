@@ -2,10 +2,10 @@
 import * as THREE from "./vendor/three/three.module.js";
 import { bicycle, figure, GROWS, LEG, neutral, train } from "./figures.js";
 import { bake, breeze, makeBits, makeSky, outlines, toon, windy } from "./look.js";
-import { ACTS, alongTo, axes, bend, bendTo, FLAGS, FORK, grade, ground, HEDGE, LENGTH, middle, mix, PARTED, place, PAD, PLANET, random, RIDE, ROAD, second, signal, STEP, SEAT, seatHigh, sunHeight, sunPoint, thingPoint, TRAIN, TUNNEL } from "./rules.js";
+import { ACTS, alongTo, axes, bend, bendTo, FLAGS, forkAt, FORKS, grade, ground, HEDGE, laneTo, LENGTH, LEVELS, middle, mix, pathOf, place, PAD, PLANET, random, RIDE, ROAD, roadOf, second, signal, STEP, SEAT, seatHigh, sunHeight, sunPoint, thingPoint, TRAIN, TRUCK, TUNNEL } from "./rules.js";
 
 const V = (a) => new THREE.Vector3(...a), clamp = (v, low, high) => Math.min(high, Math.max(low, v)), UP = new THREE.Vector3(0, 1, 0);
-const LAMPS = { near: 24, off: HEDGE - 0.75 }, PARTS = 16, SEEN = 80; // the planet in sixteen slices; only those in reach are drawn, the rest is behind the edge of the world
+const LAMPS = { near: 24, off: HEDGE - 0.75 }, PARTS = 20, SEEN = 80; // the planet in twenty slices; only those in reach are drawn, the rest is behind the edge of the world
 const RIDER = 1; // the layer only the player sees; the phone does not film its owner
 
 /** Stands a thing on the ground. turn: where it looks, 0 along the road, to the right positive. */
@@ -21,6 +21,7 @@ export function stand(object, s, x, height = 0, turn = 0, slope = 0) {
 
 const offRoad = (s, x) => Math.min(Math.abs(x - bend(s)), Math.abs(x - second(s))); // from the nearer of the two roads
 const between = (s) => bend(s) - second(s); // how far they are apart
+const AMONG = { trucks: "bush", wild: "rock", market: "bush" }, inMarket = (s) => forkAt(s)?.name === "market" && between(s) > 7; // what stands between the two roads, and where the stalls are
 const bumps = (s, x) => { const off = offRoad(s, x), wild = clamp((off - HEDGE - 1) / 12, 0, 1); return wild * 1.6 * (Math.sin(s * 0.13 + x * 0.21) + Math.sin(s * 0.07 - x * 0.16 + 2)); };
 const field = (s, x) => ground(s) * (1 - clamp((Math.abs(x) - 22) / 40, 0, 1)) + bumps(s, x); // the hills end beside the road
 const soil = (s, x) => field(s, x) - ground(s); // for place(), which counts from the height of the road
@@ -30,7 +31,7 @@ const cloth = (color, more = {}) => new THREE.MeshLambertMaterial({ color, side:
 
 /** A strip along a road. Where the other road lies over it, its white lines stop. */
 function ribbon(from, to, height, color, dashes = 0, { road = bend, begins = 0, ends = LENGTH, stops = () => false } = {}) {
-  const points = [], index = [], count = Math.round((900 * (ends - begins)) / LENGTH), wide = to - from > 1 ? 8 : 1; // the ground is round to the sides too, and a flat strip would sink into the road below it
+  const points = [], index = [], count = Math.round(1.38 * (ends - begins)), wide = to - from > 1 ? 8 : 1; // the ground is round to the sides too, and a flat strip would sink into the road below it
   for (let i = 0; i <= count; i++) {
     const s = begins + (i / count) * (ends - begins);
     for (let j = 0; j <= wide; j++) points.push(...place(s, road(s) + from + ((to - from) * j) / wide, height));
@@ -54,11 +55,11 @@ function tunnel() {
 }
 
 function land(chance) {
-  const along = 300, across = 92, points = [], colors = [], index = [], c = new THREE.Color(), meadow = [0x79c74f, 0x6bbd49, 0x8bd35b, 0x5fae47].map((color) => new THREE.Color(color)), fields = [0xf0d24a, 0x9adb5e, 0xc98fd8, 0x5fae47, 0xe9b95a, 0x79c74f].map((color) => new THREE.Color(color));
+  const along = 380, across = 92, points = [], colors = [], index = [], c = new THREE.Color(), meadow = [0x79c74f, 0x6bbd49, 0x8bd35b, 0x5fae47].map((color) => new THREE.Color(color)), fields = [0xf0d24a, 0x9adb5e, 0xc98fd8, 0x5fae47, 0xe9b95a, 0x79c74f].map((color) => new THREE.Color(color));
   for (let i = 0; i <= along; i++) for (let j = 0; j <= across; j++) {
-    const s = ((i % along) / along) * LENGTH, x = ((j / across) * 2 - 1) * PLANET * Math.PI * 0.499, off = offRoad(s, x);
+    const s = ((i % along) / along) * LENGTH, t = (j / across) * 2 - 1, x = Math.sign(t) * Math.abs(t) ** 1.3 * PLANET * Math.PI * 0.499, off = offRoad(s, x);
     points.push(...mix([PLANET + field(s, x), axes(s, x).up]));
-    const plot = Math.floor(s / 24) * 7 + Math.floor((x + 200) / 19) * 13; c.copy(off > 17 && plot % 5 < 3 ? fields[plot % 6] : meadow[(i * 7 + j * 13) % 4]); if (off > 17 && plot % 5 < 3) c.lerp(meadow[0], j % 2 ? 0.25 : 0); colors.push(c.r, c.g, c.b);
+    const plot = Math.floor(s / 24) * 7 + Math.floor((x + 260) / 19) * 13; c.copy(off > 17 && plot % 5 < 3 ? fields[plot % 6] : meadow[(i * 7 + j * 13) % 4]); if (off > 17 && plot % 5 < 3) c.lerp(meadow[0], j % 2 ? 0.25 : 0); colors.push(c.r, c.g, c.b);
     if (i < along && j < across) { const a = i * (across + 1) + j, b = a + across + 1; index.push(a, a + 1, b, a + 1, b + 1, b); }
   }
   const mesh = surface(points, index, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); mesh.geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3)); return mesh;
@@ -84,16 +85,18 @@ function growth(chance, light) {
     });
   };
   const free = (s, x, room) => !inTunnel(s, x, room) && !(between(s) > 0.5 && room !== 1 && x < bend(s) && offRoad(s, x) < (room === HEDGE + 3 ? ROAD + 0.2 : HEDGE + 4)), side = () => (chance() < 0.5 ? -1 : 1), far = (from, wide) => from + wide * chance() ** 1.5;
-  const rocks = [], bushes = [], tall = [], round = [], houses = [], posts = [], tufts = [], flowers = [];
-  const stone = (s, x) => rocks.push({ s: s + 0.6 * chance(), x, up: soil(s, x) - 0.1, size: 0.8 + 0.5 * chance(), turn: 6 * chance() });
-  for (let s = PARTED.from; s < PARTED.to; s += 1.5) stone(s, bend(s) - between(s) / 2); // what stands between the two roads
-  for (let s = 0; s < LENGTH; s += 1.75) for (const way of [-1, 1]) if (free(s, bend(s), 1)) { const x = bend(s) + way * (HEDGE + 0.9 + 0.35 * chance()) - (way < 0 ? between(s) : 0); if (way < 0 && between(s) > 3) stone(s, x); else bushes.push({ s: s + chance(), x, up: soil(s, x), size: 0.72 + 0.4 * chance(), turn: 6 * chance() }); }
-  for (let i = 0; i < 30; i++) { const s = (i + 0.2 + 0.6 * chance()) * (LENGTH / 30), x = bend(s) + side() * (HEDGE + 6 + 9 * chance()); if (free(s, x, 15)) houses.push({ s, x, up: soil(s, x) - 0.1, turn: x > bend(s) ? -1.57 + 0.5 * (chance() - 0.5) : 1.57 + 0.5 * (chance() - 0.5), size: 1 + 0.25 * chance(), color: [0xfff0c9, 0xffd0b5, 0xcfe8ff, 0xf6c6dd, 0xd9f0c4][i % 5] }); }
-  for (let i = 0; i < 430; i++) { const s = chance() * LENGTH, x = bend(s) + side() * far(HEDGE + 3, 36), size = 0.75 + 0.75 * chance(); if (!free(s, x, 13) || houses.some((h) => Math.abs(h.s - s) < 5 && Math.abs(h.x - x) < 5)) continue; (chance() < 0.45 ? tall : round).push({ s, x, up: soil(s, x) - 0.1, size, turn: 6 * chance(), color: [0xffffff, 0xf2ffd9, 0xdfffe6, 0xfff2c4][i % 4] }); }
+  const rocks = [], bushes = [], tall = [], round = [], houses = [], posts = [], tufts = [], flowers = [], stalls = [], strings = [];
+  const stone = (s, x) => rocks.push({ s: s + 0.6 * chance(), x, up: soil(s, x) - 0.1, size: 0.8 + 0.5 * chance(), turn: 6 * chance() }), bush = (s, x) => bushes.push({ s: s + chance(), x, up: soil(s, x), size: 0.72 + 0.4 * chance(), turn: 6 * chance() });
+  for (const { name, parted } of FORKS) for (let s = parted.from; s < parted.to; s += 1.5) (AMONG[name] === "rock" ? stone : bush)(s, bend(s) - between(s) / 2); // what stands between the two roads
+  for (let s = 0; s < LENGTH; s += 1.75) for (const way of [-1, 1]) if (free(s, bend(s), 1) && !(way < 0 && inMarket(s))) { const x = bend(s) + way * (HEDGE + 0.9 + 0.35 * chance()) - (way < 0 ? between(s) : 0); if (way < 0 && between(s) > 3 && AMONG[forkAt(s).name] === "rock") stone(s, x); else bush(s, x); }
+  const { parted: market } = FORKS[2], COLORS = [0xff8f7a, 0xffd36b, 0x8fd8a8, 0x9fc8ff, 0xf3a6d0]; // the market: stalls at its left edge, houses behind them, little flags above
+  for (let s = market.from + 2, i = 0; s < market.to - 2; s += 3.1, i++) { const x = second(s) - HEDGE - 0.9; stalls.push({ s, x, up: soil(s, x), turn: 1.57, color: COLORS[i % 5] }); if (i % 3 === 1) strings.push({ s: s + 1.5, x: second(s + 1.5) }); if (i % 2 === 0) houses.push({ s: s + 1, x: second(s + 1) - HEDGE - 5, up: soil(s, second(s) - HEDGE - 5) - 0.1, turn: 1.57, size: 1.15 + 0.3 * chance(), color: [0xffd0b5, 0xcfe8ff, 0xfff0c9, 0xf6c6dd][(i / 2) % 4] }); }
+  for (let i = 0; i < 38; i++) { const s = (i + 0.2 + 0.6 * chance()) * (LENGTH / 38), x = bend(s) + side() * (HEDGE + 6 + 9 * chance()); if (free(s, x, 15)) houses.push({ s, x, up: soil(s, x) - 0.1, turn: x > bend(s) ? -1.57 + 0.5 * (chance() - 0.5) : 1.57 + 0.5 * (chance() - 0.5), size: 1 + 0.25 * chance(), color: [0xfff0c9, 0xffd0b5, 0xcfe8ff, 0xf6c6dd, 0xd9f0c4][i % 5] }); }
+  for (let i = 0; i < 560; i++) { const s = chance() * LENGTH, x = bend(s) + side() * far(HEDGE + 3, 36), size = 0.75 + 0.75 * chance(); if (!free(s, x, 13) || houses.some((h) => Math.abs(h.s - s) < 5 && Math.abs(h.x - x) < 5)) continue; (chance() < 0.45 ? tall : round).push({ s, x, up: soil(s, x) - 0.1, size, turn: 6 * chance(), color: [0xffffff, 0xf2ffd9, 0xdfffe6, 0xfff2c4][i % 4] }); }
   for (let s = 8, i = 0; s < LENGTH - 6; s += LAMPS.near, i++) if (free(s, bend(s), 1) && !(i % 2 === 0 && between(s) > 0.5)) { const way = i % 2 ? 1 : -1; posts.push({ s, x: bend(s) + way * LAMPS.off, turn: way > 0 ? -1.57 : 1.57 }); }
-  for (let i = 0; i < (light ? 2600 : 6400); i++) { const s = chance() * LENGTH, near = i % 8 < 5, x = bend(s) + side() * (near ? ROAD + 0.15 + (HEDGE - ROAD - 0.4) * chance() : far(HEDGE + 1.6, 20)); if (free(s, x, HEDGE + 3)) tufts.push({ s, x, up: soil(s, x), size: 0.7 + 0.75 * chance(), turn: 6 * chance() }); }
+  for (let i = 0; i < (light ? 3300 : 8200); i++) { const s = chance() * LENGTH, near = i % 8 < 5, x = bend(s) + side() * (near ? ROAD + 0.15 + (HEDGE - ROAD - 0.4) * chance() : far(HEDGE + 1.6, 20)); if (free(s, x, HEDGE + 3)) tufts.push({ s, x, up: soil(s, x), size: 0.7 + 0.75 * chance(), turn: 6 * chance() }); }
   for (let i = 0; i < 900; i++) { const c = Math.floor(chance() * 5), s = (Math.floor(i / 9) + chance() * 0.35) * (LENGTH / 100), x = bend(s) + (Math.floor(i / 9) % 2 ? 1 : -1) * (i % 3 ? ROAD + 0.5 + 2.6 * chance() : HEDGE + 2.4 + 6 * chance()); if (free(s, x, HEDGE + 3)) flowers.push({ s, x, up: soil(s, x), size: 0.8 + 0.7 * chance(), turn: 6 * chance(), color: [0xff6b8a, 0xffffff, 0xffc93d, 0xa884f3, 0xff8a4c][c] }); }
-  sow("rock", rocks, toon, !light); sow("bush", bushes, toon, !light); sow("tall", tall, toon, true); sow("round", round, toon, true); sow("house", houses, toon, true); sow("panes", houses.map(({ color, ...h }) => h), glass); sow("post", posts, toon, true); sow("bulb", posts, bulbs); sow("pool", posts, pools); sow("tuft", tufts, grass, false, true); sow("flower", flowers, toon, false, true);
+  sow("stall", stalls, toon, true); sow("string", strings, toon); sow("rock", rocks, toon, !light); sow("bush", bushes, toon, !light); sow("tall", tall, toon, true); sow("round", round, toon, true); sow("house", houses, toon, true); sow("panes", houses.map(({ color, ...h }) => h), glass); sow("post", posts, toon, true); sow("bulb", posts, bulbs); sow("pool", posts, pools); sow("tuft", tufts, grass, false, true); sow("flower", flowers, toon, false, true);
   let hidden = []; const nothing = new THREE.Matrix4().makeScale(0, 0, 0), put = (p, matrix) => { p.mesh.setMatrixAt(p.i, matrix); p.mesh.instanceMatrix.needsUpdate = true; };
   return {
     slices, houses, glass, bulbs, pools,
@@ -116,17 +119,21 @@ const HUES = ["high", "low", "shine", "disc", "sun", "air", "floor"], PARTY = [0
 export function makeWorld({ light: easy = false } = {}) {
   const scene = new THREE.Scene(), chance = random(20261228), dice = random(7), tint = new THREE.Color(), dummy = new THREE.Object3D(), light = new THREE.DirectionalLight(0xffffff, 2), air = new THREE.HemisphereLight(0xffffff, 0xffffff, 1.3), sky = makeSky(), grown = growth(chance, easy);
   scene.add(sky.mesh, light, light.target, air, land(chance), ...grown.slices, ...tunnel(), ribbon(-ROAD - 0.09, ROAD + 0.09, 0.04, 0x4a3a42), ribbon(-ROAD, ROAD, 0.052, 0xe3cfa4), ribbon(-ROAD + 0.14, -ROAD + 0.3, 0.06, 0xfff6dc, 0, { stops: (s) => between(s) > 0.3 && between(s) < 2 * ROAD - 0.2 }), ribbon(ROAD - 0.3, ROAD - 0.14, 0.06, 0xfff6dc), ribbon(-0.07, 0.07, 0.065, 0xfff6dc, 4));
-  const other = { road: second, begins: FORK.from, ends: FORK.to }, apart = { ...other, stops: (s) => between(s) < 2 * ROAD - 0.2 }; // the dangerous way: darker, and its line in the middle is half gone
-  scene.add(ribbon(-ROAD - 0.09, ROAD + 0.09, 0.034, 0x4a3a42, 0, other), ribbon(-ROAD, ROAD, 0.046, 0xc7ab8b, 0, other), ribbon(-ROAD + 0.14, -ROAD + 0.3, 0.059, 0xefe2c6, 0, other), ribbon(ROAD - 0.3, ROAD - 0.14, 0.059, 0xefe2c6, 0, apart), ribbon(-0.07, 0.07, 0.064, 0xefe2c6, 9, apart));
-  const post = figure("sign"), signAt = PARTED.from + 2; post.scale.setScalar(0.85); stand(post, signAt, bend(signAt) - between(signAt) / 2); scene.add(post);
+  const LOOKS = { trucks: [0x8d8a97, 0xfff6dc], wild: [0xc7ab8b, 0xefe2c6], market: [0xd9b8a0, 0xd9b8a0] }; // the dangerous ways: asphalt, earth, and paving without a line
+  FORKS.forEach(({ name, from, to, parted }, n) => {
+    const [ground2, line] = LOOKS[name], other = { road: second, begins: from, ends: to }, apart = { ...other, stops: (s) => between(s) < 2 * ROAD - 0.2 };
+    scene.add(ribbon(-ROAD - 0.09, ROAD + 0.09, 0.034, 0x4a3a42, 0, other), ribbon(-ROAD, ROAD, 0.046, ground2, 0, other), ribbon(-ROAD + 0.14, -ROAD + 0.3, 0.059, line, 0, other), ribbon(ROAD - 0.3, ROAD - 0.14, 0.059, line, 0, apart));
+    if (name === "trucks") { const path = { road: pathOf, begins: parted.from + 6, ends: parted.to + 2 }, half = ROAD - TRUCK.path; scene.add(ribbon(-half, half, 0.056, 0xd9705a, 0, path), ribbon(-half - 0.14, -half, 0.06, 0xfff6dc, 0, path)); } else scene.add(ribbon(-0.07, 0.07, 0.064, line, 9, apart)); // the path for bicycles is red
+    const post = figure(`sign${n}`), signAt = parted.from + 2; post.scale.setScalar(0.85); stand(post, signAt, bend(signAt) - between(signAt) / 2); scene.add(post);
+  });
   light.castShadow = true; Object.assign(light.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 150 }); light.shadow.normalBias = 0.06; light.shadow.bias = -0.0006; light.shadow.mapSize.set(2048, 2048);
   const palette = MOODS.map((m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, HUES.includes(k) ? new THREE.Color(v) : v]))), now0 = Object.fromEntries(HUES.map((k) => [k, new THREE.Color()]));
 
   // far away: clouds, mills, balloons
-  const white = toon.clone(); white.color.set(0xffffff); const clouds = new THREE.InstancedMesh(GROWS.cloud(), white, 30); clouds.frustumCulled = false;
-  for (let i = 0; i < 30; i++) { stand(dummy, (i + chance()) * (LENGTH / 30), side3(chance) * (8 + 90 * chance()), 24 + 16 * chance(), chance() * 6); dummy.scale.setScalar(0.7 + 0.8 * chance()); dummy.updateMatrix(); clouds.setMatrixAt(i, dummy.matrix); } scene.add(clouds);
-  const mills = [70, 245, 420, 590].map((s, i) => { const mill = figure("mill"), x = bend(s) + (i % 2 ? 1 : -1) * 21; stand(mill, s, x, soil(s, x) - 0.2, i % 2 ? -2.2 : 2.2); mill.scale.setScalar(1.25); scene.add(mill); return { mill, s, side: i % 2 ? 1 : -1, away: false }; });
-  const ships = [130, 330, 520].map((s, i) => { const ship = figure(`airship${i % 2}`); ship.traverse((o) => { o.castShadow = false; }); scene.add(ship); return { ship, s, x: (i % 2 ? 1 : -1) * 26, i }; });
+  const white = toon.clone(); white.color.set(0xffffff); const clouds = new THREE.InstancedMesh(GROWS.cloud(), white, 38); clouds.frustumCulled = false;
+  for (let i = 0; i < 38; i++) { stand(dummy, (i + chance()) * (LENGTH / 38), side3(chance) * (8 + 90 * chance()), 24 + 16 * chance(), chance() * 6); dummy.scale.setScalar(0.7 + 0.8 * chance()); dummy.updateMatrix(); clouds.setMatrixAt(i, dummy.matrix); } scene.add(clouds);
+  const mills = [64, 236, 400, 566, 660].map((s, i) => { const mill = figure("mill"), x = bend(s) + (i % 2 ? 1 : -1) * 21; stand(mill, s, x, soil(s, x) - 0.2, i % 2 ? -2.2 : 2.2); mill.scale.setScalar(1.25); scene.add(mill); return { mill, s, side: i % 2 ? 1 : -1, away: false }; });
+  const ships = [140, 360, 560, 770].map((s, i) => { const ship = figure(`airship${i % 2}`); ship.traverse((o) => { o.castShadow = false; }); scene.add(ship); return { ship, s, x: (i % 2 ? 1 : -1) * 26, i }; });
 
   // the rider
   const bike = bicycle(), rider = neutral(), both = new THREE.Group(); both.add(bike.body, rider.body); both.traverse((o) => o.layers.set(RIDER)); scene.add(both);
@@ -148,7 +155,7 @@ export function makeWorld({ light: easy = false } = {}) {
   const firework = (s, x) => { const color = PARTY[Math.floor(dice() * PARTY.length)]; burst(spot(s, x, 11 + 6 * dice()), 46, 9, [color, color, 0xffffff], { size: 0.24, life: 1.5, pull: 3 }); };
 
   const add = (thing) => {
-    const kind = { fan: `fan${Math.abs(Math.round(thing.s)) % 4}`, rails: "beyond", party: "arch" }[thing.kind] ?? thing.kind, object = thing.kind === "train" ? train() : figure(kind); scene.add(object);
+    const kind = { fan: `fan${Math.abs(Math.round(thing.s)) % 4}`, rails: "beyond", party: "arch", truck: `truck${thing.load % 3}` }[thing.kind] ?? thing.kind, object = thing.kind === "train" ? train() : figure(kind); scene.add(object);
     const p = { thing, object, x: thing.x, parts: {}, blobs: [] }; object.traverse((o) => { if (o.name === "blob") p.blobs.push(o); else if (o.name) (p.parts[o.name] ??= []).push(o); });
     if (thing.kind === "rails") { p.track = track(thing.s); scene.add(p.track); }
     props.push(p);
@@ -158,7 +165,7 @@ export function makeWorld({ light: easy = false } = {}) {
   const room = (ride) => { const pads = ride.acts.filter((act) => act.pad).map((act) => act.pad); grown.clear(ride.things.filter((o) => o.kind === "rails").map((o) => o.s), pads); for (const m of mills) m.away = pads.some((pad) => pad.side === m.side && Math.abs(m.s - pad.s + 12) < 32); };
   const posts = FLAGS.flatMap((s, i) => [-1, 1].map((side) => { const object = figure("flag"), x = bend(s) + side * (ROAD + 0.8); stand(object, s, x, soil(s, x)); scene.add(object); let cloth; object.traverse((o) => { if (o.name === "cloth") cloth = o; }); return { object, cloth, s, n: i + 1, up: 0 }; }));
   const reset = (ride) => {
-    for (const post of posts) post.up = ride.flag >= post.n ? 1 : 0;
+    for (const post of posts) { post.up = ride.flag >= post.n ? 1 : 0; post.there = LEVELS[ride.level].flags; }
     for (const p of props) remove(p); for (const q of loose) scene.remove(q.object); props = []; ride.things.forEach(add); room(ride);
     loose = []; fallen = null; crankAt = 0; wetSky = dim = shake = volley = 0; lastMark = null; markPoints.fill(0); marks.geometry.attributes.position.needsUpdate = true; puffs.clear(); cubes.clear(); drops.clear(); passenger.visible = false; bike.bags.forEach((bag, i) => { bag.visible = i < Math.max(1, bike.bags.length - ride.lost); }); // a new stream from a flag has lost some already
   };
@@ -198,7 +205,7 @@ export function makeWorld({ light: easy = false } = {}) {
   const wave = (p, happy, now) => { for (const arm of p.parts.arm ?? []) { const { side } = arm.userData; arm.rotation.set(happy || side > 0 ? -0.35 : 2.7, 0, side * (happy ? -0.5 + 0.3 * Math.sin(now * 16) : -0.15 + 0.2 * Math.sin(now * 5))); } };
   const POSE = {
     goat({ thing, object, parts }, ride, now, moved) {
-      const walks = Math.abs(moved) > 1e-5; stand(object, thing.s, thing.x, walks ? 0.1 * Math.abs(Math.sin(now * 14)) : 0, walks ? (moved > 0 ? 1.57 : -1.57) : thing.x > bend(thing.s) ? -1.2 : 1.2);
+      const walks = Math.abs(moved) > 1e-5; stand(object, thing.s, thing.x, walks ? 0.1 * Math.abs(Math.sin(now * 14)) : 0, walks ? (moved > 0 ? 1.57 : -1.57) : thing.x > roadOf(thing) ? -1.2 : 1.2);
       swing({ parts }, walks, now, 14); parts.head[0].rotation.set(0.25 * Math.sin(now * 2 + thing.s), 0.3 * Math.sin(now * 0.9 + thing.s), 0);
     },
     sheep({ thing, object, parts }, ride, now, moved) {
@@ -207,7 +214,7 @@ export function makeWorld({ light: easy = false } = {}) {
     },
     fan(p, ride, now) { const { thing } = p; stand(p.object, thing.s, thing.x, thing.happy ? 0.4 * Math.abs(Math.sin(now * 8)) : 0, Math.atan2(ride.x - thing.x, thing.s < ride.s ? 1 : -1)); wave(p, thing.happy, now); },
     soup({ thing, object, parts }, ride, now) {
-      stand(object, thing.s, thing.x, 0, thing.x > bend(thing.s) ? -1.2 : 1.2); parts.full[0].visible = !thing.eaten; parts.full[0].position.y = -0.16 * Math.min(1, (thing.bites ?? 0) / ACTS.eatFor);
+      stand(object, thing.s, thing.x, 0, thing.x > roadOf(thing) ? -1.2 : 1.2); parts.full[0].visible = !thing.eaten; parts.full[0].position.y = -0.16 * Math.min(1, (thing.bites ?? 0) / ACTS.eatFor);
       for (const puff of parts.steam) { const q = (now * 0.45 + puff.userData.i / 3) % 1; puff.visible = !thing.eaten; puff.position.set(0.1 * Math.sin(now * 2 + puff.userData.i * 2), 1.1 + 0.8 * q, 0); puff.scale.setScalar(0.5 + q); puff.material.opacity = 0.65 * (1 - q); }
     },
     scooter(p, ride, now) {
@@ -231,6 +238,11 @@ export function makeWorld({ light: easy = false } = {}) {
     },
     hut({ thing, object }, ride, now) { stand(object, thing.s, thing.x, 0, thing.x > bend(thing.s) ? -1.35 : 1.35); if (thing.busy) { object.rotateZ(0.06 * Math.sin(now * 26)); if (often("hut", 1 / 60, 0.25)) smoke(thing.s, thing.x, 2.8, 0xb7e26a, 0.16); } },
     yeti({ thing, object, parts }, ride, now) { stand(object, thing.s, thing.x, thing.high + soil(thing.s, thing.x) + 0.12 * Math.abs(Math.sin(now * 5)), Math.PI + Math.atan2(thing.x - ride.x, thing.s - ride.s) + 0.15 * Math.sin(now * 2.5)); wave({ parts }, true, now); parts.head[0].rotation.z = 0.15 * Math.sin(now * 3); },
+    truck({ thing, object }, ride, now) {
+      stand(object, thing.s, thing.x, 0.02 * Math.sin(now * 37 + thing.load), Math.atan(laneTo(thing.s))); shake = Math.max(shake, 0.3 * clamp(1 - Math.hypot(thing.s - ride.s, thing.x - ride.x) / 12, 0, 1));
+      if (often(`truck${thing.load}`, 1 / 60, 0.14)) smoke(thing.s - 1.9, thing.x - 1, 3.8, 0x8d8a97, 0.18, { life: 0.9 });
+    },
+    band(p, ride, now) { stand(p.object, p.thing.s, p.thing.x, 0.05 * Math.abs(Math.sin(now * 5.2)), 1.35); wave(p, true, now * 0.5); },
     party({ thing, object }) { stand(object, thing.s, bend(thing.s), 0, 0); },
   };
   function gate(parts, thing, now) { for (const pole of parts.pole) pole.rotation.z = pole.userData.side * -1.42 * (1 - (thing.down ?? 0)); for (const lamp of parts.lamp) lamp.material.color.setHex(thing.blinks && (Math.floor(now * 3.5) + lamp.userData.i) % 2 ? 0xff3b30 : 0x5a1a1a); }
@@ -319,7 +331,7 @@ export function makeWorld({ light: easy = false } = {}) {
     const evening = clamp((0.42 - h) / 0.3, 0, 1); grown.glass.color.setHex(0x8fc4e6).lerp(tint.setHex(0xffd35c), evening); grown.bulbs.color.setHex(0xcfd6e0).lerp(tint.setHex(0xfff0a8), evening); grown.pools.opacity = 0.7 * evening; white.color.copy(now0.low).lerp(tint.setHex(0xffffff), 0.62 + 0.3 * clamp(h, 0, 1));
   }
   function far(ride, s, seconds, now) {
-    for (const post of posts) { post.object.visible = Math.abs(post.s - s) < SEEN; if (!post.object.visible) continue; post.up += ((ride.flag >= post.n ? 1 : 0) - post.up) * (1 - Math.exp(-seconds * 6)); post.cloth.position.y = 0.75 + 2.2 * post.up; post.cloth.rotation.y = 0.35 * Math.sin(now * 3.1 + post.s); }
+    for (const post of posts) { post.object.visible = post.there && Math.abs(post.s - s) < SEEN; if (!post.object.visible) continue; post.up += ((ride.flag >= post.n ? 1 : 0) - post.up) * (1 - Math.exp(-seconds * 6)); post.cloth.position.y = 0.75 + 2.2 * post.up; post.cloth.rotation.y = 0.35 * Math.sin(now * 3.1 + post.s); }
     grown.show(s, detail); for (const { mill, s: where, away } of mills) { mill.visible = !away && Math.abs(where - s) < SEEN; mill.traverse((o) => { if (o.name === "sails") o.rotation.z = now * 0.7; }); }
     for (const { ship, s: where, x, i } of ships) { ship.visible = Math.abs(where - s) < SEEN + 20; stand(ship, where, x + 3 * Math.sin(now * 0.1 + i), 19 + 1.2 * Math.sin(now * 0.5 + i), now * 0.05); }
     crowd.visible = s > LENGTH - 80; if (crowd.visible) { guests.forEach((g, i) => { const at0 = LENGTH + g.s; stand(dummy, at0, bend(at0) + g.x, 0.45 * Math.abs(Math.sin(now * 6 + g.hop)), g.x > 0 ? -1.2 : 1.2); dummy.scale.setScalar(g.size); dummy.updateMatrix(); crowd.setMatrixAt(i, dummy.matrix); }); crowd.instanceMatrix.needsUpdate = true; }

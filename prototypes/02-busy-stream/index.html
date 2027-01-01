@@ -34,6 +34,8 @@
 <section id="start">
   <h1 data-word="title"></h1>
   <p data-word="lead"></p>
+  <p class="levels" role="radiogroup"></p>
+  <p class="small" id="level"></p>
   <p id="ready"></p>
   <p class="small" id="help"></p>
   <p class="small"><span data-word="placeholder"></span> <button class="language" type="button"></button></p>
@@ -41,9 +43,10 @@
 <section id="end">
   <div id="told">
     <h2 id="why"></h2>
-    <p id="score"><span data-word="score"></span> <b></b> <i id="new"></i></p>
+    <p id="score"><span data-word="score"></span> <b></b> <i id="played"></i> <i id="new"></i></p>
     <p id="road"></p>
     <p id="numbers"></p>
+    <p class="levels" role="radiogroup"></p>
     <p id="next"><button id="goOn" type="button" hidden></button><button id="again" type="button" data-word="again"></button><button id="another" type="button" data-word="another"></button></p>
     <p class="small" id="how"></p>
     <textarea id="text" rows="3" readonly hidden></textarea>
@@ -55,7 +58,7 @@
     <div id="album"></div>
     <h3 id="filled"></h3>
     <ul id="frames"></ul>
-    <h3 data-word="best"></h3>
+    <h3 id="best"></h3>
     <ol id="table"></ol>
     <p class="small" id="rides"></p>
   </div>

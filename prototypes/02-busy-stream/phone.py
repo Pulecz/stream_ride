@@ -34,14 +34,16 @@ SCENES = {
     "rain": "r.act ??= { what: 'rain', at: 0 }; if (r.act.at > 5) r.act.at = 0.5",
     "rain, no drops": "r.act = null; r.wet = 3",
     "fireworks": "r.wet = 0; g.world.hear(r, { type: 'got' })",
-    "crossing": "r.wet = 0; r.dish = 1; if (r.s < 425 || r.s > 480) { Object.assign(r, { s: 430, x: -5, way: 2, took: 2, turns: 1, asked: true }); r.things.push({ kind: 'yeti', s: 452, x: -17.5, high: 0, fresh: 1, seen: 0, passed: false }); }",
+    "crossing": "r.wet = 0; r.dish = 1; if (r.s < 537 || r.s > 592) { Object.assign(r, { s: 542, x: R.second(542), fork: 1, way: 2, took: 2, turns: 1, asked: true }); r.things.push({ kind: 'yeti', s: 564, x: R.second(564) - R.HEDGE - 2.6, high: 0, fresh: 1, seen: 0, passed: false }); }",
+    "trucks": "r.wet = 0; if (r.s < 200 || r.s > 262) Object.assign(r, { s: 206, x: R.pathOf(206), fork: 0, way: 2, took: 2, turns: 1, asked: true })",
+    "market": "r.wet = 0; if (r.s < 720 || r.s > 775) Object.assign(r, { s: 724, x: R.second(724), fork: 2, way: 2, took: 2, turns: 1, asked: true })",
 }
 BEGIN = """(async () => {
   await document.documentElement.requestFullscreen(); await screen.orientation.lock("landscape").catch(() => {});
   globalThis.awake = await navigator.wakeLock.request("screen").catch(() => null);
 })()"""
 MEASURE = """(async () => {
-  const g = streamRide, r = g.ride, times = []; Object.assign(r, { act: null, acts: [], crash: null, s: 110, v: 5, lean: 0, leanTo: 0, wet: 0, cracks: 0, belly: null, nextCheek: 1e9 });
+  const R = await import("./rules.js"), g = streamRide, r = g.ride, times = []; Object.assign(r, { act: null, acts: [], crash: null, s: 110, v: 5, lean: 0, leanTo: 0, wet: 0, cracks: 0, belly: null, nextCheek: 1e9 });
   const keep = setInterval(() => { Object.assign(r, { viewers: 300, battery: 2.5, safe: 9, act: r.act?.what === "rain" ? r.act : null }); SCENE; }, 100);
   await new Promise((done) => setTimeout(done, 1500)); // the first frames of a scene build what it needs
   let last = 0, drawn = -1; const until = performance.now() + SECONDS * 1000;

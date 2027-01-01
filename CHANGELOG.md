@@ -3,6 +3,20 @@
 For people who play. Newest day first. How and why each thing was done stands in `JOURNAL.md`, what went wrong in
 `POSTMORTEM.md`. Lines are written by the same program that writes the code.
 
+## 2027-01-01
+
+- **Three levels.** Easy is the game as it was. On normal a new stream starts with half of your viewers, and the chat is bored
+  sooner. On hard there are no checkpoints, there are more holes, and a present can come while something else goes on. Choose at
+  the start or at the end, or with 1, 2 and 3. The road is the same on all three; each has its own list of best rides, and the
+  link for a friend leads to your level.
+- **Two more crossings, and a longer planet:** 848 metres instead of 653. Before the hill you can take the road with the trucks.
+  Each one pulls you along, as long as you stay on the narrow red path. Before the finish there is a market street, full of
+  people, soup and music, all of it in your way.
+- **You are told in time which way is which.** The sign for a crossing comes at least four seconds before the road parts, and
+  nothing covers it any more. A dare that is still running then is called off, and costs nothing.
+- **Two new pictures for the album:** the truck and the band. The list of best rides starts again, since the planet grew.
+- **The goat has its front legs back,** joined to the goat.
+
 ## 2026-12-31
 
 - **The code is open.** A link at the end leads to it. Anybody may read it, change it and say what is wrong with it.

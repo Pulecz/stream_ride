@@ -1,6 +1,6 @@
 
 // Players without eyes, for the bar (README, C1 to C5) and for the pictures of the page test.
-import { aimAt, alongTo, bend, FORK, guide, middle, second, random, RIDE, riderThing, STEP, sunHeight, sunPoint, thingPoint, TRAIN, VALUE } from "./rules.js";
+import { aimAt, alongTo, bend, FORKS, guide, lineOf, middle, random, second, RIDE, riderThing, STEP, sunHeight, sunPoint, thingPoint, TRAIN, VALUE } from "./rules.js";
 
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 
@@ -73,7 +73,7 @@ export function person(ride, seed, eyes = "both") {
     t += STEP;
     seen.push({ s: ride.s, x: ride.x, v: ride.v, lean: ride.lean, leanTo: ride.leanTo });
     const was = seen.length > late ? seen.shift() : seen[0], pushes = [];
-    const near = ride.things.filter((o) => !o.passed && ["goat", "fan", "hole", "puddle"].includes(o.kind) && o.s - was.s > 0 && o.s - was.s < 3 + 3 * was.v);
+    const near = ride.things.filter((o) => o.s > was.s && o.s - was.s < 3 + 3 * was.v && !o.passed && ["goat", "fan", "hole", "puddle"].includes(o.kind));
     const danger = near.some((o) => Math.abs(o.x - was.x) < 1.5 && o.s - was.s < 3 + 2.2 * was.v);
     if (!films) road = 1;
     else if (eyes === "phone") road = 0;
@@ -90,11 +90,11 @@ export function person(ride, seed, eyes = "both") {
     if (ride.tape) brake = waits = false; // nothing else to do now
     const eyesOnRoad = road || (eyes === "both" && danger);
     if (eyesOnRoad) { // where to lean to: along the road, round what lies on it
-      const far = was.s + 0.9 * was.v; let to = ride.took || was.s < FORK.from - 8 ? middle(ride, far) : dares ? second(far) - 0.6 : bend(far) + 0.8; // at the crossing: which way
+      const far = was.s + 0.9 * was.v; let to = ride.took || !(was.s > FORKS[ride.fork]?.from - 18) ? lineOf(ride, far) : dares ? second(far) - 1.1 : bend(far) + 1.2; // at a crossing: which way, a little after its sign
       const pool = ride.act?.what === "puddle" && ride.act.at > 0.4 && near.find((o) => o.kind === "puddle");
-      const first = near.filter((o) => o.kind !== "puddle" && !o.jumps && Math.abs(o.x - middle(ride, o.s)) < 2.8).sort((a, b) => a.s - b.s)[0];
+      const first = near.filter((o) => o.kind !== "puddle" && !o.jumps && Math.abs(o.x - lineOf(ride, o.s)) < 2.8).sort((a, b) => a.s - b.s)[0];
       if (first) { // decides once on which side to pass, and keeps to it
-        if (!pass.has(first)) pass.set(first, first.walks ? (first.x > bend(first.s) ? 1 : -1) : first.x > middle(ride, first.s) + 0.15 * (was.x - middle(ride, was.s)) ? -1 : 1); // behind a goat that crosses
+        if (!pass.has(first)) pass.set(first, first.walks ? (first.x > middle(ride, first.s) ? 1 : -1) : first.x > lineOf(ride, first.s) + 0.15 * (was.x - lineOf(ride, was.s)) ? -1 : 1); // behind a goat that crosses
         const by = first.x + pass.get(first) * 1.2;
         if (pass.get(first) * (to - by) < 0 || first.s < far) to = pass.get(first) < 0 ? Math.min(to, by) : Math.max(to, by);
       }
@@ -111,8 +111,8 @@ export function person(ride, seed, eyes = "both") {
     }
     if (films) {
       if (!target || Math.round(t / STEP) % 30 === 0) {
-        const worth = (o) => { const d = o.s - ride.s; return o.gone || o.runs || !(o.kind in VALUE) || d < -3 || d > 21 ? 0 : o.fresh * ride.fresh[o.kind] * (1.4 - Math.abs(d - 5) / 16); };
-        target = [...ride.things].sort((a, b) => worth(b) - worth(a))[0];
+        const worth = (o) => { const d = o.s - ride.s; return d < -3 || d > 21 || o.gone || o.runs || !(o.kind in VALUE) ? 0 : o.fresh * ride.fresh[o.kind] * (1.4 - Math.abs(d - 5) / 16); };
+        let most = -1; for (const o of ride.things) { const w = worth(o); if (w > most) { most = w; target = o; } }
         if (ride.act?.kind && ride.act.at > 0.5) target = ride.act.thing ?? { kind: "sunset" };
         else if (ride.act?.what === "scooter" && ride.s - ride.act.thing.s < 7) target = ride.act.thing;
         else if (ride.act?.train && !ride.act.train.gone) target = ride.act.train;
