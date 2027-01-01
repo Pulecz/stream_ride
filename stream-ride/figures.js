@@ -15,7 +15,7 @@ const goat = () => {
   const head = named("head", {}, at(ball(0.2, C.white, 0.9, 1, 1.05), 0, 0.02, 0), at(ball(0.14, C.cream, 0.95, 0.8, 1.2), 0, -0.07, -0.2), at(ball(0.03, 0xe48a8a, 1.3, 0.8, 1, 0), 0, -0.02, -0.36), at(cone(0.06, 0.22, C.cream, 8), 0, -0.24, -0.2, Math.PI),
     ...eyes(0.1, 0.09, -0.15, 0.065), at(ball(0.1, C.cream, 1.5, 0.35, 0.6), -0.26, 0.04, 0.02, 0, 0, 0.4), at(ball(0.1, C.cream, 1.5, 0.35, 0.6), 0.26, 0.04, 0.02, 0, 0, -0.4), horn(-1), horn(1));
   head.position.set(0, 1.08, -0.52);
-  const legs = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b], i) => { const leg = named("leg", { phase: i % 3 ? 1.57 : -1.57 }, at(stick(0.06, 0.42, C.cream, 0.075), 0, -0.2, 0), at(box(0.13, 0.12, 0.15, C.dark), 0, -0.42, -0.01)); leg.position.set(a * 0.17, 0.5, b * 0.3); return leg; });
+  const legs = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b], i) => { const leg = named("leg", { phase: i % 3 ? 1.57 : -1.57 }, at(stick(0.06, 0.54, C.cream, 0.085), 0, -0.14, 0), at(ball(0.13, C.white, 0.8, 1, 1), 0, 0.07, 0), at(box(0.13, 0.12, 0.15, C.dark), 0, -0.42, -0.01)); /* the leg begins inside the body: it once began 3 cm below it */ leg.position.set(a * 0.17, 0.5, b * 0.3); return leg; });
   return group(blob(0.62), at(ball(0.36, C.white, 0.85, 0.85, 1.45), 0, 0.72, 0.02), at(ball(0.2, C.white, 0.9, 1.3, 0.9), 0, 0.92, -0.38, -0.5), at(ball(0.09, C.white, 0.8, 1.4, 0.8), 0, 0.98, 0.52, 0.5), head, ...legs);
 };
 
@@ -151,6 +151,9 @@ export const GROWS = {
   tuft: () => { const g = group(); for (let i = 0; i < 5; i++) { const a = i * 1.26, h = 0.34 + 0.09 * (i % 3); g.add(at(shape(new THREE.ConeGeometry(0.045, h, 3, 1, true), i % 2 ? 0x8fd45e : 0x6fbf4e, 0), 0.11 * Math.cos(a), h / 2, 0.11 * Math.sin(a), 0.3 * Math.sin(a), 0, -0.3 * Math.cos(a))); } const m = melted(g, 0), n = m.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); return m; }, // lit like the ground it stands on
   flower: () => melted(group(at(stick(0.018, 0.34, 0x4f9a45, 0.018, 0, 4), 0, 0.17, 0), at(shape(new THREE.IcosahedronGeometry(0.095, 0), 0xffffff, 0.014), 0, 0.38, 0), at(shape(new THREE.IcosahedronGeometry(0.05, 0), 0xffd34d, 0), 0, 0.42, -0.05)), 0),
   cloud: () => melted(group(...[[0, 0, 0, 2.2], [2.3, -0.3, 0.2, 1.6], [-2.3, -0.25, -0.2, 1.7], [0.9, 0.9, -0.3, 1.5], [-3.7, -0.7, 0, 1], [3.7, -0.7, 0.1, 0.95]].map(([x, y, z, r]) => at(shape(new THREE.IcosahedronGeometry(r, 2).scale(1, 0.78, 1), 0xffffff), x, y, z))), 0.07),
+  stall: () => melted(group(at(box(2, 0.12, 1, C.wood), 0, 0.85, 0), at(box(2.04, 0.5, 0.06, C.cream), 0, 0.62, -0.5), ...[[-0.95, -0.45], [0.95, -0.45], [-0.95, 0.45], [0.95, 0.45]].map(([x, z]) => at(box(0.08, 2.3, 0.08, C.wood, 0.014), x, 1.15, z)), ...[0, 1, 2, 3, 4].map((i) => at(box(0.46, 0.07, 1.5, i % 2 ? 0xffffff : 0xd9d9d9, 0.014), (i - 2) * 0.46, 2.32, -0.1, 0.3)),
+    ...Array.from({ length: 9 }, (_, i) => at(shape(new THREE.IcosahedronGeometry(0.15, 0), [0xf0603a, 0xffc43d, 0x7cc950][i % 3], 0.012), -0.8 + 0.2 * i, 1.02, i % 2 ? 0.14 : -0.16))), 0.04),
+  string: () => melted(group(...[-1, 1].map((side) => at(stick(0.08, 5.2, C.wood, 0.06, undefined, 7), side * 6.3, 2.6, 0)), ...Array.from({ length: 17 }, (_, i) => { const x = (i - 8) * 0.76; return at(shape(new THREE.ConeGeometry(0.3, 0.55, 3, 1).scale(1, 1, 0.12), [C.red, C.yellow, C.teal, C.pink][i % 4], 0.014), x, 4.25 + 0.011 * x * x, 0, Math.PI); })), 0.03), // little flags across the market
   puff: () => melted(group(shape(new THREE.IcosahedronGeometry(1, 1), 0xffffff)), 0.09), cube: () => melted(group(box(1, 1, 1, 0xffffff, 0)), 0),
   person: () => melted(group(...person([0xffffff, 0x3a2b2b, 0xffffff], false).filter((o) => !o.name), at(stick(0.075, 0.55, 0xffffff, 0.08), -0.42, 1.52, 0, 0, 0, 0.55), at(stick(0.075, 0.55, 0xffffff, 0.08), 0.42, 1.52, 0, 0, 0, -0.55), at(ball(0.09, C.skin), -0.57, 1.8, 0), at(ball(0.09, C.skin), 0.57, 1.8, 0)), 0.03),
 };
@@ -165,17 +168,35 @@ const yeti = () => {
     at(cone(0.12, 0.5, C.horn, 8), -0.45, 0.5, 0, 0, 0, 0.6), at(cone(0.12, 0.5, C.horn, 8), 0.45, 0.5, 0, 0, 0, -0.6)); head.position.set(0, 3.3, -0.25);
   return group(blob(1.4), at(ball(0.98, fur, 1, 1.35, 0.85), 0, 2, 0), ...tuft, head, arm(-1), arm(1), at(stick(0.3, 0.9, fur, 0.34), -0.42, 0.4, 0), at(stick(0.3, 0.9, fur, 0.34), 0.42, 0.4, 0));
 };
-/** Where the road parts: left a warning, right an arrow. */
-const sign = () => {
+/** A truck: its face in front, and what it carries painted on its back, since that is what a rider sees of it. Its middle is the middle of its length. */
+const truck = (color, paint) => () => {
+  const tyre = (x, z) => [at(stick(0.46, 0.34, C.dark), x, 0.46, z, 0, 0, Math.PI / 2), at(stick(0.2, 0.38, C.metal), x, 0.46, z, 0, 0, Math.PI / 2)];
+  const turnip = (x, y, z) => [at(ball(0.5, C.white, 1, 1, 0.16, 0.02), x, y, z), at(ball(0.44, 0xb06fc4, 1, 0.5, 0.18, 0), x, y + 0.24, z), ...[-0.4, 0, 0.4].map((turn) => at(ball(0.13, C.leaf, 0.8, 2.3, 0.4, 0.012), x + 0.3 * Math.sin(turn), y + 0.66, z, 0, 0, -turn))];
+  return group(blob(1.7), at(box(2.1, 0.3, 7, C.dark), 0, 0.72, 0), at(box(2.3, 2.2, 1.8, color), 0, 1.9, -2.7), at(box(2.06, 0.82, 0.06, 0xbfe9ff, 0.012), 0, 2.38, -3.61), ...eyes(0.45, 2.36, -3.64, 0.27), at(ball(0.34, 0xa8323c, 1.5, 0.35, 0.3, 0.01), 0, 1.46, -3.6), at(box(2.4, 0.36, 0.3, C.metal), 0, 0.72, -3.6), ...[-0.85, 0.85].map((x) => at(ball(0.17, 0xfff3b0, 1, 1, 0.5), x, 1.1, -3.62)), at(stick(0.09, 1.3, C.metal), -1.05, 3.1, -1.95),
+    at(box(2.44, 2.6, 5.2, paint), 0, 2.2, 1.1), at(box(2.48, 0.3, 5.22, C.white, 0), 0, 1.5, 1.1), at(box(0.05, 2.3, 0.04, C.dark, 0), 0, 2.2, 3.71), at(box(2.4, 0.2, 0.12, C.metal), 0, 0.8, 3.7), ...[-0.95, 0.95].map((x) => at(box(0.3, 0.2, 0.08, C.red, 0.012), x, 1.02, 3.72)), ...turnip(0, 2.3, 3.74), ...[-1.02, 1.02].flatMap((x) => [-2.7, 0.9, 2.1, 3].flatMap((z) => tyre(x, z))));
+};
+/** Three people on a stage at the end of the market. */
+const band = () => {
+  const who = [[-1.15, 1], [0, 0], [1.15, 3]].map(([x, kind]) => { const p = group(...person(CLOTHES[kind], false)); p.position.set(x, 0.36, 0); return p; });
+  return group(blob(2), at(box(3.9, 0.36, 2.2, C.wood), 0, 0.18, 0), at(box(3.94, 0.1, 2.24, C.red, 0), 0, 0.3, 0), ...who, at(ball(0.3, C.wood, 1, 1.15, 0.35), -1.15, 1.35, -0.42), at(box(0.9, 0.09, 0.07, C.dark), -0.7, 1.5, -0.45, 0, 0, 0.3), at(stick(0.42, 0.5, C.yellow, 0.42), 0, 1.0, -0.62), at(stick(0.43, 0.06, C.white, 0.43), 0, 1.26, -0.62), ...[0, 1, 2, 3].map((i) => at(box(0.13, 0.5, 0.28, i % 2 ? C.white : C.teal, 0.014), 0.94 + 0.14 * i, 1.35, -0.46)),
+    ...[-1.9, 1.9].map((x) => at(stick(0.06, 3.4, C.white), x, 1.7, 0.9)), ...Array.from({ length: 9 }, (_, i) => at(ball(0.11, [C.red, C.yellow, C.teal][i % 3], 1, 1, 1, 0.012), (i - 4) * 0.47, 3.32 - 0.03 * (16 - (i - 4) ** 2), 0.9)));
+};
+/** Where a road parts: left a warning with what waits there, right an arrow. */
+const SAYS = [
+  () => [at(box(0.34, 0.26, 0.04, C.dark, 0), -1.0, 3.03, 0.21), at(box(0.17, 0.2, 0.04, C.dark, 0), -0.7, 3.0, 0.21), at(ball(0.065, C.dark, 1, 1, 0.4, 0), -1.08, 2.87, 0.21), at(ball(0.065, C.dark, 1, 1, 0.4, 0), -0.72, 2.87, 0.21)],
+  () => [at(box(0.1, 0.27, 0.04, C.dark, 0), -0.95, 3.06, 0.21), at(ball(0.06, C.dark, 1, 1, 0.4, 0), -0.95, 2.84, 0.21)],
+  () => [at(box(0.62, 0.15, 0.04, C.red, 0), -0.95, 3.15, 0.21), ...[-1.2, -0.7].map((x) => at(box(0.05, 0.34, 0.04, C.dark, 0), x, 2.93, 0.21)), at(box(0.5, 0.09, 0.04, C.dark, 0), -0.95, 2.92, 0.21)],
+];
+const sign = (n) => () => {
   const board = (w, h, color, x, y, turn) => group(at(box(w, h, 0.12, color, 0.03), x, y, 0.12, 0, 0, turn), at(lit("face", new THREE.BoxGeometry(w - 0.1, h - 0.1, 0.02), color), x, y, 0.185, 0, 0, turn)), point = (color, x, y, turn) => at(shape(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 3).rotateX(Math.PI / 2).rotateZ(Math.PI / 2), color, 0.03), x, y, 0.12, 0, 0, turn);
-  return group(at(stick(0.1, 3.4, C.wood), 0, 1.7, 0), board(1.5, 0.62, C.yellow, -0.95, 3, 0.08), point(C.yellow, -1.85, 2.93, Math.PI + 0.08), at(box(0.1, 0.27, 0.04, C.dark, 0), -0.95, 3.06, 0.21), at(ball(0.06, C.dark, 1, 1, 0.4, 0), -0.95, 2.84, 0.21),
+  return group(at(stick(0.1, 3.4, C.wood), 0, 1.7, 0), board(1.5, 0.62, C.yellow, -0.95, 3, 0.08), point(C.yellow, -1.85, 2.93, Math.PI + 0.08), ...SAYS[n](),
     board(1.5, 0.62, 0x5cc46a, 0.95, 2.2, -0.05), point(0x5cc46a, 1.85, 2.15, -0.05), at(box(0.36, 0.08, 0.04, C.dark, 0), 0.95, 2.1, 0.21), at(box(0.14, 0.08, 0.04, C.dark, 0), 0.74, 2.14, 0.21, 0, 0, -0.7), at(box(0.14, 0.08, 0.04, C.dark, 0), 1.16, 2.14, 0.21, 0, 0, 0.7), at(ball(0.05, C.dark, 1, 1, 0.4, 0), 0.83, 2.32, 0.21), at(ball(0.05, C.dark, 1, 1, 0.4, 0), 1.07, 2.32, 0.21)); // a smile
 };
 
 /** A checkpoint: the cloth is down until somebody has been here. */
 const flag = () => { const cloth = named("cloth", {}, at(box(0.95, 0.6, 0.05, 0x5cc46a, 0.03), 0.52, 0, 0), at(box(0.4, 0.09, 0.02, C.white, 0), 0.62, 0.03, 0.04, 0, 0, 0.8), at(box(0.2, 0.09, 0.02, C.white, 0), 0.4, -0.04, 0.04, 0, 0, -0.8), at(box(0.4, 0.09, 0.02, C.white, 0), 0.62, 0.03, -0.04, 0, 0, 0.8), at(box(0.2, 0.09, 0.02, C.white, 0), 0.4, -0.04, -0.04, 0, 0, -0.8)); return group(at(stick(0.06, 3.3, C.wood), 0, 1.65, 0), at(ball(0.11, C.yellow), 0, 3.34, 0), cloth); };
 
-const BUILD = { yeti, sign, flag, goat, sheep, scooter, soup, puddle, hole, crossing, beyond, engine, wagon0: wagon(0xf2a03d), wagon1: wagon(0x4a90d9), wagon2: wagon(0xd8588f), ufo, rocket, hut, arch, mill, airship0: airship(0xff6f61, 0xfff1c9), airship1: airship(0x49b6ff, 0xffe066), fan0: () => fan(0), fan1: () => fan(1), fan2: () => fan(2), fan3: () => fan(3) };
+const BUILD = { yeti, sign0: sign(0), sign1: sign(1), sign2: sign(2), truck0: truck(0xe8483f, 0xf6ead2), truck1: truck(0x2f8fbf, 0xffe7a3), truck2: truck(0xf2a03d, 0xd8ecff), band, flag, goat, sheep, scooter, soup, puddle, hole, crossing, beyond, engine, wagon0: wagon(0xf2a03d), wagon1: wagon(0x4a90d9), wagon2: wagon(0xd8588f), ufo, rocket, hut, arch, mill, airship0: airship(0xff6f61, 0xfff1c9), airship1: airship(0x49b6ff, 0xffe066), fan0: () => fan(0), fan1: () => fan(1), fan2: () => fan(2), fan3: () => fan(3) };
 const made = new Map();
 /** A figure by its name. Melted once, then only copied; parts with a material of their own get their own. */
 export function figure(kind) {

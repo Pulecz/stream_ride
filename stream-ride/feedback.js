@@ -1,6 +1,6 @@
 // A few lines to the team, without a login and without a name (D-044). They go to a small program beside the page, which asks for a
-// little calculation first, so that robots stay away. Where there is no such program there is no button.
-import { PAGE, SEND } from "./place.js";
+// little calculation first, so that robots stay away. Where there is no such program the button leads to a form somewhere else (D-054).
+import { FORM, LOGS, PAGE, SEND } from "./place.js";
 
 const bytes = (text) => new TextEncoder().encode(text), sha = (text) => crypto.subtle.digest("SHA-256", bytes(text));
 const hex = (buffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -36,21 +36,26 @@ async function send(text, seed, website) {
 
 /** The button and the box on the end screen. words, seed: ask for what counts now. */
 export function makeFeedback($, words, seed) {
-  const box = $("box"); let there = null, sending = false, what = "";
-  const show = () => { const letter = words().letter; for (const id of ["asks", "who", "send", "leave"]) $(id).textContent = letter[id]; $("answer").textContent = letter[what] ?? ""; };
+  const box = $("box"), button = $("feedback"), label = (text) => { button.lastElementChild.textContent = text; }; let there = null, sending = false, what = "", thanks = false;
+  const show = () => { const letter = words().letter; for (const id of ["asks", "who", "send", "leave"]) $(id).textContent = letter[id]; if (LOGS) $("who").textContent = letter.here; $("answer").textContent = letter[what] ?? ""; };
   const say = (now) => { what = now; show(); };
-  const close = () => { box.hidden = true; $("feedback").focus({ preventScroll: true }); };
+  const close = () => { box.hidden = true; button.focus({ preventScroll: true }); };
   for (const type of ["keydown", "keyup", "pointerdown", "touchstart", "touchmove", "touchend"]) box.addEventListener(type, (e) => { e.stopPropagation(); if (e.key === "Escape") close(); }); // the game takes letters, clicks and fingers for itself
-  $("feedback").addEventListener("click", () => { box.hidden = false; say(""); $("letter").focus({ preventScroll: true }); });
+  button.addEventListener("click", () => { if (!SEND) { open(FORM, "_blank", "noopener"); return; } box.hidden = false; say(""); $("letter").focus({ preventScroll: true }); });
   $("leave").addEventListener("click", close);
   $("send").addEventListener("click", async () => {
     const text = $("letter").value.trim(); if (sending) return; if (!text) { say("empty"); $("letter").focus({ preventScroll: true }); return; }
     sending = $("send").disabled = true; say("moment"); const how = await send(text, seed(), $("website").value); sending = $("send").disabled = false; say(how);
-    if (how === "sent") { $("letter").value = ""; $("feedback").textContent = words().letter.sent; $("feedback").disabled = true; close(); }
+    if (how === "sent") { $("letter").value = ""; thanks = button.disabled = true; label(words().letter.sent); close(); }
   });
   return {
     get open() { return !box.hidden; },
+    /** A ride is over, so something new can be said. */
+    fresh() { thanks = false; },
     /** At the end of a ride, and after a change of the language. */
-    async offer() { $("feedback").disabled = false; if (!SEND) return; there ??= asks(); if (await there) $("feedback").hidden = false; },
+    async offer() {
+      button.disabled = thanks; label(thanks ? words().letter.sent : SEND ? words().feedback : words().form);
+      if (SEND) { there ??= asks(); if (await there) button.hidden = false; } else button.hidden = !FORM;
+    },
   };
 }

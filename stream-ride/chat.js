@@ -10,7 +10,7 @@ const LINES = {
   sheep: ["count them", "I fell asleep at four", "one of them is me"], scooter: ["who is behind you", "wave!!", "is that my neighbour"], train: ["CHOO CHOO", "it has a face", "why does it have a face"], ufo: ["ALIENS", "is that a GOAT up there", "they found us"], rocket: ["T minus nothing", "who parked that there", "to the moon"], party: ["you made it??", "FIREWORKS", "I am not crying"],
   barrier: ["STOP STOP STOP", "the barrier!!"], ate: ["chew!!", "how was it", "ten out of ten slurp"], growl: ["was that thunder", "that was the soup"], away: ["we wait", "brb stream best stream", "nobody say anything"], cloud: ["OH NO", "I can smell this stream", "open a window"], waves: ["they waved!", "bye neighbour"], brake: ["nice brakes", "that squeak"], wind: ["my hair", "hold on to the goat"],
   phone1: ["is this filmed with a potato", "my toaster has more pixels", "2009 called"], phone2: ["is that a TABLET", "can you even see the road", "my dad films like this"], rescue: ["we got you", "do NOT stop now", "told my whole family"],
-  flag: ["checkpoint!", "you may die now", "saved"], fork: ["LEFT LEFT LEFT", "chat votes left"], danger: ["YESSS", "what is that noise"], safe: ["booooring", "my grandma goes left"], yeti: ["IS THAT", "nobody will believe this", "it waves"],
+  flag: ["checkpoint!", "you may die now", "saved"], fork: ["LEFT LEFT LEFT", "chat votes left", "go where the trouble is"], danger: ["YESSS", "what is that noise", "here we go"], safe: ["booooring", "my grandma goes left", "I brought a pillow"], truck: ["HOOOONK", "that was CLOSE", "where do they all go"], ditch: ["INTO THE DITCH", "they honked at you personally"], band: ["louder!!", "same song again", "I know that one"], yeti: ["IS THAT", "nobody will believe this", "it waves"],
   tape: ["DUCT TAPE", "here comes the engineer", "more tape", "is there any bike left"], mended: ["structurally sound", "my boat is held like that", "warranty void", "NASA is calling"], enough: ["that will not hold", "famous last words", "ship it"], "comes off": ["told you", "something fell off", "who could have known"],
   splash: ["my screen is wet"], selfie: ["they are so happy now"], bored: ["so. a road.", "zzz", "is this a still picture"], back: ["we are back", "I missed nothing"],
 };
@@ -32,14 +32,14 @@ export function makeChat(list, most = 5) {
     hear(event, now) {
       if (event.type === "picture" && event.kind !== "crash") {
         if (now - last < 1.1) return; const often = (seen[event.kind] = (seen[event.kind] ?? 0) + 1); say(event.kind === "goat" && often > 3 ? "goat2" : event.kind, now);
-      } else if (event.type === "fall") { say("fall", now); say(event.cause, now); } else if (["splash", "selfie", "barrier", "ate", "away", "cloud", "waves", "rescue", "tape", "comes off", "fork", "flag"].includes(event.type)) say(event.type, now); else if (event.type === "phone") say(`phone${event.n}`, now); else if (event.type === "way") say(event.way === 2 ? "danger" : "safe", now); else if (event.type === "mended") say(event.whole ? "mended" : "enough", now);
+      } else if (event.type === "fall") { say("fall", now); say(event.cause === "truck" ? "ditch" : event.cause, now); } else if (["splash", "selfie", "barrier", "ate", "away", "cloud", "waves", "rescue", "tape", "comes off", "fork", "flag"].includes(event.type)) say(event.type, now); else if (event.type === "phone") say(`phone${event.n}`, now); else if (event.type === "way") say(event.way === 2 ? "danger" : "safe", now); else if (event.type === "mended") say(event.whole ? "mended" : "enough", now);
       else if (event.type === "brake") { if (now - last > 3) say("brake", now); }
       else if (event.type === "back") say("back", now);
       else if (event.type === "cheek") say("cheek", now, "cheeky");
       else if (event.type === "scream" && event.cheeky) say("screamed", now); else if (event.type === "runs" && event.kind === "goat") say("runs", now);
       else if (event.type === "thanks") say("thanked", now); else if (event.type === "rider") say("rider", now); else if (event.type === "rider left") say("left", now);
       else if (event.type === "act" && ["rain", "wind", "toilet"].includes(event.what)) say(event.what === "toilet" ? "growl" : event.what, now);
-      else if (event.type === "act over" && !["rain", "rider"].includes(event.what) && (event.done || event.what !== "scooter")) say(event.what === "gift" ? (event.done ? "" : "missed") : event.done ? "done" : "failed", now);
+      else if (event.type === "act over" && !event.off && !["rain", "rider"].includes(event.what) && (event.done || event.what !== "scooter")) say(event.what === "gift" ? (event.done ? "" : "missed") : event.done ? "done" : "failed", now);
     },
     quiet(ride, now) { if (now - last > 7 && ride.viewers < 70) say("bored", now); },
   };

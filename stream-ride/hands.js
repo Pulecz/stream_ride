@@ -8,7 +8,8 @@ const TOUCH = 0.0085; // radians for a pixel of the thumb
 const KEYS = { KeyA: -1, ArrowLeft: -1, KeyD: 1, ArrowRight: 1 };
 const PADS = { 4: -1, 6: -1, 5: 1, 7: 1 }; // shoulder buttons and triggers
 const SHOUTS = [0, 11], OTHER = 3; // the lower button, and the right stick pressed; the upper button, at the end only
-const BRAKES = ["KeyS", "ArrowDown"];
+const BRAKES = ["KeyS", "ArrowDown"], NUMBERS = ["Digit1", "Digit2", "Digit3", "Numpad1", "Numpad2", "Numpad3"]; // these choose the level, and start nothing
+const CROSS = { 14: -1, 15: 1 }; // left and right on the cross of a gamepad: the level, where nobody rides
 
 export function makeHands(target, onPush = () => {}, onVoice = () => {}, onBrake = () => {}) {
   const now = { device: null, yaw: 0, pitch: 0, brake: false, padName: "" };
@@ -32,7 +33,7 @@ export function makeHands(target, onPush = () => {}, onVoice = () => {}, onBrake
   addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && e.button === 0 && !e.target.closest?.("button, a, textarea")) voice("keys"); });
   addEventListener("keydown", (e) => { const side = KEYS[e.code]; if (!side || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (!e.repeat) push("keys", side); });
   addEventListener("keydown", (e) => { if (!BRAKES.includes(e.code) || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (!e.repeat) squeeze("keys", e.code, true); });
-  addEventListener("keydown", (e) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || ["Tab", "KeyM", "Escape"].includes(e.code) || /^F\d|Shift|Control|Alt|Meta/.test(e.code) || e.target.closest?.("button") || !use("keys")) return; woke = true; }); // any key at all starts the first ride
+  addEventListener("keydown", (e) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || ["Tab", "KeyM", "Escape", ...NUMBERS].includes(e.code) || /^F\d|Shift|Control|Alt|Meta/.test(e.code) || e.target.closest?.("button") || !use("keys")) return; woke = true; }); // any key at all starts the first ride
   addEventListener("keyup", (e) => { if (BRAKES.includes(e.code)) squeeze("keys", e.code, false); });
   addEventListener("blur", letGo); // a key let go in another window is never heard of
   addEventListener("pointermove", (e) => {
@@ -74,6 +75,7 @@ export function makeHands(target, onPush = () => {}, onVoice = () => {}, onBrake
         if (down && !held[key]) { if (button !== 9) { voice("gamepad"); if (now.device === "gamepad") { now.padIndex = pad.index; now.padName = pad.id.slice(0, 60); } } if (button !== 11) now.onStart?.(); }
         held[key] = down;
       }
+      for (const [button, s] of Object.entries(CROSS)) { const key = `${pad.index}:${button}`, down = pad.buttons[button]?.pressed ?? false; if (down && !held[key]) now.onLevel?.(s); held[key] = down; }
       const upper = `${pad.index}:${OTHER}`, on = pad.buttons[OTHER]?.pressed ?? false; if (on && !held[upper]) now.onOther?.(); held[upper] = on;
       const pulls = (pad.axes[1] ?? 0) > 0.5 || (pad.buttons[13]?.pressed ?? false), brakes = `pad${pad.index}`;
       if (pulls !== squeezes.has(brakes)) { squeeze("gamepad", brakes, pulls); if (pulls && now.device === "gamepad") { now.padIndex = pad.index; now.padName = pad.id.slice(0, 60); } }

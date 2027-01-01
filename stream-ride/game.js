@@ -1,14 +1,15 @@
 // One screen: it draws the ride twice, once for the player and once for the phone. Everything the player reads comes from words.js.
 import * as THREE from "./vendor/three/three.module.js";
 import { makeAlbum } from "./album.js";
+import { makeCards } from "./cards.js";
 import { pacer } from "./pace.js";
 import { makeChat, nameOf } from "./chat.js";
 import { device, low, onDevice } from "./device.js";
 import { makeFeedback } from "./feedback.js";
 import { makeHands } from "./hands.js";
 import { CODE, LOGS, NEWS, WIKI } from "./place.js";
-import { ACTS, along, another, alongTo, axes, BATTERY, clock, dot, FLAGS, goOn, guide, isLive, KINDS, LENGTH, LENS, mix, newRide, phone, phoneOf, PHONES, place, reach, riderThing, score, signal, STEP, TAPE, tapeThing, thingPoint, time } from "./rules.js";
-import { addPictures, addScore, dayOf, DRAWN, readScores, savedLanguage, saveLanguage, saveTaught, today, wasTaught } from "./scores.js";
+import { ACTS, along, another, alongTo, axes, BATTERY, clock, dot, FLAGS, goOn, guide, hears, isLive, KINDS, LEARN, LENGTH, LENS, LEVELS, mix, newRide, phone, phoneOf, PHONES, place, reach, riderThing, score, signal, STEP, TAPE, tapeThing, thingPoint, time } from "./rules.js";
+import { addPictures, addScore, dayOf, DRAWN, savedLanguage, savedLevel, saveDrawing, savedDrawing, savedQuiet, saveLanguage, saveLevel, saveQuiet, saveTaught, today, wasTaught } from "./scores.js";
 import { makeSound } from "./sound.js";
 import { words as english } from "./words.js";
 import { words as korean } from "./words.ko.js";
@@ -22,8 +23,9 @@ const canvas = $("picture"), renderer = new THREE.WebGLRenderer({ canvas, antial
 renderer.autoClear = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; // drawn once, seen by both pictures
 const world = makeWorld({ light: device() === "touch" }), eyes = new THREE.PerspectiveCamera(60, 1, 0.1, 700), lens = new THREE.PerspectiveCamera((2 * Math.atan(LENS.y) * 180) / Math.PI, LENS.x / LENS.y, 0.1, 700);
 eyes.layers.enable(world.RIDER);
-const chat = makeChat($("chat")), sound = makeSound(), album = makeAlbum(), hands = makeHands(document, (side) => light(side), () => pulse(), (on) => $("brake").classList.toggle("down", on)); world.setShadows(true, device() === "touch" ? 1024 : 2048);
-let ride = newRide(1), run = null, state = "start", rides = 0, paused = false, last = 0, between = 0, shown = {}, bot = null, log = null, wasLive = true, frame = { x: 0, y: 0, w: 1, h: 1 }, endedAt = 0, said = "", bubbleEnds = 0, actEnds = 0;
+const cards = makeCards(), chat = makeChat($("chat")), sound = makeSound(savedQuiet()), album = makeAlbum(), hands = makeHands(document, (side) => light(side), () => pulse(), (on) => $("brake").classList.toggle("down", on)); world.setShadows(true, device() === "touch" ? 1024 : 2048);
+let ride = newRide(1), run = null, state = "start", rides = 0, paused = false, last = 0, between = 0, shown = {}, bot = null, log = null, wasLive = true, frame = { x: 0, y: 0, w: 1, h: 1 }, endedAt = 0, said = "", bubbleEnds = 0;
+const among = (level) => (Object.hasOwn(LEVELS, level ?? "") ? level : null); let level = among(ask.get("level")) ?? among(savedLevel()) ?? "easy"; // a friend's link says which one it was
 
 // ---- what it runs on
 
@@ -42,15 +44,19 @@ function size() {
   Object.assign($("act").style, thumbs ? { left: `${chatEnds}px`, width: `${frame.x - edge - 6 - chatEnds}px` } : { left: "", width: "" });
   Object.assign($("phone").style, { left: `${frame.x - edge}px`, top: `${frame.y - edge}px`, width: `${frame.w + 2 * edge}px`, height: `${frame.h + 2 * edge}px` });
 }
+const HEAVY = 8; let worked = 0; // milliseconds: so long the last frame kept the game busy; the rest of the time it waited for the browser and the computer
 /** Every frame of a ride goes into its log: all of them, those of the event that runs, and those with a wet lens (C8). */
 function count(seconds) {
   const slow = seconds > 0.02 ? 1 : 0; log.frames += 1; log.slow += slow; log.worst = Math.max(log.worst, Math.round(seconds * 1000));
+  log.work += worked; log.busiest = Math.max(log.busiest, Math.round(worked)); if (slow && worked > HEAVY) log.heavy += 1; const part = Math.floor(time(ride) / 10); while (log.late.length <= part) log.late.push(0); log.late[part] += slow; // whether the game itself was at work while a frame came late, and when that was
   for (const what of [ride.act?.what ?? "road", ...(ride.wet > 0.2 ? ["wet lens"] : [])]) { const here = (log.by[what] ??= [0, 0]); here[0] += 1; here[1] += slow; }
   if (!bot || ask.has("watch")) watch(seconds);
 }
-const pace = pacer(device() === "touch" ? 5 : 6, device() === "touch");
-/** When frames come late, the game leaves something out (D-028, drawAt), and takes it back when that gained nothing. */
-function watch(seconds) { const level = pace.tell(seconds); if (level !== quality.level) drawAt(level); }
+const LEAST = device() === "touch" ? 5 : 6, pace = pacer(LEAST, device() === "touch");
+/** How much is drawn: auto, low or high. Only auto changes by itself (D-058). */
+let drawing = ["low", "high"].find((name) => name === savedDrawing()) ?? "auto";
+/** When frames come late, the game leaves something out (D-028, drawAt), and takes it back before another ride (begin). */
+function watch(seconds) { if (drawing !== "auto") return; const level = pace.tell(seconds); if (level !== quality.level) drawAt(level); }
 /** 0: everything. A computer gives up sharpness first (1 to 3), then shadows (4), outlines and grass (5), and every second picture of the phone (6). A phone
  * has that last one from the start and gives up shadows (1), outlines and grass (2) and only then sharpness (3 to 5): measured on a warm one, fewer points gained nothing. */
 function drawAt(level) {
@@ -66,10 +72,32 @@ const gpu = () => { const gl = renderer.getContext(), more = gl.getExtension("WE
 const LANGUAGES = [english, korean]; let words = LANGUAGES.find((w) => w.code === (savedLanguage() ?? (navigator.language ?? "").slice(0, 2))) ?? english;
 function speak() {
   document.documentElement.lang = words.code; for (const item of document.querySelectorAll("[data-word]")) item.textContent = words[item.dataset.word];
-  const other = LANGUAGES.find((w) => w !== words); for (const button of document.querySelectorAll(".language")) { button.textContent = other.name; button.lang = other.code; }
-  shown = {}; said = ""; if (state === "end") told(); // the box of the feedback lies over the button that changes the language
+  const other = LANGUAGES.find((w) => w !== words); for (const button of document.querySelectorAll(".language")) { button.lastElementChild.textContent = other.name; button.lang = other.code; }
+  shown = {}; said = ""; levels(); settings(); if (state === "end") told(); // the box of the feedback lies over the button that changes the language
 }
 for (const button of document.querySelectorAll(".language")) button.addEventListener("click", () => { words = LANGUAGES.find((w) => w !== words); saveLanguage(words.code); speak(); });
+
+/** What the two buttons beside the language say, on both screens: how much is drawn, and whether there is sound. During a ride a line over the chat says that it is off. */
+function settings() {
+  for (const button of document.querySelectorAll(".drawing")) button.lastElementChild.textContent = words.drawing[drawing];
+  const says = words.sound[sound.quiet ? "off" : "on"]; for (const button of document.querySelectorAll(".sound")) { button.lastElementChild.textContent = says; button.classList.toggle("off", sound.quiet); }
+  $("muted").textContent = says + (means() === "keys" ? " (M)" : ""); $("muted").hidden = !sound.quiet;
+}
+for (const button of document.querySelectorAll(".drawing")) button.addEventListener("click", () => { const all = Object.keys(words.drawing); drawing = all[(all.indexOf(drawing) + 1) % all.length]; saveDrawing(drawing); drawAt(drawing === "low" ? LEAST : 0); settings(); button.blur(); });
+/** On or off, by M or by the button. Who turns it on reads that for a moment. */
+function hush() { const quiet = sound.toggle(); saveQuiet(quiet); settings(); clearTimeout($("muted").timer); if (!quiet) { $("muted").hidden = false; $("muted").timer = setTimeout(() => { $("muted").hidden = !sound.quiet; }, 1600); } }
+for (const button of document.querySelectorAll(".sound")) button.addEventListener("click", () => { hush(); button.blur(); });
+
+/** The three levels of difficulty, on the start and on the end screen (D-051). */
+function levels() {
+  for (const row of document.querySelectorAll(".levels")) row.replaceChildren(...Object.keys(LEVELS).map((name) => {
+    row.setAttribute("aria-label", words.difficulty); const button = document.createElement("button"); Object.assign(button, { type: "button", textContent: words.levels[name], title: words.levelsHow[name] }); button.dataset.level = name; button.setAttribute("role", "radio"); button.setAttribute("aria-checked", name === level); button.addEventListener("click", () => { choose(name); button.blur(); }); return button;
+  }));
+  $("level").textContent = words.levelsHow[level];
+}
+function choose(name) { if (!among(name) || name === level || state === "ride") return; level = name; saveLevel(level); levels(); if (state === "end") told(); }
+addEventListener("keydown", (e) => { const n = /^(?:Digit|Numpad)([123])$/.exec(e.code); if (n && !e.repeat && !e.target.closest?.("textarea")) choose(Object.keys(LEVELS)[n[1] - 1]); });
+hands.now.onLevel = (by) => choose(Object.keys(LEVELS)[Object.keys(LEVELS).indexOf(level) + by]);
 
 function flash(key, name) { key.classList.remove(name); void key.offsetWidth; key.classList.add(name); clearTimeout(key.timer); key.timer = setTimeout(() => key.classList.remove(name), 130); }
 const light = (side) => flash(document.querySelector(`#pedals [data-side="${side}"]`), "down"), pulse = () => flash($("voice"), "down");
@@ -77,17 +105,18 @@ const light = (side) => flash(document.querySelector(`#pedals [data-side="${side
 function showStart() {
   const now = means(), text = [now, words.code].join();
   if (text === said) return; said = text; size();
-  $("ready").textContent = words.begin[now]; $("help").textContent = wasTaught() ? words.hands[now] : ""; $("voice").firstElementChild.textContent = words.voice.scream;
+  $("ready").textContent = words.begin[now]; $("help").textContent = wasTaught() ? words.hands[now] : ""; $("teach").hidden = !wasTaught(); $("voice").firstElementChild.textContent = words.voice.scream;
   document.querySelector("#pedals [data-side=\"-1\"] b").textContent = now === "keys" ? "A" : "L"; document.querySelector("#pedals [data-side=\"1\"] b").textContent = now === "keys" ? "D" : "R";
 }
 
 // ---- a ride
 
-/** from: a ride that is over, for a new stream from its last flag. What was asked there is asked again. */
-function begin(seed, how, from = null) {
-  ride = from ? goOn(from) : newRide(seed, bot ? !ask.has("teach") : wasTaught()); rides += 1; world.reset(ride); chat.clear(); if (from) album.goOn(ride); else album.clear(); actEnds = ride.act ? 0 : Infinity; hands.take(); hands.shouted(); hands.lock(true); state = page.dataset.state = "ride"; paused = false; wasLive = true; shown = {}; page.classList.remove("paused"); $("act").hidden = $("bubble").hidden = true; size();
+/** from: a ride that is over, for a new stream from its last flag. What was asked there is asked again. teach: once more from the first card on, for a friend with this device in their hands. */
+function begin(seed, how, from = null, teach = false) {
+  if (drawing === "auto") { const level = pace.between(); if (level !== quality.level) drawAt(level); }
+  ride = from ? goOn(from) : newRide(seed, bot ? !ask.has("teach") : wasTaught() && !teach, level); rides += 1; world.reset(ride); chat.clear(); if (from) album.goOn(ride); else album.clear(); cards.clear(); hands.take(); hands.shouted(); hands.lock(true); state = page.dataset.state = "ride"; paused = false; wasLive = true; shown = {}; page.classList.remove("paused"); $("act").hidden = $("bubble").hidden = true; size();
   said = ""; showStart(); // the names of the keys, now that the device is known
-  log = { ride: rides, seed, started: how, flag: from ? ride.flag : 0, again: ride.again, from: ride.steps, learnt: {}, device: bot ? `bot ${bot}` : hands.now.device, kind: device(), language: words.code, pad: hands.now.padName, screen: [innerWidth, innerHeight, devicePixelRatio], renderer: gpu(), frames: 0, slow: 0, worst: 0, by: {}, voices: 0, brakes: 0, drawn: ride.drawn, pushes: [], aim: [], voiced: [], braked: [] }; // the last four with their steps, so that a ride can be ridden again exactly
+  log = { ride: rides, seed, difficulty: ride.level, graphics: drawing, started: how, flag: from ? ride.flag : 0, again: ride.again, from: ride.steps, learnt: {}, device: bot ? `bot ${bot}` : hands.now.device, kind: device(), language: words.code, pad: hands.now.padName, screen: [innerWidth, innerHeight, devicePixelRatio], renderer: gpu(), frames: 0, slow: 0, worst: 0, work: 0, busiest: 0, heavy: 0, late: [], by: {}, voices: 0, brakes: 0, drawn: ride.drawn, pushes: [], aim: [], voiced: [], braked: [] }; // the last four with their steps, so that a ride can be ridden again exactly
   const each = robot ? robot(ride, seed) : null;
   let given = { pushes: [], voice: false };
   run = clock(ride, (i) => {
@@ -111,8 +140,8 @@ function links() {
 function told() { // the end screen, again after a change of the language
   const { over, result, numbers } = ended;
   $("why").textContent = words.ends[over]; document.querySelector("#score b").textContent = numbers.score; $("new").textContent = result.place === 0 && result.rides > 1 ? words.newBest : result.tries > 1 && numbers.score > result.before ? words.roadBest : "";
-  $("road").textContent = `${roadName(numbers.road)}, ${words.tries(result.tries, result.before)}`; $("today").hidden = numbers.road === today(); $("share").textContent = words.share; $("text").hidden = true; links(); feedback.offer();
-  $("numbers").textContent = words.numbers(numbers); const flag = flagged(); $("goOn").hidden = !flag; $("goOn").textContent = words.goOn(flag); $("again").textContent = flag ? words.fromStart : words.again; $("how").textContent = (flag ? words.goOnHow : words.againHow)[means()]; $("rides").textContent = !result.saved ? words.noStore : words.rides(result.rides) + (ended.kept.saved ? "" : ` ${words.noRoom}`);
+  $("road").textContent = `${roadName(numbers.road)}, ${words.tries(result.tries, result.before)}`; $("today").hidden = numbers.road === today(); $("share").lastElementChild.textContent = words.share; $("text").hidden = true; links(); feedback.offer();
+  $("numbers").textContent = words.numbers(numbers); $("played").textContent = words.levels[numbers.level]; $("best").textContent = words.best(words.levels[numbers.level]); const flag = flagged(); $("goOn").hidden = !flag; $("goOn").textContent = words.goOn(flag); $("again").textContent = flag ? words.fromStart : words.again; $("how").textContent = (flag ? words.goOnHow : words.againHow)[means()]; $("rides").textContent = !result.saved ? words.noStore : words.rides(result.rides) + (ended.kept.saved ? "" : ` ${words.noRoom}`);
   $("album").previousElementSibling.hidden = ended.pictures.length === 0;
   $("album").replaceChildren(...ended.pictures.slice(0, 4).map(({ kind, brought, canvas: picture }) => { const item = document.createElement("figure"), text = document.createElement("figcaption"); text.textContent = `${words.kinds[kind]} +${Math.round(brought)}`; item.append(picture, text); return item; }));
   const { album: frames, fresh } = ended.kept; $("filled").textContent = words.album(Object.keys(frames).length, FRAMES.length);
@@ -127,24 +156,26 @@ function told() { // the end screen, again after a change of the language
 function roadName(road, sent = false) {
   const day = dayOf(road); return road === today() && !sent ? words.road.today : day ? words.road.day(new Intl.DateTimeFormat(words.code, { month: "short", day: "numeric", timeZone: "UTC" }).format(day)) : words.road.other(road);
 }
-/** What a friend gets: the numbers, and a link that leads onto the same road, also tomorrow. */
+/** What a friend gets: the numbers, and a link that leads onto the same road, also tomorrow. A phone asks where to send it; elsewhere it is copied, and one sees what. */
 async function share() {
-  const { numbers, result } = ended, text = `${words.text({ ...numbers, road: roadName(numbers.road, true), tries: result.tries })}\n${location.origin}${location.pathname}?seed=${numbers.road}`;
-  try { await navigator.clipboard.writeText(text); $("share").textContent = words.copied; } catch { $("share").textContent = words.copyIt; $("text").value = text; $("text").hidden = false; $("text").focus({ preventScroll: true }); $("text").select(); } // a page without https may not copy
+  const { numbers, result } = ended, text = `${words.text({ ...numbers, road: roadName(numbers.road, true), level: words.levels[numbers.level], tries: result.tries })}\n${location.origin}${location.pathname}?seed=${numbers.road}&level=${numbers.level}`;
+  if (device() === "touch" && navigator.share) { try { await navigator.share({ text }); return; } catch (error) { if (error.name === "AbortError") return; } } // closed without sending it
+  const say = (what) => { $("share").lastElementChild.textContent = what; }; $("text").value = text; $("text").hidden = false;
+  try { await navigator.clipboard.writeText(text); say(words.copied); } catch { say(words.copyIt); $("text").focus({ preventScroll: true }); $("text").select(); } // a page without https may not copy
 }
 function finish() {
   state = page.dataset.state = "end"; endedAt = performance.now(); hands.lock(false); $("act").hidden = $("bubble").hidden = true; const n = Math.round;
-  const numbers = { score: score(ride), road: ride.seed, most: n(ride.most), viewers: n(ride.viewers), metres: n(Math.min(ride.s, LENGTH)), length: n(LENGTH), falls: ride.falls.length, again: ride.again, tape: n(TAPE.metre * ride.repairs.reduce((sum, r) => sum + r.turns, 0)) };
+  const numbers = { score: score(ride), road: ride.seed, level: ride.level, most: n(ride.most), viewers: n(ride.viewers), metres: n(Math.min(ride.s, LENGTH)), length: n(LENGTH), falls: ride.falls.length, again: ride.again, tape: n(TAPE.metre * ride.repairs.reduce((sum, r) => sum + r.turns, 0)) };
   const pictures = album.taken(), result = addScore({ ...numbers, at: Date.now() }, undefined, ride.again ? ended?.result : null); // the scores first: they need little room
-  ended = { over: ride.over, numbers, pictures, result, kept: addPictures(pictures.map(({ kind, brought, canvas: picture }) => ({ kind, brought, picture: picture.toDataURL("image/jpeg", 0.7) })), FRAMES) }; told(); $(flagged() ? "goOn" : "again").focus({ preventScroll: true });
+  ended = { over: ride.over, numbers, pictures, result, kept: addPictures(pictures.map(({ kind, brought, canvas: picture }) => ({ kind, brought, picture: picture.toDataURL("image/jpeg", 0.7) })), FRAMES) }; feedback.fresh(); told(); $(flagged() ? "goOn" : "again").focus({ preventScroll: true });
   if (!LOGS) return;
   const { over, filmed, earned, happened, battery } = ride;
-  fetch("log", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ ...log, device: bot ? log.device : hands.now.device, over, ...numbers, seconds: n(time(ride)), falls: ride.falls, filmed, earned, happened, ate: ride.things.filter((o) => o.eaten).map((o) => n(o.s)), battery: n(100 * battery / BATTERY.banks), phone: phoneOf(ride), level: pace.level, means: pace.means.map((s) => Math.round(1e4 * s) / 10), vain: pace.vain, sharp: quality.sharp, shadows: quality.shadows, outlines: quality.outlines, half: quality.half }) }).then((answer) => { if (!answer.ok) throw new Error(answer.status); }).catch(() => { $("how").textContent += ` ${words.unwritten}`; });
+  fetch("log", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ ...log, work: Math.round(100 * log.work / Math.max(1, log.frames)) / 100, device: bot ? log.device : hands.now.device, over, ...numbers, seconds: n(time(ride)), falls: ride.falls, filmed, earned, happened, ate: ride.things.filter((o) => o.eaten).map((o) => n(o.s)), battery: n(100 * battery / BATTERY.banks), phone: phoneOf(ride), level: pace.level, means: pace.means.map((s) => Math.round(1e4 * s) / 10), vain: pace.vain, sharp: quality.sharp, shadows: quality.shadows, outlines: quality.outlines, half: quality.half }) }).then((answer) => { if (!answer.ok) throw new Error(answer.status); }).catch(() => { $("how").textContent += ` ${words.unwritten}`; });
 }
 const same = () => ride.seed, other = () => another(ride.drawn, DRAWN + (Date.now() % 900000));
 const again = (how, wait = 900, road = same, from = null) => { if (state === "end" && !feedback.open && performance.now() - endedAt > wait) { sound.start(); begin(road(), how, from); } }; // whoever still screams does not start by accident
-/** Where a new stream would start, in metres, or 0: the ride got round, or no flag was reached. */
-const flagged = () => (ride.over !== "arrived" && ride.saved ? FLAGS[ride.flag - 1] : 0);
+/** Where a new stream would start, in metres, or 0: the ride got round, no flag was reached, or somebody chose another level. */
+const flagged = () => (ride.over !== "arrived" && ride.saved && ride.level === level ? FLAGS[ride.flag - 1] : 0);
 const onward = (how, wait = 900) => again(how, wait, same, flagged() ? ride : null);
 const asked = () => { const road = Number(ask.get("seed")); return Number.isSafeInteger(road) && road > 0 ? road : today(); }; // the road of the link, or today's
 
@@ -152,11 +183,11 @@ for (const [button, starts] of [["goOn", () => onward("flag", 350)], ["again", (
   $(button).addEventListener("click", starts);
   $(button).addEventListener("touchend", (e) => { e.preventDefault(); starts(); }); // Chrome is known to send no click for a tap soon after a swipe; not seen here
 }
-$("share").addEventListener("click", share);
+$("share").addEventListener("click", share); $("teach").addEventListener("click", () => { if (state !== "start") return; $("teach").blur(); sound.start(); begin(asked(), "teach", null, true); });
 hands.now.onStart = () => onward("gamepad"); hands.now.onOther = () => again("gamepad", 900, other);
-addEventListener("keydown", (e) => { if (e.code === "KeyM") sound.toggle(); if (e.repeat || !["Space", "KeyN", "KeyR"].includes(e.code)) return; sound.start(); if (e.code === "KeyN") again("key", 900, other); else if (e.code === "KeyR") again("key"); else if ([flagged() ? "goOn" : "again", undefined].includes(e.target.closest?.("button")?.id)) onward("space"); }); // on another button Space presses that one
+addEventListener("keydown", (e) => { if (e.code === "KeyM" && !e.repeat && !e.target.closest?.("textarea")) hush(); if (e.repeat || !["Space", "KeyN", "KeyR"].includes(e.code)) return; sound.start(); if (e.code === "KeyN") again("key", 900, other); else if (e.code === "KeyR") again("key"); else if ([flagged() ? "goOn" : "again", undefined].includes(e.target.closest?.("button")?.id)) onward("space"); }); // on another button Space presses that one
 for (const type of ["pointerdown", "keydown", "touchend"]) addEventListener(type, () => sound.start());
-document.addEventListener("touchend", (e) => { if (e.target.closest?.(".language, #share, #feedback, #text, a") || document.fullscreenElement) return; document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape")).catch(() => {}); });
+document.addEventListener("touchend", (e) => { if (e.target.closest?.(".language, .drawing, .sound, #share, #feedback, #text, a") || document.fullscreenElement) return; document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape")).catch(() => {}); });
 const pause = () => { if (state === "ride" && !bot) { paused = true; page.classList.add("paused"); sound.stop(); } };
 addEventListener("blur", pause); document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); }); document.addEventListener("contextmenu", (e) => e.preventDefault()); document.addEventListener("gesturestart", (e) => e.preventDefault());
 addEventListener("resize", size); onDevice(() => { said = ""; size(); });
@@ -173,37 +204,40 @@ function outside() {
   if (deep > 0 && Math.abs(across / deep) < LENS.x) return high / deep > LENS.y ? "up" : ""; return across > 0 ? "right" : "left";
 }
 function set(id, value, act) { if (shown[id] !== value) { shown[id] = value; act(value); } }
-function card(title, todo, now, look = "") { $("act").hidden = false; $("act").className = look; $("ask").textContent = title; $("todo").textContent = todo; actEnds = look && look !== "lesson" ? now + 1.4 : Infinity; }
-function announce({ what, from, kind }, now) { // what a viewer or the road asks for; again when another card stood in front of it
-  if (ride.tape) return card(words.tape, words.tapeHow[means()], now, "lesson");
-  if (ride.lesson) return card(words.lessons[ride.lesson.what], words.how[means()][ride.lesson.what], now, "lesson");
-  if (what === "gift") card(words.gifts[(from ?? 0) % words.gifts.length](nameOf(from ?? 0)), words.sayThanks, now); else card(what === "film" ? words.acts.film[kind] : words.acts[what], "", now);
+/** What a card of cards.js says: what is asked, and how it is done. */
+function says({ what, ...of }) {
+  const how = means(), gives = ({ from = 0 }) => [words.gifts[from % words.gifts.length](nameOf(from)), words.sayThanks];
+  switch (what) {
+    case "tape": return [words.tape, words.tapeHow[how]];
+    case "lesson": return [words.lessons[of.lesson], words.how[how][of.lesson]];
+    case "fork": return words.forks[of.fork].sign;
+    case "way": return words.forks[of.fork][of.way === 2 ? "left" : "right"];
+    case "gift": return gives(of);
+    case "act": return of.act === "gift" ? gives(of) : [of.act === "film" ? words.acts.film[of.kind] : words.acts[of.act], ""];
+    case "missed": return [words.lost[of.act] ?? words.missed, ""];
+    case "phone": return [words.phones[of.n], ride.tape ? words.tapeHow[how] : ""];
+    case "mended": return [of.whole ? words.mended : words.enough, ""];
+    case "comes off": return [words.comesOff, ""];
+    case "rescue": return [words.rescue(nameOf(of.from)), words.rescued];
+    default: return [words[what], ""]; // done, flag
+  }
 }
 function hear(event, now) {
-  sound.hear(event); chat.hear(event, now); world.hear(ride, event);
-  if (event.type === "lesson") card(words.lessons[event.what], words.how[means()][event.what], now, "lesson");
-  else if (event.type === "learnt") { log.learnt[event.what] = Math.round(time(ride)); card(words.done, "", now, "won"); if (ride.lessons.length === 0) saveTaught(); }
-  else if (ride.lesson || ride.lessons.length) { /* the card of what is to be learnt stays */ }
-  else if (event.type === "act") announce(ride.act ?? event, now);
-  else if (event.type === "act over") { if (["rain", "rider"].includes(event.what)) { $("act").hidden = true; if (ride.tape) announce({}, now); } else card(event.done ? words.done : words.lost[event.what] ?? words.missed, "", now, event.done ? "won" : "lost"); }
-  if (event.type === "brake") log.brakes += 1;
-  if (event.type === "fork") { card(words.fork, words.forkHow, now, "lesson"); actEnds = now + 12; } if (event.type === "way") { card(words.ways[event.way], words.waysHow[event.way], now, event.way === 2 ? "lost" : "won"); actEnds = now + 3.2; log.way = event.way; }
-  if (event.type === "phone") { size(); card(words.phones[event.n], ride.tape ? words.tapeHow[means()] : "", now, "lost"); actEnds = now + 2.6; }
-  if (event.type === "tape") announce({}, now); if (event.type === "mended") card(event.whole ? words.mended : words.enough, "", now, event.whole ? "won" : "lost"); if (event.type === "comes off") card(words.comesOff, "", now, "lost");
-  if (event.type === "flag" && !ride.act && !ride.lesson && !ride.lessons.length) card(words.flag, "", now, "won");
-  if (event.type === "rescue") { card(words.rescue(nameOf(event.from)), words.rescued, now, "won"); actEnds = now + 2.8; log.rescued = event.why; }
+  sound.hear(event); if (hears(ride)) chat.hear(event, now); world.hear(ride, event); cards.hear(event, ride, now);
+  if (event.type === "learnt") { log.learnt[event.what] = Math.round(time(ride)); if (ride.lessons.length === 0) saveTaught(); }
+  if (event.type === "brake") log.brakes += 1; if (event.type === "way") log.ways = [...ride.ways]; if (event.type === "phone") size(); if (event.type === "rescue") log.rescued = event.why;
   if (BUBBLES[event.type]) { const look = BUBBLES[event.type]; $("bubble").hidden = false; $("bubble").textContent = words.bubble[look]; $("bubble").className = look; bubbleEnds = now + 0.9; }
 }
 function show(now) {
   const live = isLive(ride), { act } = ride;
   for (const event of ride.events) hear(event, now); ride.events.length = 0;
   if (live && !wasLive) { sound.hear({ type: "back" }); chat.hear({ type: "back" }, now); } wasLive = live;
-  chat.quiet(ride, now); set("means", means(), () => { said = ""; showStart(); if (ride.lesson) hear({ type: "lesson", what: ride.lesson.what }, now); }); // other hands took over before the first push
-  if (now > actEnds) { $("act").hidden = true; if (act || ride.lesson || ride.tape) announce(act ?? {}, now); else actEnds = Infinity; } if (now > bubbleEnds) $("bubble").hidden = true;
+  if (hears(ride)) chat.quiet(ride, now); set("means", means(), () => { said = ""; showStart(); settings(); }); // other hands took over before the first push
+  const card = cards.see(ride, now); set("card", card ? JSON.stringify([card, means(), ride.tape !== null]) : "", (v) => { $("act").hidden = !v; if (v) { [$("ask").textContent, $("todo").textContent] = says(card); $("act").className = card.look; $("act").dataset.what = card.what; } }); if (now > bubbleEnds) $("bubble").hidden = true;
   const limit = act?.waits || ["rain", "rider", "train"].includes(act?.what) ? 0 : ACTS[act?.what];
   set("clock", act && limit ? Math.ceil(50 * (1 - act.at / limit)) : 0, (v) => { $("clock").style.width = `${Math.max(0, 2 * v)}%`; }); set("next", ride.tape ? -ride.tape.last || -1 : 0, (v) => { for (const pedal of document.querySelectorAll("#pedals span")) pedal.classList.toggle("next", Number(pedal.dataset.side) === v); }); // which side winds
-  set("held", ride.tape ? Math.round(20 * ride.tape.turns / TAPE.turns) : act?.held && LASTS[act.what] ? Math.min(20, Math.ceil(20 * act.held / LASTS[act.what])) : 0, (v) => { $("held").style.width = `${5 * v}%`; });
-  set("voice", act?.what === "gift" ? "thanks" : ride.tape ? "enough" : ride.cheek > 0 ? "cheek" : "", (v) => { $("voice").dataset.asks = v; $("voice").firstElementChild.textContent = words.voice[v] ?? words.voice.scream; });
+  set("held", ride.tape ? Math.round(20 * ride.tape.turns / TAPE.turns) : guide(ride) ? Math.min(20, Math.ceil(20 * ride.lesson.held / LEARN.shows)) : act?.held && LASTS[act.what] ? Math.min(20, Math.ceil(20 * act.held / LASTS[act.what])) : 0, (v) => { $("held").style.width = `${5 * v}%`; });
+  const heard = hears(ride); set("voice", heard && (act?.what === "gift" || ride.also) ? "thanks" : ride.tape ? "enough" : heard && ride.cheek > 0 ? "cheek" : "", (v) => { $("voice").dataset.asks = v; $("voice").firstElementChild.textContent = words.voice[v] ?? words.voice.scream; });
   set("count", Math.ceil(ride.viewers), (v) => { $("count").textContent = v; }); set("mood", ride.viewers < 40 ? "low" : ride.gain > 4 ? "up" : "", (v) => { $("viewers").className = v; });
   set("live", live, (v) => { $("live").className = v ? "" : "off"; $("live").textContent = v ? words.live : words.off; });
   set("bars", Math.ceil(reach(ride) * 4 - 0.2), (v) => [...$("signal").children].forEach((bar, i) => bar.classList.toggle("on", i < v)));
@@ -217,7 +251,7 @@ function show(now) {
 
 // ---- drawing
 
-let turn = 0, tilt = 0, wide = 60, odd = false, slate = null;
+let turn = 0, tilt = 0, lane = 0, wide = 60, odd = false, slate = null;
 const at = (height) => { const p = V(place(ride.s, ride.x, height)).project(eyes); return [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight]; };
 const OLD = 132; // points across the picture of the old phone
 /** The picture of the phone kept from one frame to the next, for devices that cannot draw it every time, and for the old phone, whose picture is coarse. */
@@ -232,8 +266,9 @@ function draw(seconds, now) {
   const want = Math.atan(alongTo(ride, s + 3)) + 0.36 * ride.yaw; turn += (want - turn) * (1 - Math.exp(-seconds * 7)); tilt += (0.12 * ride.lean - tilt) * (1 - Math.exp(-seconds * 6));
   const forward = mix([Math.cos(turn), ahead], [Math.sin(turn), right]), side = mix([Math.cos(turn), right], [-Math.sin(turn), ahead]), near = low() || touch() ? 0.96 : 0.85, middle = near * ride.x + (1 - near) * along(ride, s); // less room between thumb and phone, so it follows closer
   wide += (58 + 1.7 * ride.v - wide) * (1 - Math.exp(-seconds * 3)); if (Math.abs(eyes.fov - wide) > 0.02) { eyes.fov = wide; eyes.updateProjectionMatrix(); } // faster looks faster
+  lane += ((ride.way === 2 && ride.fork === 0 ? 1.1 : 0) - lane) * (1 - Math.exp(-seconds * 2)); // beside the trucks the eye goes to the edge, or each one hides the bicycle
   const jolt = 0.13 * world.shake * Math.sin(now * 71), rattle = 0.1 * world.shake * Math.sin(now * 53);
-  eyes.position.copy(V(mix([1, place(s, middle, 0)], [-5.6, forward], [3.1 + jolt, up], [rattle, side]))); eyes.up.copy(V(mix([Math.cos(tilt), up], [Math.sin(tilt), side]))); eyes.lookAt(V(mix([1, place(s, middle, 1.35)], [4.5, forward]))); eyes.updateMatrixWorld();
+  eyes.position.copy(V(mix([1, place(s, middle, 0)], [-5.6, forward], [3.1 + jolt, up], [rattle + lane, side]))); eyes.up.copy(V(mix([Math.cos(tilt), up], [Math.sin(tilt), side]))); eyes.lookAt(V(mix([1, place(s, middle, 1.35)], [4.5, forward]))); eyes.updateMatrixWorld();
   const p = phone(ride); lens.position.copy(V(p.eye)); const m = new THREE.Matrix4().makeBasis(V(p.right), V(p.up), V(p.look).negate()); lens.quaternion.setFromRotationMatrix(m); lens.updateMatrixWorld();
   if (!$("bubble").hidden) { const [x, y] = at(2.5); $("bubble").style.translate = `calc(${x.toFixed(0)}px - 50%) calc(${y.toFixed(0)}px - 100%)`; }
   const w = innerWidth, h = innerHeight, films = state === "ride" && !$("phone").classList.contains("dark"), half = quality.half || phoneOf(ride) === 1, wants = films && album.wants(ride, now) && !(ride.inPicture === "sunset" && world.sunHidden(ride, lens.position)); if (films && half) drawSlate(wants);
@@ -247,7 +282,7 @@ const SHORTEST = 10.5; // milliseconds between two pictures on a phone: every se
 function tick(ms) {
   requestAnimationFrame(tick);
   if (ms - last * 1000 < SHORTEST && device() === "touch") return; // a phone with 120 pictures a second is hot after five minutes, and then every third one is late
-  const now = ms / 1000, seconds = last ? Math.max(0, now - last) : 0; last = now; hands.poll();
+  const began = performance.now(), now = ms / 1000, seconds = last ? Math.max(0, now - last) : 0; last = now; hands.poll();
   if (state === "start") {
     const woke = hands.woke(); hands.take(); hands.shouted(); showStart();
     if (bot || (woke && getComputedStyle($("sideways")).display === "none")) begin(asked(), "first"); // the first press starts and is no push
@@ -260,13 +295,13 @@ function tick(ms) {
       show(now); if (ride.over) finish();
     }
   } else { hands.woke(); hands.shouted(); if (hands.take().length && hands.now.device === "gamepad") onward("pedal"); }
-  draw(paused ? 0 : Math.min(seconds, 0.05), now);
+  draw(paused ? 0 : Math.min(seconds, 0.05), now); worked = performance.now() - began;
 }
 
 // ?bot=both|calm|wild|loud|road|phone rides by itself, for the page test and its pictures; ?speed=4 goes faster. The copy for a site has no bots.
 let robot = null; const speed = Math.min(12, Math.max(1, Math.round(Number(ask.get("speed")) || 1)));
 if (LOGS && ["both", "calm", "danger", "wild", "loud", "road", "phone", "hand", "hand left"].includes(ask.get("bot"))) { bot = ask.get("bot"); const { person } = await import("./bots.js"); robot = (r, seed) => person(r, seed, bot); }
-world.reset(ride); speak(); size(); showStart(); readScores();
+world.reset(ride); if (drawing === "low") drawAt(LEAST); speak(); size(); showStart();
 globalThis.streamRide = { hold: false, quality, drawAt, hands, world, renderer, eyes, lens, get drawn() { return renderer.info.render; }, paint: () => draw(0, performance.now() / 1000), get ride() { return ride; }, get state() { return state; }, get paused() { return paused; }, get log() { return log; }, get frame() { return frame; }, get bike() { return at(0.9); }, get pictures() { return ended?.pictures; } };
 requestAnimationFrame(tick);
 
