@@ -3,12 +3,13 @@ export const words = {
   code: "ko", name: "한국어", title: "Stream Ride",
   lead: "자전거로 행성을 한 바퀴 돌아요. 만나는 것들을 찍어요. 아무도 안 보면 끝이에요.",
   begin: { keys: "아무 키나 누르면 방송이 시작돼요.", gamepad: "버튼을 누르면 방송이 시작돼요.", touch: "화면을 누르면 방송이 시작돼요." },
-  lessons: { pedal: "페달을 밟아요! 왼쪽, 오른쪽, 왼쪽, 오른쪽.", aim: "염소를 보여 줘요!", thanks: "후원이 왔어요. 고맙다고 하세요!", brake: "이제 브레이크!", scream: "채팅이 놀려요. 소리쳐요!" },
+  lessons: { pedal: "페달을 밟아요! 왼쪽, 오른쪽, 왼쪽, 오른쪽.", aim: "염소를 보여 줘요!", other: "이제 반대쪽에서도 보여 줘요!", thanks: "후원이 왔어요. 고맙다고 하세요!", brake: "이제 브레이크!", scream: "채팅이 놀려요. 소리쳐요!" },
   how: {
-    keys: { pedal: "A와 D를 번갈아", aim: "마우스로 폰 방향을 돌려요", thanks: "스페이스 또는 클릭", brake: "S를 누르고 있기", scream: "스페이스 또는 클릭" },
-    gamepad: { pedal: "양쪽 숄더 버튼을 번갈아", aim: "오른쪽 스틱으로 폰 방향을 돌려요", thanks: "아래 버튼", brake: "왼쪽 스틱을 아래로", scream: "아래 버튼" },
-    touch: { pedal: "왼손 엄지로 L과 R을 번갈아", aim: "오른손 엄지로 드래그", thanks: "큰 버튼", brake: "브레이크를 누르고 있기", scream: "큰 버튼" },
+    keys: { pedal: "A와 D를 번갈아", aim: "마우스로 폰 방향을 돌려요", other: "마우스로 폰 방향을 돌려요", thanks: "스페이스 또는 클릭", brake: "S를 누르고 있기", scream: "스페이스 또는 클릭" },
+    gamepad: { pedal: "양쪽 숄더 버튼을 번갈아", aim: "오른쪽 스틱으로 폰 방향을 돌려요", other: "오른쪽 스틱으로 폰 방향을 돌려요", thanks: "아래 버튼", brake: "왼쪽 스틱을 아래로", scream: "아래 버튼" },
+    touch: { pedal: "왼손 엄지로 L과 R을 번갈아", aim: "오른손 엄지로 드래그", other: "오른손 엄지로 드래그", thanks: "큰 버튼", brake: "브레이크를 누르고 있기", scream: "큰 버튼" },
   },
+  teach: "하는 법 보기",
   levels: { easy: "쉬움", normal: "보통", hard: "어려움" },
   levelsHow: { easy: "체크포인트가 있고, 시청자들이 너그러워요.", normal: "체크포인트에서 시청자가 절반으로 줄고, 더 빨리 지루해해요.", hard: "체크포인트 없음, 구멍은 더 많고, 두 가지가 한꺼번에 와요." },
   hands: { keys: "A와 D는 페달, S는 브레이크, 마우스는 폰 방향, 스페이스나 클릭은 소리치기와 고맙다고 하기. 게임패드도 돼요.", gamepad: "숄더 버튼은 페달, 왼쪽 스틱은 브레이크, 오른쪽 스틱은 폰 방향, 아래 버튼은 소리치기와 고맙다고 하기.", touch: "L과 R은 페달, 오른손 엄지는 폰 방향, 큰 버튼은 소리치기와 고맙다고 하기." },
@@ -38,7 +39,7 @@ export const words = {
   best: (level) => `이 기기의 최고 기록: ${level}`, rides: (n) => `지금까지 ${n}번 탔어요`, falls: "꽈당", noStore: "이 브라우저는 점수를 저장하지 않아요.",
   again: "같은 길 다시", another: "다른 길", today: "오늘의 길", againHow: { keys: "스페이스: 같은 길. N: 다른 길. 1, 2, 3: 난이도. M: 소리.", gamepad: "아래 버튼: 같은 길. 위 버튼: 다른 길. 십자 키: 난이도.", touch: "" },
   flag: "체크포인트!", goOn: (metres) => `${metres}m부터 새 방송`, fromStart: "처음부터", goOnHow: { keys: "스페이스: 마지막 깃발부터 새 방송. R: 처음부터. N: 다른 길. M: 소리.", gamepad: "아래 버튼: 마지막 깃발부터 새 방송. 위 버튼: 다른 길.", touch: "" },
-  share: "친구에게 복사하기", copied: "복사했어요. 이제 붙여 넣으세요.", copyIt: "이 글을 복사하세요:", news: "새 소식", made: "어떻게 만들었나", wiki: "직접 만들기: 위키", source: "소스 코드", feedback: "피드백",
-  letter: { asks: "잘못된 점, 부족한 점, 마음에 드는 점을 알려 주세요", who: "팀이 이 페이지의 주소와 함께 읽습니다. 이름 없이 답변과 함께 \"새 소식\" 페이지에 실릴 수 있어요.", send: "보내기", leave: "그만두기", empty: "먼저 내용을 적어 주세요.", moment: "잠시만요.", sent: "보냈어요. 고마워요.", many: "한꺼번에 너무 많아요. 잠시 후 다시 해 주세요.", later: "지금은 응답이 없어요. 나중에 다시 해 주세요." }, text: (ride) => `Stream Ride. ${ride.road}, ${ride.level}: ${ride.score}점, ${ride.length}m 중 ${ride.metres}m, 넘어진 횟수: ${ride.falls}, 도전: ${ride.tries}번${ride.again ? `, 새 방송: ${ride.again}번` : ""}. 더 잘할 수 있어요?`, unwritten: "이 기록은 저장되지 않았어요. 서버가 답하지 않아요.",
+  share: "친구에게 도전하기", copied: "복사했어요. 채팅에 붙여 넣으세요.", copyIt: "이 글을 복사하세요:", news: "새 소식", made: "어떻게 만들었나", wiki: "직접 만들기: 위키", source: "소스 코드", feedback: "피드백", form: "GitHub에 피드백",
+  letter: { asks: "잘못된 점, 부족한 점, 마음에 드는 점을 알려 주세요", who: "팀이 이 페이지의 주소와 함께 읽습니다. 이름 없이 답변과 함께 \"새 소식\" 페이지에 실릴 수 있어요.", here: "이 게임은 지금 이 컴퓨터에서 돌아가요. 글은 이 컴퓨터의 logs/feedback.txt에만 적히고 다른 곳으로 가지 않아요.", send: "보내기", leave: "그만두기", empty: "먼저 내용을 적어 주세요.", moment: "잠시만요.", sent: "보냈어요. 고마워요.", many: "한꺼번에 너무 많아요. 잠시 후 다시 해 주세요.", later: "지금은 응답이 없어요. 나중에 다시 해 주세요." }, text: (ride) => `Stream Ride. ${ride.road}, ${ride.level}: ${ride.score}점, ${ride.length}m 중 ${ride.metres}m, 넘어진 횟수: ${ride.falls}, 도전: ${ride.tries}번${ride.again ? `, 새 방송: ${ride.again}번` : ""}. 더 잘할 수 있어요?`, unwritten: "이 기록은 저장되지 않았어요. 서버가 답하지 않아요.",
 };
 

@@ -7,8 +7,8 @@ const FALL = ["phone", "mended"]; // what a fall asks for: the only news that ma
 /** What the ride asks for now, the most urgent first. null: nothing. */
 export function asks(ride) {
   if (ride.tape) return { what: "tape", look: "lesson" };
-  if (ride.lesson) return { what: "lesson", lesson: ride.lesson.what, look: "lesson" };
   if (ride.asked && !ride.took) return { what: "fork", fork: ride.fork, look: "lesson" };
+  if (ride.lesson && !ride.asked) return { what: "lesson", lesson: ride.lesson.what === "aim" && ride.lesson.side > 0 ? "other" : ride.lesson.what, look: "lesson" }; // it waits until the crossing is behind you (D-055)
   return ride.act ? { what: "act", act: ride.act.what, kind: ride.act.kind, from: ride.act.from, look: "" } : null;
 }
 
@@ -37,7 +37,7 @@ export function makeCards() {
     /** ride: as it is after the event; at: seconds. */
     hear(event, ride, at) {
       const card = news(event); if (!card) return;
-      if ((ride.lesson || ride.lessons.length) && event.type !== "learnt") return; // the card of what is to be learnt stays
+      if (ride.lessons.length && !ride.asked && event.type !== "learnt") return; // the card of what is to be learnt stays
       if (event.type === "flag" && ride.act) return;
       if (waits(ride, card)) { if (card.what === "rescue") late = card; return; } // said when the way is chosen
       now = card; ends = at + (FOR[card.what] ?? FOR[card.look]);

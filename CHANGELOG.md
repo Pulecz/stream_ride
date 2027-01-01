@@ -16,6 +16,12 @@ For people who play. Newest day first. How and why each thing was done stands in
   nothing covers it any more. A dare that is still running then is called off, and costs nothing.
 - **Two new pictures for the album:** the truck and the band. The list of best rides starts again, since the planet grew.
 - **The goat has its front legs back,** joined to the goat.
+- **The first lesson about the phone takes longer.** Hold the goat in the picture for two seconds, then once more on the other
+  side. A crossing no longer comes in the middle of a lesson: first its sign, and the lesson goes on behind it.
+- **"Show me how"** on the start screen teaches everything once more, for a friend who takes your phone.
+- **The buttons at the end look like buttons.** "Challenge a friend" opens the share menu of a phone. On a computer it copies
+  your score and a link onto the same road, and shows what it has copied.
+- **Feedback is there for everybody.** Where the game is played on GitHub, the button opens a form there.
 
 ## 2026-12-31
 

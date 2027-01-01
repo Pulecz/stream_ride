@@ -58,6 +58,7 @@ FULL = """() => { const canvas = Object.assign(document.createElement("canvas"),
   for (const [i, kind] of "goat fan soup puddle sunset rider sheep scooter train ufo rocket yeti truck band tape party crash".split(" ").entries()) { for (let n = 0; n < 700; n++) { pen.fillStyle = `hsl(${i * 27 + n % 40} 60% ${30 + n % 50}%)`; pen.fillRect((n * 73) % 320, (n * 41) % 201, 26, 17); } album[kind] = { brought: 1.5, picture: canvas.toDataURL("image/jpeg", 0.7) }; }
   localStorage.setItem("stream-ride.album.1", JSON.stringify(album)); localStorage.setItem("stream-ride.scores.4.easy", JSON.stringify({ rides: 1234, best: Array.from({ length: 10 }, (_, i) => ({ score: 1000 - i, viewers: 100, metres: 848, falls: 10, at: 1.79e12 })) })); }"""
 ALBUM = "() => ({ large: document.querySelectorAll('#album figure').length, full: [...document.querySelectorAll('#frames li.full img')].filter((i) => i.complete && i.naturalWidth === 320).length, fresh: document.querySelectorAll('#frames li.fresh').length, all: document.querySelectorAll('#frames li').length, size: (localStorage.getItem('stream-ride.album.1') ?? '').length, pictures: [...document.querySelectorAll('#frames img')].map((i) => i.src) })"
+WROTE = "The goat made me laugh, and N did not start a ride."
 EMPTY = "() => { const r = streamRide.ride; r.s = Math.max(r.s, 101); r.lessons = []; r.lesson = null; r.things = []; r.acts = []; r.act = null; r.cheek = r.owed = 0; r.nextCheek = 1e9; r.viewers = 0.001; }"  # nothing left to film, so nobody comes back; behind the first 100 metres, where they may leave
 # K4: shortly before flag n with little left; what there is after the new stream; and how long the press took to get there.
 TO_FLAG = """async ([n, flag]) => { const { bend } = await import("./rules.js"), r = streamRide.ride; r.lessons = []; r.lesson = null; r.things = r.things.filter((o) => o.s > flag + 9); r.acts = r.acts.filter((a) => a.s > flag + 9); r.act = r.crash = r.tape = null;
@@ -191,6 +192,16 @@ class Chromium:
         album = await page.evaluate(ALBUM)
         must(album["all"] == 17 and album["full"] == album["large"] == 0, f"{where}: the empty album shows {album}")
         await page.evaluate(WAIT)  # L1: another level from here, and the same road on it
+        if device == "pc":  # N1: on the PC of whoever makes the game a text lands in a file; main() looks into it
+            await page.locator("#feedback").click()
+            await page.locator("#letter").fill(WROTE)
+            looks_right(await page.evaluate(STATE), f"{where} feedback")
+            await self.shot(page, f"{where}-box")
+            await page.locator("#send").click()
+            await page.wait_for_function("() => document.getElementById('box').hidden && document.getElementById('feedback').disabled")
+            await page.locator("#end .language").click()
+            must(await page.locator("#feedback").is_disabled(), f"{where}: after a change of the language the same text can be sent again")
+            await page.locator("#end .language").click()
         road = await page.evaluate("() => streamRide.ride.seed")
         await self.chooses(page, "end", "hard", phone, f"{where}-end")
         looks_right(await page.evaluate(STATE), f"{where}-end on hard")
@@ -213,6 +224,7 @@ class Chromium:
         touch_laptop = "() => { Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 10 }); globalThis.ontouchstart = null; }" if device == "laptop" else ""
         page = await self.page(where, width, height, phone=thumbs, before=touch_laptop, language=language)
         now = await page.evaluate(STATE)
+        must(await page.locator("#teach").is_hidden(), f"{where}: offers to teach again before anybody has learnt it")
         must(now["kind"] == ("touch" if thumbs else "desktop") and now["language"] == language[:2], f"{where}: thinks it is {now['kind']} {now['language']}")
         for _ in range(2):
             for level in ("normal", "hard", "easy"):
@@ -602,6 +614,18 @@ class Chromium:
         await self.shot(page, f"lesson-{device}-aim")
         for _ in range(2 if thumbs else 1):
             await (touch(width * 0.8, height * 0.62, -48) if thumbs else page.mouse.move(width * 0.3, height * 0.55, steps=3))
+        await page.wait_for_function("() => parseFloat(document.getElementById('held').style.width) >= 50")  # the bar fills
+        first = await page.locator("#ask").text_content()
+        await page.wait_for_function("() => streamRide.ride.lesson?.what === 'aim' && streamRide.ride.lesson.side > 0")  # N3: and now on the other side
+        await page.wait_for_function("(text) => document.getElementById('ask').textContent !== text", arg=first)
+        await page.wait_for_function("() => document.getElementById('look').dataset.way === 'right' && !document.getElementById('look').hidden && Math.abs(streamRide.ride.things[0].x - streamRide.ride.x - 3.4) < 0.6")
+        await self.shot(page, f"lesson-{device}-other")
+        must((await page.evaluate(STATE))["lesson"] == "aim", f"{where}: one side was enough")
+        for _ in range(4 if thumbs else 1):
+            await (touch(width * 0.72, height * 0.62, 48) if thumbs else page.mouse.move(width * 0.7, height * 0.55, steps=3))
+        await page.wait_for_function("() => streamRide.ride.lesson?.held > 0.5")
+        looks_right(await page.evaluate(STATE), f"{where} other side")
+        await self.shot(page, f"lesson-{device}-other-held")
         await waits("thanks")
         await shout()
         await waits("brake")
@@ -623,6 +647,22 @@ class Chromium:
         await (touch(width * 0.6, height * 0.4) if thumbs else page.mouse.click(width / 2, 90))
         await page.wait_for_function("() => streamRide.state === \"ride\"")
         must((await page.evaluate(STATE))["lessons"] == 0, f"{where}: teaches twice")
+        await page.reload()  # N4: unless somebody asks for it
+        await page.wait_for_function("() => globalThis.streamRide?.state")
+        await self.chooses(page, "start", "hard", thumbs, where)
+        await (page.locator("#teach").tap() if thumbs else page.locator("#teach").click())
+        await page.wait_for_function("() => streamRide.state === \"ride\"")
+        again = await page.evaluate("() => [streamRide.ride.lessons.length, streamRide.ride.level, localStorage.getItem('stream-ride.taught'), document.activeElement === document.body]")
+        must(again == [5, "hard", "yes", True], f"{where}: asked to be taught once more, and the ride is {again}")
+        await page.wait_for_function("() => streamRide.ride.lesson?.what === 'pedal'")
+        await pedal(0)  # the log names the device that did something
+        await page.evaluate("() => { streamRide.ride.lessons = []; streamRide.ride.lesson = null; }")
+        await page.evaluate(EMPTY)
+        await page.wait_for_function("() => streamRide.state === \"end\"")
+        await page.evaluate(WAIT)
+        await page.evaluate("() => document.getElementById('again').click()")
+        await page.wait_for_function("() => streamRide.state === \"ride\" && streamRide.log.ride === 2")
+        must((await page.evaluate(STATE))["lessons"] == 0, f"{where}: the next ride teaches again")
         await page.context.close()
 
     async def flags(self, means: str) -> None:
@@ -880,8 +920,15 @@ class Chromium:
             await page.wait_for_function("() => streamRide.state === 'end'")
             await page.evaluate(FRAMES)
             shown = await page.evaluate("() => Object.fromEntries(['news', 'made', 'wiki', 'source', 'feedback'].map((id) => [id, document.getElementById(id).hidden ? '' : document.getElementById(id).href ?? 'a button']))")
-            must(shown == {"news": pages.BESIDE["NEWS"], "made": "", "wiki": "", "source": for_site.CODE, "feedback": ""}, f"pages: the end leads to {shown}")
+            must(shown == {"news": pages.BESIDE["NEWS"], "made": "", "wiki": "", "source": for_site.CODE, "feedback": "a button"}, f"pages: the end leads to {shown}")
             must(server.asked == [], f"pages: it asked for a program {server.asked}")
+            await page.context.route("https://github.com/**", lambda route: route.fulfill(status=200, content_type="text/html", body="<!doctype html><title>a form</title>"))  # N1: nothing leaves this computer
+            async with page.context.expect_page() as opened:
+                await page.locator("#feedback").click()
+            form = await opened.value
+            await form.wait_for_load_state()
+            must(form.url == pages.BESIDE["FORM"] and await page.evaluate("() => document.getElementById('box').hidden"), f"pages: the button for feedback leads to {form.url}")
+            await form.close()
             await self.shot(page, "pages-end")
             await page.context.close()
 
@@ -959,10 +1006,22 @@ class Chromium:
         must(first != second and "2" in second, f"{where}: the second try is told like the first: {first} | {second}")
         await page.context.grant_permissions(["clipboard-read", "clipboard-write"])
         asks = await page.locator("#share").text_content()
+        if thumbs:  # N2: a phone asks where to send it, and says nothing when that is closed again
+            await page.evaluate("() => { globalThis.shared = []; navigator.share = async (what) => { shared.push(what.text); if (shared.length > 1) throw new DOMException('closed', 'AbortError'); }; }")
+            for n in (1, 2):
+                await press("#share")
+                await page.wait_for_function("(n) => shared.length === n", arg=n)
+            await page.evaluate(FRAMES)
+            shared, quiet = await page.evaluate("(asks) => [shared, document.getElementById('text').hidden && document.getElementById('share').textContent === asks]", asks)
+            must(quiet and shared[0] == shared[1] and shared[0].endswith(f"{self.link}?seed={road}&level=easy"), f"{where}: the share menu got {shared}, quiet {quiet}")
+            await page.evaluate("() => { delete navigator.share; }")
         await press("#share")
         await page.wait_for_function("(text) => document.getElementById('share').textContent !== text", arg=asks)
         text = await page.evaluate("() => navigator.clipboard.readText()")
         must(text.endswith(f"{self.link}?seed={road}&level=easy") and len(text.splitlines()) == 2, f"{where}: a friend gets {text!r}")
+        must(await page.evaluate("(text) => { const box = document.getElementById('text'); return !box.hidden && box.value === text; }", text), f"{where}: one does not see what was copied")
+        looks_right(await page.evaluate(STATE), f"{where} after the copy")
+        await self.shot(page, f"roads-{device}-copied")
         await page.evaluate("() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); }")  # a page that may not copy shows the text
         await press("#share")
         await page.wait_for_function("(text) => { const box = document.getElementById('text'); return !box.hidden && box.value === text && box.selectionEnd === text.length; }", arg=text)
@@ -1216,7 +1275,9 @@ async def main(only: list[str]) -> None:
         rides = [json.loads(file.read_text("utf-8")) for file in Path(logs).glob("*.json")]
         if only:
             sys.exit(f"only {only}: {found or 'nothing found'}")
-        must(len(rides) == 51, f"51 streams ended, {len(rides)} were written")
+        letters = (Path(logs) / "feedback.txt").read_text("utf-8") if (Path(logs) / "feedback.txt").exists() else ""
+        must(letters.count(WROTE) == 1 and len(letters.splitlines()) == 3 and "here?seed=" in letters, f"N1: the file for feedback holds {letters!r}")
+        must(len(rides) == 54, f"54 streams ended, {len(rides)} were written")
         onward = [ride for ride in rides if ride["again"]]
         must(len(onward) == 20 and all(ride["flag"] in (1, 2, 3, 4) and ride["from"] > 0 for ride in onward), f"20 of them began at a flag, {len(onward)} say so")
         must({ride["device"] for ride in rides} == {"keys", "gamepad", "touch", "bot both", "bot road"}, "a device is missing in the logs")

@@ -34,6 +34,7 @@ class Folder(unittest.TestCase):
         for_site.build(self.out)
         text = (self.out / "place.js").read_text("utf-8")
         self.assertIn('WIKI = "../open-games/"', text)
+        self.assertIn('FORM = ""', text)  # a program takes the text there
         self.assertEqual(re.findall(r'"(https?:[^"]*)"', text), ["https://github.com/Pulecz/stream_ride"])  # nothing else leads to a server by its name
         for_site.build(self.out, for_site.SITE | {"CODE": 'https://example.org/"x'})
         self.assertIn('CODE = "https://example.org/\\"x"', (self.out / "place.js").read_text("utf-8"))
@@ -105,6 +106,8 @@ class Pages(unittest.TestCase):
             text = (self.made(f"wiki {bool(wiki)}", wiki) / "stream-ride/place.js").read_text("utf-8")
             self.assertIn(f'const WIKI = "{address}"', text)
             self.assertIn('const SEND = ""', text)  # GitHub runs no program that takes a text
+            self.assertIn('const FORM = "https://github.com/Pulecz/stream_ride/issues/new?template=fun.md"', text)  # so its button leads to a form there
+            self.assertTrue((for_site.ROOT / ".github/ISSUE_TEMPLATE/fun.md").is_file())
             self.assertIn('const NEWS = "https://github.com/Pulecz/stream_ride/blob/main/CHANGELOG.md"', text)
 
     def test_a_folder_that_is_no_wiki(self) -> None:

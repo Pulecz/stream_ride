@@ -255,6 +255,12 @@ In a browser Godot needs 39.5 MB for the engine alone, 10.1 MB compressed (templ
 - **Length:** 848 m, so that what happens has room before each crossing. The flags of 7.12 stand at 100, 294, 476 and 628 metres
   now: behind the lesson, behind the trucks, behind the tunnel and behind the wild way.
 - **A truck is worth half as much from the safe road.** Otherwise the safe road brought more viewers than the one beside them.
+- **The aim is learnt on both sides** (D-055). The goat walks on the left until the phone has held it for two seconds, then runs
+  round to the right for two more, with a bar that fills. Its picture is worth an eighth, or learning again would bring the best
+  scores. From the sign of a crossing to its end a lesson waits. Nobody leaves while somebody learns, up to the first crossing.
+- **"Show me how"** on the start screen teaches once more, for whoever has learnt it on this device already.
+- **Feedback** (D-054) is a button in every copy: a program on the site, a form on GitHub, a file on the PC of whoever makes the
+  game. "Challenge a friend" opens the share menu on a phone; elsewhere it copies the text and shows it.
 
 ## Scope ladder
 

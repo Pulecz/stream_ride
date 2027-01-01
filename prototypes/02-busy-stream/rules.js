@@ -53,7 +53,7 @@ export const STREAM = { start: 100, leak: 3.0, bored: 1.8, shown: 0.17, leakPer:
 export const BATTERY = { banks: 3, drain: 1 / 50, charge: 0.009, chargesAbove: 4.5, wakes: 0.1 }; // banks a second; an empty one wakes the phone only when it has a little
 export const VALUE = { goat: 66, fan: 34, soup: 70, puddle: 58, sunset: 50, rider: 60, sheep: 20, scooter: 70, train: 90, ufo: 150, rocket: 230, yeti: 330, truck: 155, band: 130, tape: 74, party: 70 }; // what is not in here cannot be filmed
 export const EASY = 100; // metres at the start without holes, without fans in the way, without falling by balance; nobody leaves the stream and no phone breaks (D-045)
-export const LESSONS = ["pedal", "aim", "thanks", "brake", "scream"], LEARN = { turns: 4, aims: 0.25, shows: 0.5, brakes: 0.25, rest: 1.2, ahead: 3.2, beside: 3.4 }; // changes of the side; radians; seconds; and there walks the goat, where a phone held straight does not show it
+export const LESSONS = ["pedal", "aim", "thanks", "brake", "scream"], LEARN = { turns: 4, aims: 0.25, shows: 2, brakes: 0.25, rest: 1.2, ahead: 3.2, more: 1.4, beside: 3.4, round: 7, pays: 0.12 }; // changes of the side; radians; seconds on each side; and there walks the goat, where a phone held straight does not show it, and so far ahead it changes the side; what its picture is worth, or learning once more would bring the best scores
 export const VOICE = { wait: 0.45, scream: 0.02, cheeky: 5, cheek: 3.5, tires: 0.5, rests: 0.05, wobble: 0.75, far: 9, thanks: 0.2, late: 0.05, grace: 0.8 }; // what pays is a part of those who watch: a voice without pictures keeps nobody
 export const ACTS = {
   rest: 1.5, gift: 5, film: 14, filmFor: 3, coast: 4, puddle: 12, rain: 9, rider: 16, wind: 7, blows: 0.85, still: 9, stillFor: 2, fast: 11, fastFrom: 7,
@@ -402,24 +402,34 @@ function end(ride, done) {
   const { what } = ride.act; ride.act = null; ride.rest = ACTS.rest * rulesOf(ride).rest; ride.events.push({ type: "act over", what, done });
 }
 
-/** The first goat, while the aim is taught. It walks along until the phone has seen it. */
-export const guide = (ride) => (ride.lesson?.what === "aim" ? ride.things[0] : null);
-/** One thing after the other, and none goes before it was done (D-045). */
+/** The first goat, while the aim is taught. It walks along until the phone has held it, first on the left and then on the right. */
+export const guide = (ride) => (ride.lesson?.what === "aim" && !ride.asked ? ride.things[0] : null);
+/** Somebody is still learning and has not come to a crossing yet: nobody leaves. */
+const learns = (ride) => ride.lessons.length > 0 && ride.s < TRUCKS.from;
+/** One thing after the other, and none goes before it was done (D-045). From the sign of a crossing to its end it waits (D-055). */
 function teach(ride, hands) {
-  const now = ride.lesson;
+  const now = ride.lesson; if (ride.asked) return;
   if (!now) {
     if (!ride.lessons.length || ride.crash || (ride.learnt -= STEP) > 0) return;
-    const what = ride.lessons[0]; ride.lesson = { what, held: 0, age: 0, moved: 0 }; ride.events.push({ type: "lesson", what });
-    if (what === "thanks") { ride.act = { what: "gift", at: 0, from: 0, waits: true }; ride.happened.push({ what: "gift", s: Math.round(ride.s) }); ride.events.push({ type: "act", what: "gift" }); }
+    const what = ride.lessons[0]; ride.lesson = { what, held: 0, age: 0, moved: 0, side: -1 }; ride.events.push({ type: "lesson", what });
+    if (what === "thanks") gives(ride);
     return;
   }
   now.age += STEP;
-  if (now.what === "aim") {
-    const goat = guide(ride); now.moved += Math.abs(hands.yaw - (now.yaw ?? hands.yaw)); now.yaw = hands.yaw;
-    if (goat) { const to = ride.s + LEARN.ahead; goat.s = Math.max(to, goat.s - 12 * STEP); goat.x += clamp(ride.x - LEARN.beside - goat.x, -1, 1) * 5 * STEP; goat.fresh = 1; goat.passed = false; } // comes over, and keeps up
-    if (now.moved > LEARN.aims && ride.inPicture && ride.inPicture !== "crash" && (now.held += STEP) >= LEARN.shows) learnt(ride);
-  } else if (now.what === "brake") { if (ride.braking && (now.held += STEP) >= LEARN.brakes) learnt(ride); }
+  if (now.what === "aim") aims(ride, now, hands);
+  else if (now.what === "thanks") { if (!ride.act) gives(ride); } // a crossing has called it off
+  else if (now.what === "brake") { if (ride.braking && (now.held += STEP) >= LEARN.brakes) learnt(ride); }
   else if (now.what === "scream") ride.cheek = VOICE.cheek;
+}
+/** The first present, which waits until somebody says thank you. */
+function gives(ride) { ride.act = { what: "gift", at: 0, from: 0, waits: true }; ride.happened.push({ what: "gift", s: Math.round(ride.s) }); ride.events.push({ type: "act", what: "gift" }); }
+function aims(ride, now, hands) {
+  const goat = guide(ride), beside = ride.x + now.side * LEARN.beside, there = Math.abs(goat.x - beside) < 1, to = ride.s + (there ? LEARN.ahead + (now.side > 0 ? LEARN.more : 0) : LEARN.round); // on the right it walks farther ahead, or the picture of the phone hides it on a PC
+  if (goat.s < ride.s) goat.s = ride.s + 24; // left behind at a crossing
+  goat.s = goat.s > to ? Math.max(to, goat.s - 12 * STEP) : Math.min(to, goat.s + (ride.v + 5) * STEP); goat.x += clamp(beside - goat.x, -1, 1) * 5 * STEP; goat.fresh = 1; goat.passed = false; // comes over, keeps up, and runs round you to the other side
+  now.moved += Math.abs(hands.yaw - (now.yaw ?? hands.yaw)); now.yaw = hands.yaw;
+  if (!there || now.moved < LEARN.aims || ride.crash || !isLive(ride) || look(ride, goat, phone(ride)).good < 0.06 || (now.held += STEP) < LEARN.shows) return;
+  if (now.side > 0) learnt(ride); else { now.side = 1; now.held = now.moved = 0; ride.events.push({ type: "got", what: "aim" }); }
 }
 function learnt(ride) { ride.events.push({ type: "learnt", what: ride.lesson.what }); ride.lesson = null; ride.lessons.shift(); ride.learnt = LEARN.rest; ride.rest = Math.max(ride.rest, ACTS.rest); }
 
@@ -682,7 +692,7 @@ function stream(ride) {
       if (thing.kind === "scooter" && good > 0.12) thing.seen += STEP;
       if (ride.act?.kind && good > 0.06 && (ride.act.thing ? ride.act.thing === thing : thing.kind === ride.act.kind)) ride.act.held += STEP;
       const pays = PHONES[phoneOf(ride)].pays * VALUE[thing.kind] * (thing.kind === "truck" && ride.way !== 2 ? TRUCK.aside : 1) * good * thing.fresh * ride.fresh[thing.kind] * (1 - 0.5 * Math.min(1, ride.wet / 2.5)) * reach(ride);
-      gain += pays; ride.filmed[thing.kind] += pays * STEP; shown = Math.max(shown, good * thing.fresh * ride.fresh[thing.kind]);
+      const brings = pays * (thing === guide(ride) ? LEARN.pays : 1); gain += brings; ride.filmed[thing.kind] += brings * STEP; shown = Math.max(shown, good * thing.fresh * ride.fresh[thing.kind]);
       thing.fresh = Math.max(0, thing.fresh - (good / STREAM.wearsOut) * STEP);
       if (rider && thing === rider) ride.rider.fresh = thing.fresh; if (thing.kind === "tape") ride.tape.fresh = thing.fresh;
       ride.fresh[thing.kind] = Math.max(0.1, ride.fresh[thing.kind] - (good / STREAM.wearsOut) * STREAM.again * STEP);
@@ -696,7 +706,7 @@ function stream(ride) {
   const paid = ride.owed * Math.min(1, 3 * STEP); ride.owed -= paid; gain += paid / STEP;
   ride.gain = gain;
   const { leaves: go, bored } = rulesOf(ride), hard = smooth((ride.s - EASY) / 220); // a harder level does not bite before somebody is under way
-  ride.viewers += (gain - (STREAM.leak + STREAM.leakPer * ride.viewers) * (ride.s < EASY || ride.steps < ride.stays ? 0 : 1 + (go - 1) * hard) * (1 + STREAM.bored * (1 + (bored - 1) * hard) * (0.5 - ride.interest)) * (1 + STREAM.tires * (ride.s / LENGTH))) * STEP; // nobody leaves while you learn, nor in the first seconds of a new stream; tired by the road and not by the clock, so that a slow rider is not punished twice
+  ride.viewers += (gain - (STREAM.leak + STREAM.leakPer * ride.viewers) * (ride.s < EASY || learns(ride) || ride.steps < ride.stays ? 0 : 1 + (go - 1) * hard) * (1 + STREAM.bored * (1 + (bored - 1) * hard) * (0.5 - ride.interest)) * (1 + STREAM.tires * (ride.s / LENGTH))) * STEP; // nobody leaves while you learn, nor in the first seconds of a new stream; tired by the road and not by the clock, so that a slow rider is not punished twice
   ride.most = Math.max(ride.most, ride.viewers);
 }
 

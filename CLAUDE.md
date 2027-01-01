@@ -15,9 +15,10 @@ You ride an overloaded bicycle once round a small planet, one hand on the pedals
 the stream is boring it dies (D-008, D-012). The pedals steer (D-009). PC and phone (D-010). The name stays Stream Ride
 (D-038), an original game (D-006). **Everything in this repository is written for strangers and read by everybody (D-038).**
 
-**Status (2027-01-01):** the second prototype has its sixth round: three levels and three crossings (D-051 to D-053). Nobody has
-ridden it yet; people who did not make the game have not ridden at all (T-006, H-2). The repository is public since 2026-12-31,
-and the game opens at https://pulecz.github.io/stream_ride/ (D-050). Next: the owner rides on normal (L6).
+**Status (2027-01-01):** the second prototype has its sixth round: three levels and three crossings (D-051 to D-053), repaired
+after the owner rode twice on normal and once on hard (D-054, D-055). People who did not make the game have not ridden at all
+(T-006, H-2). The repository is public since 2026-12-31, and the game opens at https://pulecz.github.io/stream_ride/ (D-050).
+Next: the owner rides twice on hard (N6) and pushes.
 
 ## Self-test (before the first edit of a session)
 Answer from the docs, not from memory; a miss means re-read, not edit.

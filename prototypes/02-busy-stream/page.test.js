@@ -114,7 +114,7 @@ test("whatever the rules can ask for has words", () => {
     for (const kind of [...kinds, "sunset"]) assert.ok(words.acts.film[kind] && words.kinds[kind], `${words.code} ${kind}`);
     for (const what of [...EVENTS, "toilet"]) assert.ok(words.acts[what], `${words.code} ${what}`);
     for (const kind of Object.keys(VALUE)) assert.ok(words.kinds[kind], `${words.code} ${kind}: a picture of it needs a name`);
-    for (const lesson of LESSONS) for (const how of ["keys", "gamepad", "touch"]) assert.ok(words.lessons[lesson] && words.how[how][lesson], `${words.code} ${lesson} ${how}`);
+    for (const lesson of [...LESSONS, "other"]) for (const how of ["keys", "gamepad", "touch"]) assert.ok(words.lessons[lesson] && words.how[how][lesson], `${words.code} ${lesson} ${how}`);
     for (const level of Object.keys(LEVELS)) assert.ok(words.levels[level] && words.levelsHow[level] && words.best(words.levels[level]).includes(words.levels[level]), `${words.code} ${level}`);
     assert.equal(words.forks.length, FORKS.length); for (const { sign, left, right } of words.forks) for (const said of [sign, left, right]) assert.ok(said.length === 2 && said.every(Boolean), `${words.code}: a crossing says nothing`);
     for (const over of ["bored", "cracked", "arrived"]) assert.ok(words.ends[over], over);

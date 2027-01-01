@@ -5,4 +5,5 @@ export const CODE = ""; // the repository
 export const NEWS = ""; // the page that says what changed
 export const SEND = ""; // the program that takes a text, with / at its end (D-044)
 export const PAGE = ""; // what that program calls this page
+export const FORM = ""; // where no such program runs: the page on which anybody can write to us (D-054)
 

@@ -17,7 +17,7 @@ import for_site
 
 BRANCH = "gh-pages"
 BUILD = for_site.HERE / "build"
-BESIDE = {"CODE": for_site.CODE, "NEWS": f"{for_site.CODE}/blob/main/CHANGELOG.md"}
+BESIDE = {"CODE": for_site.CODE, "NEWS": f"{for_site.CODE}/blob/main/CHANGELOG.md", "FORM": f"{for_site.CODE}/issues/new?template=fun.md"}
 # The game lies one folder deeper than the address people type, since the wiki looks for it beside itself.
 DOOR = """<!doctype html>
 <html lang="en">

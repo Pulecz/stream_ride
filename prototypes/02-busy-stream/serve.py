@@ -4,7 +4,7 @@
     python serve.py            this PC only
     python serve.py --phone    the home network too, with a QR code for the phone
 
-It gives out the files in FILES and takes one kind of message, the log of a ride, into logs/.
+It gives out the files in FILES and takes two kinds of message into logs/: the log of a ride, and what somebody writes into "Feedback".
 """
 
 import argparse
@@ -30,9 +30,11 @@ FILES = {
     )
 }  # fmt: skip
 FILES["/"] = FILES["/index.html"]
-INSTEAD = {"/place.js": (HERE / "place.js").read_bytes().replace(b"LOGS = false", b"LOGS = true")}  # here a ride is written down; the file itself is for a site
+# Here a ride is written down, and so is a text; the file itself is for a site.
+INSTEAD = {"/place.js": (HERE / "place.js").read_bytes().replace(b"LOGS = false", b"LOGS = true").replace(b'SEND = ""', b'SEND = "send/"').replace(b'PAGE = ""', b'PAGE = "here"')}
 BIGGEST = 128 * 1024  # bytes in the log of one ride; a long ride has about 30 KB
 MOST = 500  # logs in the folder
+LETTER, LETTERS = 1000, 1024 * 1024  # letters of one text; bytes of the file that holds them all
 RULES = "default-src 'self'; img-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
 
 
@@ -46,12 +48,12 @@ class Handler(BaseHTTPRequestHandler):
     server: "Server"
 
     def do_GET(self) -> None:
-        self.answer(self.file)
+        self.answer(self.proof if self.path == "/send/proof" else self.file)
 
     do_HEAD = do_GET
 
     def do_POST(self) -> None:
-        self.answer(self.ride)
+        self.answer(self.letter if self.path == "/send/feedback" else self.ride)
 
     def answer(self, act) -> None:
         try:
@@ -79,28 +81,47 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused(404, "There is no such file here.")
         return 200, KINDS[path.suffix], INSTEAD.get(self.path.partition("?")[0]) or path.read_bytes()
 
+    def proof(self) -> tuple[int, str, bytes]:
+        """The page asks first what it has to calculate, as on the site (D-044). Here it is nothing."""
+        return 200, "application/json", b'{"hour": 0, "bits": 0}'
+
     def ride(self) -> tuple[int, str, bytes]:
         if self.path != "/log":
-            raise Refused(404, "Only /log takes a message.")
+            raise Refused(404, "Only /log and /send/feedback take a message.")
+        log = self.told("application/json")
+        if not isinstance(log.get("ride"), int):
+            raise Refused(400, "That is not the log of a ride.")
+        self.server.keep(log)
+        return 200, "text/plain; charset=utf-8", b"written\n"
+
+    def letter(self) -> tuple[int, str, bytes]:
+        told = self.told("text/plain")
+        text, page = told.get("text"), told.get("page")
+        if not isinstance(text, str) or not isinstance(page, str) or not 0 < len(text.strip()) <= LETTER or len(page) > 200:
+            raise Refused(400, "That is not a text.")
+        self.server.keep_letter(text.strip(), page)
+        return 200, "application/json", b'{"sent": 1}'
+
+    def told(self, kind: str) -> dict:
+        """What a page of this server sends, and nobody else."""
         site, origin = self.headers.get("Sec-Fetch-Site"), self.headers.get("Origin")
         if site not in (None, "same-origin") or (origin and origin.removeprefix("http://") not in self.server.names):
             raise Refused(403, "Another site may not write here.")
-        if self.headers.get_content_type() != "application/json":
-            raise Refused(415, "A log is JSON.")
+        if self.headers.get_content_type() != kind:
+            raise Refused(415, f"This has to be {kind}.")
         try:
             size = int(self.headers.get("Content-Length", ""))
         except ValueError:
             raise Refused(411, "The length is missing.") from None
         if not 0 < size <= BIGGEST:
-            raise Refused(413, "That is too big for the log of a ride.")
+            raise Refused(413, "That is too big.")
         try:
-            log = json.loads(self.rfile.read(size))
+            told = json.loads(self.rfile.read(size))
         except (ValueError, RecursionError):
             raise Refused(400, "That is not JSON.") from None
-        if not isinstance(log, dict) or not isinstance(log.get("ride"), int):
-            raise Refused(400, "That is not the log of a ride.")
-        self.server.keep(log)
-        return 200, "text/plain; charset=utf-8", b"written\n"
+        if not isinstance(told, dict):
+            raise Refused(400, "That is not an object.")
+        return told
 
     def log_message(self, format: str, *args: object) -> None:  # one line per ride is enough, see keep()
         pass
@@ -126,6 +147,18 @@ class Server(ThreadingHTTPServer):
                 json.dump(log, file)
         told = {key: log.get(key) for key in ("ride", "device", "over", "seconds", "most")}
         print("ride", json.dumps(told, ensure_ascii=True)[:300], flush=True)
+
+    def keep_letter(self, text: str, page: str) -> None:
+        """One file for all texts, to be read by a person: when, from which road, and the text, with nothing in it that moves a cursor."""
+        clean = ["".join(c if c.isprintable() else " " for c in line) for line in (page, *text.splitlines())]
+        with self.lock:
+            self.logs.mkdir(exist_ok=True)
+            file = self.logs / "feedback.txt"
+            if file.exists() and file.stat().st_size >= LETTERS:
+                raise Refused(507, f"{file.name} is full.")
+            with file.open("a", encoding="utf-8") as letters:
+                letters.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}  {clean[0]}\n" + "".join(f"  {line}\n" for line in clean[1:]) + "\n")
+        print(f"feedback, {len(text)} letters, in {file}", flush=True)
 
 
 def home_address() -> str:

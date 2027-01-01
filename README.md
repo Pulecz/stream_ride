@@ -39,9 +39,9 @@ make play-phone    # for a phone in the same home network, prints a QR code
 After a fall the two pedals wind the duct tape. `M` turns the sound off. After the end `R` starts the same road from the
 beginning and `N` another one.
 
-The game sends nothing anywhere. Only a site that has a program for it shows a button "Feedback" at the end, and then what you
-write there and send off leaves your browser. `make play` writes a log of each ride into `prototypes/*/logs/`, on your computer
-only.
+The game sends nothing by itself. "Feedback" at the end sends what you write and send off to the site you play on, if that
+site has a program for it; on GitHub the button opens the form for an issue. `make play` writes a log of each ride, and your
+feedback, into `prototypes/*/logs/`, on your computer only.
 
 ## Why not Content Warning, or one of the bicycle games
 

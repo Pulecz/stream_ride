@@ -3,12 +3,13 @@ export const words = {
   code: "en", name: "English", title: "Stream Ride",
   lead: "Ride once round the planet. Film what you meet. When nobody watches, it is over.",
   begin: { keys: "Press any key, and you are live.", gamepad: "Press a button, and you are live.", touch: "Tap, and you are live." },
-  lessons: { pedal: "Pedal! Left, right, left, right.", aim: "Show them the goat!", thanks: "Somebody gave you something. Say thank you!", brake: "Now brake!", scream: "The chat is cheeky. Scream back!" },
+  lessons: { pedal: "Pedal! Left, right, left, right.", aim: "Show them the goat!", other: "And now on the other side!", thanks: "Somebody gave you something. Say thank you!", brake: "Now brake!", scream: "The chat is cheeky. Scream back!" },
   how: {
-    keys: { pedal: "A and D in turn", aim: "The mouse aims the phone", thanks: "Space or click", brake: "Hold S", scream: "Space or click" },
-    gamepad: { pedal: "The shoulder buttons in turn", aim: "The right stick aims the phone", thanks: "Lower button", brake: "Pull the left stick back", scream: "Lower button" },
-    touch: { pedal: "L and R in turn, left thumb", aim: "Drag with the right thumb", thanks: "The big button", brake: "Hold the brake", scream: "The big button" },
+    keys: { pedal: "A and D in turn", aim: "The mouse aims the phone", other: "The mouse aims the phone", thanks: "Space or click", brake: "Hold S", scream: "Space or click" },
+    gamepad: { pedal: "The shoulder buttons in turn", aim: "The right stick aims the phone", other: "The right stick aims the phone", thanks: "Lower button", brake: "Pull the left stick back", scream: "Lower button" },
+    touch: { pedal: "L and R in turn, left thumb", aim: "Drag with the right thumb", other: "Drag with the right thumb", thanks: "The big button", brake: "Hold the brake", scream: "The big button" },
   },
+  teach: "Show me how",
   levels: { easy: "Easy", normal: "Normal", hard: "Hard" },
   levelsHow: { easy: "Checkpoints, and friendly viewers.", normal: "A checkpoint costs half of your viewers, and they are bored sooner.", hard: "No checkpoints, more holes, two things at once." },
   hands: { keys: "A and D pedal, S brakes, the mouse aims, space or click screams and says thank you. A gamepad works too.", gamepad: "Shoulder buttons pedal, the left stick brakes, the right one aims, the lower button screams and says thank you.", touch: "L and R pedal, the right thumb aims, the big button screams and says thank you." },
@@ -38,7 +39,7 @@ export const words = {
   best: (level) => `Best rides on this device: ${level}`, rides: (n) => `Rides so far: ${n}`, falls: "falls", noStore: "This browser keeps no scores.",
   again: "Same road again", another: "Another road", today: "Today's road", againHow: { keys: "Space: the same road. N: another one. 1, 2, 3: the level. M: sound.", gamepad: "Lower button: the same road. Upper button: another one. Cross: the level.", touch: "" },
   flag: "Checkpoint!", goOn: (metres) => `New stream from ${metres} m`, fromStart: "From the start", goOnHow: { keys: "Space: a new stream from the last flag. R: from the start. N: another road. M: sound.", gamepad: "Lower button: a new stream from the last flag. Upper button: another road.", touch: "" },
-  share: "Copy it for a friend", copied: "Copied. Now paste it somewhere.", copyIt: "Copy this text:", news: "What's new", made: "How it was made", wiki: "Make your own: the wiki", source: "The code", feedback: "Feedback",
-  letter: { asks: "What is wrong, what is missing, what do you like?", who: "The team reads it, with the address of this page. It can stand with an answer on the page \"What's new\", without your name.", send: "Send", leave: "Leave it", empty: "Write something first.", moment: "One moment.", sent: "Sent. Thank you.", many: "Too many at once. Try again in a minute.", later: "There is no answer now. Try again later." }, text: (ride) => `Stream Ride. ${ride.road}, ${ride.level}: ${ride.score} points, ${ride.metres} of ${ride.length} m, falls: ${ride.falls}, tries: ${ride.tries}${ride.again ? `, new streams: ${ride.again}` : ""}. Can you do better?`, unwritten: "This ride was not written down: the server does not answer.",
+  share: "Challenge a friend", copied: "Copied. Paste it into a chat.", copyIt: "Copy this text:", news: "What's new", made: "How it was made", wiki: "Make your own: the wiki", source: "The code", feedback: "Feedback", form: "Feedback on GitHub",
+  letter: { asks: "What is wrong, what is missing, what do you like?", who: "The team reads it, with the address of this page. It can stand with an answer on the page \"What's new\", without your name.", here: "This copy of the game runs on your own computer. The text is written into logs/feedback.txt there and goes nowhere else.", send: "Send", leave: "Leave it", empty: "Write something first.", moment: "One moment.", sent: "Sent. Thank you.", many: "Too many at once. Try again in a minute.", later: "There is no answer now. Try again later." }, text: (ride) => `Stream Ride. ${ride.road}, ${ride.level}: ${ride.score} points, ${ride.metres} of ${ride.length} m, falls: ${ride.falls}, tries: ${ride.tries}${ride.again ? `, new streams: ${ride.again}` : ""}. Can you do better?`, unwritten: "This ride was not written down: the server does not answer.",
 };
 

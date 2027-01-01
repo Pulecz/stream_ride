@@ -56,7 +56,7 @@ better graphics and a brake. C1, C4 and C7 stay in force. E replaces C2, C3, C5 
 | E4 variety (headless) | each event in 75 to 240 of 300 rides, the finish and gifts excepted; no two rides in a row on one device with the same list of events | between 107 (the hut) and 154 (rain) of 300; 285 different lists in 300 rides in a row, never the same twice running | PASS |
 | E5 fair (headless) | who brakes is never hit by the train or the sheep; a bot without a brake hits the barrier in at least 9 of 10 crossings; none of the new events in the first 100 m | with a brake: barrier 0 of 143, sheep 0 of 137; without: barrier 142 of 144, sheep 85 of 134; none of them before 100 m | PASS |
 | E6 screens (headless) | the five devices of C6, both languages, every new event: nothing covered, nothing scrolls | ten new events on five devices in both languages: nothing covered, nothing scrolls; pictures looked at | PASS |
-| E7 speed (the owner's graphics card, then their logs) | under 4 ms a frame at 2560 x 1440 and under 300 drawing calls; the owner's rides under 1 percent slow frames | at most 2.2 ms (usually 1.7), 245 drawing calls, Radeon RX 9070 XT; the owner's rides are missing | PASS for the card |
+| E7 speed (the owner's graphics card, then their logs) | under 4 ms a frame at 2560 x 1440 and under 300 drawing calls; the owner's rides under 1 percent slow frames | at most 2.2 ms (usually 1.7), 245 drawing calls, Radeon RX 9070 XT; with three crossings 3.5 ms (usually 2.1), 283 calls (2027-01-01); the owner's rides are missing | PASS for the card |
 | E8 site (headless) | as C7, with the new files | 21 files, 2.3 MB; two rides, nothing sent, no blocked file, no bot | PASS |
 | D3 laugh and look (owner) | one new event made the owner laugh, and it looks better | | |
 
@@ -138,7 +138,7 @@ was drawn for a stretch beside a crossing falls out for whoever takes the other 
 | L3 choice (headless) | on each crossing the dangerous way costs more falls and brings more viewers than the other | the good bot, safe against dangerous. Trucks: 0.04 and 0.87 falls, 260 and 298 viewers. Behind the tunnel: 0 and 0.72 falls, 237 and 512 viewers. Market: 0.03 and 0.82 falls, 219 and 379 viewers. `hand`: more falls and more viewers on each of the three too. Without a fall the trucks are 1.0 s faster | PASS |
 | L4 trucks (headless) | whoever keeps to the narrow path is never hit by a truck, in 300 rides; whoever rides in the lane is honked into the ditch | 900 trucks went past 300 riders on the path and hit none; 300 of 300 in the lane land in the ditch; nobody is run over | PASS |
 | L5 screens (headless) | five devices, both languages, all three crossings, the choice of a level: nothing covered, nothing scrolls | start and end with each level on five devices in both languages; the three crossings, both ways, on three devices. A level is chosen by a press, a finger or a key, starts nothing, and is still there after a reload. A link leads onto the same road and level | PASS |
-| L6 the owner | three rides on normal: not round every time, and wants another one | two rides instead of three: round at the first try, then nobody left at 369 m and round with one new stream. One ride on hard: round at the first try with one fall and the best score so far. Says the difficulty is good | PASS on normal, with two rides; hard is open, see R6 |
+| L6 the owner | three rides on normal: not round every time, and wants another one | two rides instead of three: round at the first try, then nobody left at 369 m and round with one new stream. One ride on hard: round at the first try with one fall and the best score so far. Says the difficulty is good | PASS on normal, with two rides; hard is open, see N6 |
 
 ### Repairs after these rides (D-054, D-055; written before their code)
 
@@ -148,12 +148,12 @@ eight seconds to understand each card is still learning at the first crossing, w
 
 | Check | Target | Measured | Verdict |
 |---|---|---|---|
-| R1 feedback (headless) | on the PC a text lands in a file, once; the page on GitHub leads to the form there; the site is as before | | |
-| R2 end screen (headless) | five devices, both languages: nothing covered, nothing scrolls. One press copies the text and shows it, or opens the share menu of a phone | | |
-| R3 lesson (headless) | nobody passes the aim without two seconds on each side; no lesson covers a sign, also for somebody who needs 12 seconds for each card | | |
-| R4 once more (headless) | "Show me how" teaches all five to somebody who has learnt them; without it a returning player gets none | | |
-| R5 balance (headless) | L1 to L4 hold | | |
-| R6 the owner | two more rides on hard: not round both times | | |
+| N1 feedback (headless) | on the PC a text lands in a file, once; the page on GitHub leads to the form there; the site is as before | one text, one entry in `logs/feedback.txt`, and it cannot be sent twice; on the page for GitHub one press opens the form and asks no program; the tests of the site pass unchanged | PASS |
+| N2 end screen (headless) | five devices, both languages: nothing covered, nothing scrolls. One press copies the text and shows it, or opens the share menu of a phone | nothing covered and nothing scrolls, also with the copied text open; the share menu gets the text and the link, and closing it changes nothing. The menu in the test is a made-up one | PASS, a real share menu is not tried |
+| N3 lesson (headless) | nobody passes the aim without two seconds on each side; no lesson covers a sign, also for somebody who needs 12 seconds for each card | the goat is held two seconds on each side; whoever presses anything gets through in 47 of 60 rides, by luck; no lesson over a sign in 60 rides with delays of 1 to 20 seconds. At 20 seconds a card nobody finishes within one ride | PASS |
+| N4 once more (headless) | "Show me how" teaches all five to somebody who has learnt them; without it a returning player gets none | all five on a PC and a small phone, and the next ride teaches nothing. Learning once more brings a good rider 1.3 percent more viewers before the first crossing; at the end 3593 points against 3654, a weaker one 1083 against 1035 (300 rides each) | PASS |
+| N5 balance (headless) | L1 to L4 hold | round without flags: 235 of 300 on easy, 154 on normal, 67 on hard; the good rider 277 on hard; whoever never films 0. A sign comes 4.4 s before the roads part and stands 8.9 s, at least. 900 trucks hit nobody on the path | PASS |
+| N6 the owner | two more rides on hard: not round both times | | |
 
 ## Fallback plan (pre-written)
 

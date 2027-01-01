@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { Worker } from "node:worker_threads";
 import { gallop, hammer, metronome, monkey, person } from "./bots.js";
 import { makeCards } from "./cards.js";
-import { ACTS, AIM, aimAt, another, bend, BATTERY, bendTo, clock, CRASH, DISH, FLAGS, FORKS, goOn, HEDGE, inFork, laneOf, LEVELS, middle, pathOf, reach, second, EASY, EVENTS, ground, inFrame, isLive, LENGTH, TRUCK, LESSONS, look, newRide, phone, phoneOf, PHONES, place, PLANET, RESCUE, RIDE, riderThing, ROAD, score, step, STEP, TAPE, thingPoint, time, TRAIN, VOICE } from "./rules.js";
+import { ACTS, AIM, aimAt, another, bend, BATTERY, bendTo, clock, CRASH, DISH, FLAGS, FORKS, goOn, guide, HEDGE, inFork, laneOf, LEVELS, middle, pathOf, reach, second, EASY, EVENTS, ground, inFrame, isLive, LENGTH, TRUCK, LESSONS, look, newRide, phone, phoneOf, PHONES, place, PLANET, RESCUE, RIDE, riderThing, ROAD, score, step, STEP, TAPE, thingPoint, time, TRAIN, VOICE } from "./rules.js";
 
 const state = (ride) => JSON.stringify({ ...ride, events: [] });
 const none = { pushes: [], yaw: 0, pitch: 0 };
@@ -48,7 +48,7 @@ test("C1 every push does something, and who hammers like the owner did stays up"
 });
 
 test("G1 no lesson goes before its action was done, also for who presses anything, and nobody leaves before 100 m", (t) => {
-  let long = 0, all = 0;
+  let long = 0, all = 0, lucky = 0;
   for (let seed = 1; seed <= 60; seed++) for (const kind of ["monkey", "both"]) {
     const ride = newRide(seed, false), hands = kind === "monkey" ? monkey(seed) : person(ride, seed), did = {}, done = []; let now = null;
     while (ride.lessons.length && time(ride) < 240 && !ride.over) {
@@ -56,8 +56,9 @@ test("G1 no lesson goes before its action was done, also for who presses anythin
       if (now === "pedal" && side && side !== did.side) did.pedal = (did.pedal ?? 0) + 1; if (side) did.side = side; if (now === "aim" && ride.inPicture) did.aim = 1; if (given.voice) did.thanks = did.scream = 1; if (now === "brake" && given.brake) did.brake = 1;
       for (const event of ride.events.splice(0)) { if (event.type === "lesson") { now = event.what; did.thanks = did.scream = 0; } if (event.type === "act") assert.ok(event.what === "gift" && now === "thanks", `${event.what} during a lesson`); if (event.type === "learnt") { assert.equal(event.what, now); assert.ok(did[now] >= (now === "pedal" ? 3 : 1), `${kind} ${seed}: ${now} without doing it`); done.push(now); now = null; } }
     }
-    assert.deepEqual(done, LESSONS, `${kind} ${seed}`); long = Math.max(long, kind === "both" ? time(ride) : 0); all += kind === "both" ? ride.s / 60 : 0;
+    if (kind === "both") assert.deepEqual(done, LESSONS, `${kind} ${seed}`); else { assert.deepEqual(done, LESSONS.slice(0, done.length)); lucky += done.length === LESSONS.length ? 1 : 0; } long = Math.max(long, kind === "both" ? time(ride) : 0); all += kind === "both" ? ride.s / 60 : 0;
   }
+  t.diagnostic(`who presses anything gets through the lesson in ${lucky} of 60 rides`);
   t.diagnostic(`a person has learnt everything after ${all.toFixed(0)} m, at the latest after ${long.toFixed(0)} s; most viewers lost before ${EASY} m in ${Object.values(played).flat().length} rides: ${Math.max(...Object.values(played).flat().map((ride) => ride.early)).toFixed(3)}`);
   assert.ok(alone.every((ride) => ride.early <= 1e-9));
   const nobody = newRide(1, false); for (let i = 0; i < 60 / STEP; i++) step(nobody, none); assert.equal(nobody.lesson.what, "pedal"); assert.equal(nobody.viewers, 100);
@@ -333,6 +334,32 @@ test("L4 on the narrow path no truck hits anybody, in the lane it is the ditch, 
     if (lane) { assert.equal(fell, "truck", `seed ${seed}`); ditch += 1; } else { assert.equal(fell, null, `seed ${seed}: ${fell} at ${ride.s}`); passed += seen.size; }
   }
   t.diagnostic(`${passed} trucks went past ${RIDES} riders on the path; ${ditch} of ${RIDES} in the lane land in the ditch`); assert.ok(passed > 2 * RIDES);
+});
+
+test("N3 the aim is held for two seconds on each side, and no lesson stands over the sign of a crossing, however slowly somebody learns", (t) => {
+  const told = [];
+  for (const [who, delay] of [["swings", 0], ["aims", 1], ["aims", 5], ["aims", 8], ["aims", 12], ["aims", 20]]) { // seconds until a card is understood; who swings turns the phone about and hopes
+    const ends = []; let signs = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const ride = newRide(seed, false, Object.keys(LEVELS)[seed % 3]), rides = person(ride, seed, "road"), cards = makeCards(), shown = { "-1": 0, 1: 0 }, done = [], where = `${who} ${delay} s, seed ${seed}`; let signed = false;
+      while (ride.lessons.length && !ride.over && time(ride) < 300) {
+        const now = ride.lesson, ready = now && now.age > delay, goat = guide(ride), hands = { ...rides(), yaw: who === "swings" ? 1.3 * Math.sin(4 * time(ride)) : 0, pitch: 0, brake: false, voice: false }, was = ride.viewers;
+        if (ready && goat && who === "aims") Object.assign(hands, aimAt(ride, thingPoint(goat))); if (ready && now.what === "brake") Object.assign(hands, { brake: true, pushes: [] }); if (ready && ["thanks", "scream"].includes(now.what)) hands.voice = ride.steps % 60 === 0;
+        if (ride.s > TRUCKS.from) { ride.viewers = Math.max(ride.viewers, 200); ride.cracks = 0; } step(ride, hands); if (ride.s < TRUCKS.from) assert.ok(ride.viewers >= was, `${where}: somebody left at ${ride.s.toFixed(0)} m`);
+        if (goat && guide(ride) && inFrame(phone(ride), thingPoint(goat), 0.55).good > 0) shown[Math.sign(goat.x - ride.x)] += STEP;
+        for (const event of ride.events.splice(0)) { cards.hear(event, ride, time(ride)); if (event.type === "learnt") { done.push(event.what); if (event.what === "aim") assert.ok(shown[-1] > 1.99 && shown[1] > 1.99, `${where}: held for ${shown[-1].toFixed(2)} and ${shown[1].toFixed(2)} s`); } }
+        if (ride.asked && !ride.took) { signed = true; const card = cards.see(ride, time(ride))?.what; assert.ok(["fork", "tape", "phone", "mended"].includes(card), `${where}: ${card} over the sign at ${ride.s.toFixed(0)} m`); }
+      }
+      if (delay <= 12) assert.deepEqual(done, LESSONS, `${where}: at ${ride.s.toFixed(0)} m, ${ride.over}`); ends.push(Math.round(ride.s)); signs += signed ? 1 : 0;
+    }
+    told.push(`${who} after ${delay} s: ${delay > 12 ? "stopped learning" : "learnt everything"} at ${Math.min(...ends)} to ${Math.max(...ends)} m, ${signs} of 12 met a sign before`);
+  }
+  for (const line of told) t.diagnostic(line);
+});
+
+test("N3 learning once more brings no more viewers", (t) => {
+  const mean = (taught) => { let sum = 0; for (let seed = 1; seed <= 80; seed++) { const ride = newRide(seed, taught, "normal"), hands = person(ride, seed, "both"); while (!ride.over && ride.s < TRUCKS.from) { step(ride, hands()); ride.events.length = 0; } sum += ride.viewers / 80; } return sum; };
+  const knows = mean(true), learns = mean(false); t.diagnostic(`80 rides on normal, viewers before the first crossing: ${knows.toFixed(0)} for who knows it, ${learns.toFixed(0)} for who is taught`); assert.ok(learns < 1.06 * knows && learns > 0.8 * knows);
 });
 
 test("K3 a bowl eaten anywhere stops nothing: what is due begins, and the yeti comes", (t) => {

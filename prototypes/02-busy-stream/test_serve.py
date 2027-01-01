@@ -83,6 +83,33 @@ class Served(unittest.TestCase):
         self.assertEqual(self.ask("POST", "/index.html", b"{}")[0], 404)
         self.assertFalse(self.logs.exists())
 
+    def send(self, text: object, page: object = "here?seed=7", **headers: str) -> tuple[int, bytes]:
+        body = json.dumps({"text": text, "page": page, "website": ""}).encode()
+        return self.ask("POST", "/send/feedback", body, **({"Content_Type": "text/plain;charset=UTF-8"} | headers))[:2]
+
+    def test_a_text_lands_in_a_file_once(self) -> None:
+        place = self.ask("GET", "/place.js")[1]
+        self.assertIn(b'SEND = "send/"', place)
+        self.assertIn(b'PAGE = "here"', place)
+        self.assertEqual(json.loads(self.ask("GET", "/send/proof")[1]), {"hour": 0, "bits": 0})
+        self.assertEqual(self.send("The goat is\ntoo fast. \u5c71\x1b[2J", Origin=f"http://{self.name}", Sec_Fetch_Site="same-origin"), (200, b'{"sent": 1}'))
+        self.assertEqual(self.send("Second.")[0], 200)
+        when, *lines = (self.logs / "feedback.txt").read_text("utf-8").splitlines()
+        self.assertRegex(when, r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d  here\?seed=7$")
+        self.assertEqual(lines[:3], ["  The goat is", "  too fast. \u5c71 [2J", ""])
+        self.assertEqual(lines[4:], ["  Second.", ""])
+
+    def test_what_is_no_text_is_refused(self) -> None:
+        self.assertEqual(self.send("x", Sec_Fetch_Site="cross-site")[0], 403)
+        self.assertEqual(self.send("x", Origin="http://evil.example")[0], 403)
+        self.assertEqual(self.send("x", Content_Type="application/json")[0], 415)
+        for text, page in (("", "here"), ("  \n", "here"), ("x" * (serve.LETTER + 1), "here"), (7, "here"), ("x", None), ("x", "y" * 201)):
+            self.assertEqual(self.send(text, page)[0], 400, (str(text)[:5], page))
+        self.assertFalse(self.logs.exists())
+        self.logs.mkdir()
+        (self.logs / "feedback.txt").write_bytes(b"x" * serve.LETTERS)
+        self.assertEqual(self.send("one more")[0], 507)
+
     def test_the_folder_does_not_grow_for_ever(self) -> None:
         self.logs.mkdir()
         for i in range(serve.MOST):
